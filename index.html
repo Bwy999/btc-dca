@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 28.3.0-20261128 · SATS-GARDEN-V28.3.0 -->
+<!-- BUILD: 28.3.1-20261128 · SATS-GARDEN-V28.3.1 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="28.3.0-20261128" />
+  <meta name="btc-dca-build" content="28.3.1-20261128" />
   <script>
 (function(){
   "use strict";
@@ -347,7 +347,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="28.3.0-20261128";const BUILD_LABEL="V28.3.0";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
+<script>const BUILD_ID="28.3.1-20261128";const BUILD_LABEL="V28.3.1";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -369,7 +369,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.ffb6619994.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.7f44f48498.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   </head>
 <body class="booting terminal-ui focus-layout">
@@ -1743,6 +1743,48 @@ window.__sgV28=(function(){
     </div>
   </div>
 </section></details>
+<details class="module-fold" data-module="lthPlRatio" id="lthPlRatioFold"><summary><span><b>长期持有者已实现利润/亏损比</b><small data-fold-live="lthPlRatio" data-fold-default="365日均线 · 蓝线上穿黄线标注周期熊底 · Bitview">365日均线 · 蓝线上穿黄线标注周期熊底 · Bitview</small></span></summary><section class="sec" id="lthPlRatioSec" aria-label="长期持有者已实现利润与亏损比">
+  <div class="ws-wrap">
+    <div class="lpl-kpis">
+      <div class="lpl-kpi"><small id="lplRatioL">LTH 盈亏比</small><b id="lplRatioV">--</b><span id="lplRatioS">等待数据</span></div>
+      <div class="lpl-kpi"><small id="lplProfL">LTH 已实现利润</small><b id="lplProfV" style="color:#d99b00">--</b><span id="lplProfS">365日日均</span></div>
+      <div class="lpl-kpi"><small id="lplLossL">LTH 已实现亏损</small><b id="lplLossV" style="color:#3b82f6">--</b><span id="lplLossS">365日日均</span></div>
+    </div>
+
+    <div class="ws-bar">
+      <div class="ws-seg" id="lplSmaSeg" role="tablist" aria-label="均线周期">
+        <button type="button" data-sma="365" class="active">365天</button>
+        <button type="button" data-sma="90">90天</button>
+        <button type="button" data-sma="30">30天</button>
+      </div>
+      <div class="ws-seg" id="lplRangeSeg" role="tablist" aria-label="时间范围">
+        <button type="button" data-r="all" class="active">全部</button>
+        <button type="button" data-r="1825">5年</button>
+        <button type="button" data-r="1095">3年</button>
+        <button type="button" data-r="365">1年</button>
+      </div>
+    </div>
+
+    <div class="ws-meta">
+      <div class="ws-legend">
+        <span><i class="ws-dot" style="background:#eab308"></i><span id="lplLegP">LTH Profit</span></span>
+        <span><i class="ws-dot" style="background:#3b82f6"></i><span id="lplLegL">LTH Loss</span></span>
+        <span><i class="ws-dot" style="background:#848b99"></i>BTC Price</span>
+        <span><i class="ws-dot" style="background:rgba(239,68,68,.55);border-radius:2px"></i><span id="lplLegZ">亏&gt;盈熊底区</span></span>
+      </div>
+    </div>
+
+    <div class="lpl-stage" id="lplStage">
+      <canvas id="lplCanvas"></canvas>
+      <div class="ws-tip" id="lplTip"></div>
+    </div>
+
+    <div class="ws-foot">
+      <span id="lplStatus">数据：Bitview 日线（已实现利润/亏损 7日和转日均后取 SMA）</span>
+      <button type="button" class="ws-btn" id="lplRefreshBtn">更新</button>
+    </div>
+  </div>
+</section></details>
 </div>
 
 
@@ -2323,7 +2365,7 @@ window.__sgV28=(function(){
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){try{window.dispatchEvent(new Event("resize"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.09c1ed3b38.js" data-inline="app"></script>
+<script defer src="assets/app.860c807c84.js" data-inline="app"></script>
 
 
 
@@ -2356,10 +2398,11 @@ window.__sgV28=(function(){
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.ae8d607397.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.0fda7835e3.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.5b489ff1ee.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.9e056e3726.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 </body>
 </html>
