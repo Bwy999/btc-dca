@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 28.3.4-20261129 · SATS-GARDEN-V28.3.4 -->
+<!-- BUILD: 28.3.7-20261129 · SATS-GARDEN-V28.3.7 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="28.3.4-20261129" />
+  <meta name="btc-dca-build" content="28.3.7-20261129" />
   <script>
 (function(){
   "use strict";
@@ -347,7 +347,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="28.3.4-20261129";const BUILD_LABEL="V28.3.4";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
+<script>const BUILD_ID="28.3.7-20261129";const BUILD_LABEL="V28.3.7";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -1514,22 +1514,24 @@ window.__sgV28=(function(){
       <div class="module-title-row"><h2 class="sec-title">长期持有者币龄销毁</h2><div class="module-status head-status"><span class="fresh-badge" id="freshLthCdd">等待数据</span></div></div>
     </div>
     <div class="cdd-kpis">
-      <article class="cdd-kpi"><small id="cddLastLabel">最新一天</small><b class="num" id="cddLast">--</b></article>
-      <article class="cdd-kpi"><small id="cddLineLabel">异动线</small><b class="num" id="cddLine">--</b></article>
+      <article class="cdd-kpi"><small id="cddLastLabel">30日日均 CDD</small><b class="num" id="cddLast">--</b></article>
+      <article class="cdd-kpi"><small id="cddLineLabel">相对年均值倍数</small><b class="num" id="cddLine">--</b></article>
     </div>
     <div class="capitalized-toolbar cdd-toolbar">
       <div class="capitalized-legend cdd-legend">
-        <span class="k-cdd"><i></i><em id="cddLegCdd">每日币龄销毁</em></span>
+        <span class="k-cdd"><i></i><em id="cddLegCdd">30日均线 (CDD-30)</em></span>
         <span class="k-px"><i></i><em id="cddLegPx">BTC 价格</em></span>
-        <span class="k-line"><i></i><em id="cddLegLine">异动线</em></span>
-        <span class="k-hit"><i></i><em id="cddLegHit">超过异动线</em></span>
+        <span class="k-line"><i></i><em id="cddLegLine">活跃警戒 (1.8×年均)</em></span>
+        <span class="k-hit"><i></i><em id="cddLegHit">持续活跃区</em></span>
       </div>
-      <div class="range-tabs" role="group" aria-label="时间范围">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <div class="range-tabs" role="group" aria-label="均线周期"><button class="range-btn active" type="button" data-cdd-ma="30" aria-pressed="true">30日均线</button><button class="range-btn" type="button" data-cdd-ma="90" aria-pressed="false">90日均线</button></div>
+        <div class="range-tabs" role="group" aria-label="时间范围">
         <button class="range-btn" type="button" data-cdd-range="90" aria-pressed="false">3月</button>
         <button class="range-btn" type="button" data-cdd-range="180" aria-pressed="true">6月</button>
         <button class="range-btn" type="button" data-cdd-range="365" aria-pressed="false">1年</button>
         <button class="range-btn" type="button" data-cdd-range="1095" aria-pressed="false">3年</button>
-      </div>
+      </div></div>
     </div>
     <span class="chart-live" id="cddLive"></span>
     <div class="cdd-chart"><canvas id="cddCanvas" aria-label="长期持有者每日币龄销毁与 BTC 价格"></canvas><div class="hd-empty" id="cddEmpty">等待数据</div></div>
@@ -1956,6 +1958,43 @@ window.__sgV28=(function(){
       
       
       
+    </div>
+  
+    <div class="ws-wrap" id="puellChartWrap" style="margin-top:14px">
+      <div class="ws-bar">
+        <div class="ws-seg" id="pmSmaSeg" role="tablist" aria-label="平滑周期">
+          <button type="button" data-sma="0" class="active">0天</button>
+          <button type="button" data-sma="7">7天</button>
+          <button type="button" data-sma="30">30天</button>
+        </div>
+        <div class="ws-seg" id="pmRangeSeg" role="tablist" aria-label="时间范围">
+          <button type="button" data-r="all" class="active">全部</button>
+          <button type="button" data-r="1825">5年</button>
+          <button type="button" data-r="1095">3年</button>
+          <button type="button" data-r="365">1年</button>
+        </div>
+      </div>
+
+      <div class="ws-meta">
+        <div id="pmLatestVal">最新值：加载中…</div>
+        <div class="ws-legend">
+          <span><i class="ws-dot" style="background:#f59e0b"></i>Puell Multiple</span>
+          <span><i class="ws-dot" style="background:#848b99"></i>BTC Price</span>
+          <span><i class="ws-dot" style="background:rgba(16,185,129,.55);border-radius:2px"></i><span id="pmLegBot">≤0.5 底部带</span></span>
+          <span><i class="ws-dot" style="background:rgba(239,68,68,.55);border-radius:2px"></i><span id="pmLegTop">≥3.5 顶部带</span></span>
+        </div>
+      </div>
+
+      <div class="lpl-stage" id="pmStage">
+        <button type="button" class="lpl-fs-close" id="pmFsClose">退出全屏 ✕</button>
+        <canvas id="pmCanvas"></canvas>
+        <div class="ws-tip" id="pmTip"></div>
+      </div>
+
+      <div class="ws-foot">
+        <span id="pmStatus">数据：Bitview 日线（矿工日收入 ÷ 365日均值）</span>
+        <span style="display:inline-flex;gap:6px"><button type="button" class="ws-btn" id="pmFsBtn">全屏</button><button type="button" class="ws-btn" id="pmRefreshBtn">更新</button></span>
+      </div>
     </div>
   </section></details>
 </div>
@@ -2442,12 +2481,13 @@ window.__sgV28=(function(){
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.dc5e236d42.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.75a962eca2.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.3190553153.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.822c30eac0.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 </body>
 </html>
