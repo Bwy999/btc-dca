@@ -1967,7 +1967,7 @@
   // V26.1.3：沉睡 1 年以上的币重新流通量（Revived Supply 1y+）。
   // 数据：Bitview utxos_over_1y_old_transfer_volume_sum_24h（持有 ≥365 天的 UTXO 每日被花费量，BTC）。
   var COHORT={"1y":{series:"utxos_over_1y_old_transfer_volume_sum_24h",days:365,zh:"1 年",en:"1Y"},"6m":{series:"utxos_over_6m_old_transfer_volume_sum_24h",days:182,zh:"6 个月",en:"6M"}};
-  var cohort="1y";try{var sc=localStorage.getItem("btc_revived_cohort_v1");if(COHORT[sc])cohort=sc}catch(e){}
+  var cohort="1y";try{localStorage.setItem("btc_revived_cohort_v1","1y")}catch(e){}
   var KEY0="btc_bitview_revived_v3_",TTL=6*3600*1000;
   
   var data=null,range=0,hover=-1,loading=false,inited=false,p95=null,seriesName=null;
@@ -2996,7 +2996,7 @@
 
 (function(){
   "use strict";
-  // V28.3.7：长期持有者币龄销毁（CDD-30 / CDD-90 均线主导，滤除单日归集噪音）
+  // V28.4.1：长期持有者币龄销毁（CDD-30 / CDD-90 均线主导，滤除单日归集噪音）
   var KEY="btc_lth_cdd_v1",TTL=6*3600*1000,API="https://bitview.space/api/series/bulk",SPAN=1200;
   var data=null,loading=false,failed=false,range=365,maWin=30,hover=-1;
   function $(id){return document.getElementById(id)}
@@ -3124,11 +3124,24 @@
     if(loading)return;loading=true;failed=false;render();
     try{
       var r=await Promise.all([bulk("lth_coindays_destroyed_sum_24h"),bulk("price")]);
-      var dates=r[0]&&r[0][0]&&r[0][0].data,cdd=r[0]&&r[0][1]&&r[0][1].data,pd=r[1]&&r[1][0]&&r[1][0].data,pv=r[1]&&r[1][1]&&r[1][1].data;
-      if(!Array.isArray(dates)||!Array.isArray(cdd)||dates.length!==cdd.length)throw new Error("bad cdd");
-      var pm={};if(Array.isArray(pd)&&Array.isArray(pv))pd.forEach(function(d,i){pm[d]=+pv[i]});
+      var colD0=r[0]&&r[0][0],colC=r[0]&&r[0][1],colD1=r[1]&&r[1][0],colP=r[1]&&r[1][1];
+      var dates=colD0&&colD0.data,cddArr=colC&&colC.data;
+      if(!Array.isArray(dates)||!Array.isArray(cddArr)||dates.length<120)throw new Error("bad cdd");
+      var offC=(typeof colC.start==="number"&&typeof colD0.start==="number")?(colC.start-colD0.start):0;
+      var pm={};
+      if(colD1&&Array.isArray(colD1.data)&&colP&&Array.isArray(colP.data)){
+        var offP=(typeof colP.start==="number"&&typeof colD1.start==="number")?(colP.start-colD1.start):0;
+        for(var pi=0;pi<colD1.data.length;pi++){var pv=colP.data[pi-offP];if(+pv>0)pm[colD1.data[pi]]=+pv}
+      }
       var today=new Date().toISOString().slice(0,10),end=dates.length;while(end>0&&dates[end-1]>=today)end--;
-      var d={day0:dates[0],cdd:cdd.slice(0,end).map(function(v){return +v>=0?+v:0}),px:dates.slice(0,end).map(function(x){return pm[x]>0?pm[x]:0})};
+      var outC=[],outP=[],day0=null;
+      for(var ci=0;ci<end;ci++){
+        var j=ci-offC;if(j<0||j>=cddArr.length)continue;
+        if(!day0)day0=dates[ci];
+        outC.push(+cddArr[j]>=0?+cddArr[j]:0);
+        outP.push(pm[dates[ci]]>0?pm[dates[ci]]:0);
+      }
+      var d={day0:day0||dates[0],cdd:outC,px:outP};
       if(!valid(d))throw new Error("bad cdd");
       data=d;try{localStorage.setItem(KEY,JSON.stringify({ts:Date.now(),data:d}))}catch(e){}
     }catch(e){if(!data)failed=true}
@@ -6699,11 +6712,11 @@
     });
     if(rb)rb.addEventListener("click",function(){refresh(true)});
     var fsb=$("lppFsBtn"),fsc=$("lppFsClose"),stg=$("lppStage");
-    function setFs(on){if(!stg)return;stg.classList.toggle("is-fs",on);setTimeout(draw,40)}
+    function setFs(on){if(!stg)return;stg.classList.toggle("is-fs",on);try{document.body.style.overflow=on?"hidden":""}catch(e){}setTimeout(draw,40)}document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&stg&&stg.classList.contains("is-fs"))setFs(false)});
     if(fsb)fsb.addEventListener("click",function(){setFs(true)});
     if(fsc)fsc.addEventListener("click",function(){setFs(false)});
     var fsb=$("lplFsBtn"),fsc=$("lplFsClose"),stg=$("lplStage");
-    function setFs(on){if(!stg)return;stg.classList.toggle("is-fs",on);setTimeout(draw,40)}
+    function setFs(on){if(!stg)return;stg.classList.toggle("is-fs",on);try{document.body.style.overflow=on?"hidden":""}catch(e){}setTimeout(draw,40)}document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&stg&&stg.classList.contains("is-fs"))setFs(false)});
     if(fsb)fsb.addEventListener("click",function(){setFs(true)});
     if(fsc)fsc.addEventListener("click",function(){setFs(false)});
     if(fold)fold.addEventListener("toggle",function(){
@@ -6713,20 +6726,23 @@
       }
     });
     if(cvs){
-      function onMove(clientX){
-        if(!S.view.length)return;
+      var rafM=0,lastX=0;
+      function flushMove(){
+        rafM=0;if(!S.view.length)return;
         var rect=cvs.getBoundingClientRect(),padL=48,padR=48,cw=rect.width-padL-padR;
         if(cw<=0)return;
-        var rx=Math.max(0,Math.min(1,(clientX-rect.left-padL)/cw));
+        var rx=Math.max(0,Math.min(1,(lastX-rect.left-padL)/cw));
         var idx=Math.round(rx*(S.view.length-1));
         if(idx!==S.hover){S.hover=idx;draw();updateTip(idx)}
       }
+      function onMove(clientX){lastX=clientX;if(!rafM)rafM=requestAnimationFrame(flushMove)}
       cvs.addEventListener("mousemove",function(e){onMove(e.clientX)});
       cvs.addEventListener("touchmove",function(e){if(e.touches&&e.touches[0])onMove(e.touches[0].clientX)},{passive:true});
       cvs.addEventListener("mouseleave",function(){S.hover=-1;draw();updateTip(-1)});
       cvs.addEventListener("touchend",function(){S.hover=-1;draw();updateTip(-1)});
     }
-    window.addEventListener("resize",draw);
+    var rafR=0;
+    window.addEventListener("resize",function(){if(!cvs||!cvs.offsetWidth||rafR)return;rafR=requestAnimationFrame(function(){rafR=0;draw()})});
     window.addEventListener("themechange",function(){updateKpis();draw()});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
@@ -7003,20 +7019,23 @@
       }
     });
     if(cvs){
-      function onMove(clientX){
-        if(!S.view.length)return;
+      var rafM=0,lastX=0;
+      function flushMove(){
+        rafM=0;if(!S.view.length)return;
         var rect=cvs.getBoundingClientRect(),padL=36,padR=46,cw=rect.width-padL-padR;
         if(cw<=0)return;
-        var rx=Math.max(0,Math.min(1,(clientX-rect.left-padL)/cw));
+        var rx=Math.max(0,Math.min(1,(lastX-rect.left-padL)/cw));
         var idx=Math.round(rx*(S.view.length-1));
         if(idx!==S.hover){S.hover=idx;draw();updateTip(idx)}
       }
+      function onMove(clientX){lastX=clientX;if(!rafM)rafM=requestAnimationFrame(flushMove)}
       cvs.addEventListener("mousemove",function(e){onMove(e.clientX)});
       cvs.addEventListener("touchmove",function(e){if(e.touches&&e.touches[0])onMove(e.touches[0].clientX)},{passive:true});
       cvs.addEventListener("mouseleave",function(){S.hover=-1;draw();updateTip(-1)});
       cvs.addEventListener("touchend",function(){S.hover=-1;draw();updateTip(-1)});
     }
-    window.addEventListener("resize",draw);
+    var rafR=0;
+    window.addEventListener("resize",function(){if(!cvs||!cvs.offsetWidth||rafR)return;rafR=requestAnimationFrame(function(){rafR=0;draw()})});
     window.addEventListener("themechange",function(){updateKpis();draw()});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
@@ -7277,7 +7296,7 @@
       });
     });
     if(rb)rb.addEventListener("click",function(){refresh(true)});
-    function setFs(on){if(!stg)return;stg.classList.toggle("is-fs",on);setTimeout(draw,40)}
+    function setFs(on){if(!stg)return;stg.classList.toggle("is-fs",on);try{document.body.style.overflow=on?"hidden":""}catch(e){}setTimeout(draw,40)}document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&stg&&stg.classList.contains("is-fs"))setFs(false)});
     if(fsb)fsb.addEventListener("click",function(){setFs(true)});
     if(fsc)fsc.addEventListener("click",function(){setFs(false)});
     if(fold)fold.addEventListener("toggle",function(){
@@ -7291,22 +7310,266 @@
       io.observe(stg);
     }
     if(cvs){
-      function onMove(clientX){
-        if(!S.view.length)return;
+      var rafM=0,lastX=0;
+      function flushMove(){
+        rafM=0;if(!S.view.length)return;
         var rect=cvs.getBoundingClientRect(),padL=38,padR=46,cw=rect.width-padL-padR;
         if(cw<=0)return;
-        var rx=Math.max(0,Math.min(1,(clientX-rect.left-padL)/cw));
+        var rx=Math.max(0,Math.min(1,(lastX-rect.left-padL)/cw));
         var idx=Math.round(rx*(S.view.length-1));
         if(idx!==S.hover){S.hover=idx;draw();updateTip(idx)}
       }
+      function onMove(clientX){lastX=clientX;if(!rafM)rafM=requestAnimationFrame(flushMove)}
       cvs.addEventListener("mousemove",function(e){onMove(e.clientX)});
       cvs.addEventListener("touchmove",function(e){if(e.touches&&e.touches[0])onMove(e.touches[0].clientX)},{passive:true});
       cvs.addEventListener("mouseleave",function(){S.hover=-1;draw();updateTip(-1)});
       cvs.addEventListener("touchend",function(){S.hover=-1;draw();updateTip(-1)});
     }
-    window.addEventListener("resize",draw);
+    var rafR=0;
+    window.addEventListener("resize",function(){if(!cvs||!cvs.offsetWidth||rafR)return;rafR=requestAnimationFrame(function(){rafR=0;draw()})});
     window.addEventListener("themechange",function(){updateMeta();draw()});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
   else bind();
+})();
+
+;/*EXT_SEP*/
+
+(function(){
+  if(window.__sgTbBoardInit)return;
+  window.__sgTbBoardInit=true;
+  var scope="all",fetched=false,bvCache={},BV_SNAP_KEY="sg_tb_bv_snap_v1",BV_SNAP_TTL=4*3600*1000;
+  try{
+    var saved=JSON.parse(localStorage.getItem(BV_SNAP_KEY)||"null");
+    if(saved&&saved.ts&&Date.now()-saved.ts<BV_SNAP_TTL&&saved.d){bvCache=saved.d;fetched=true}
+  }catch(e){}
+  var MODULE_SCOPE={
+    cycleZones:"both",
+    resonance:"both",
+    todayCard:"top",
+    cycleDrawdown:"bottom",
+    decision:"top",
+    floor:"bottom",
+    bottoms:"bottom",
+    liquidity:"both",
+    oldcoins:"top"
+  };
+
+  function $(id){return document.getElementById(id)}
+  function en(){return window.BTC_LANG==="en"}
+
+  function jumpTo(target){
+    try{
+      if(target.href){window.location.href=target.href;return}
+      if(target.tab){
+        if(typeof switchTab==="function")switchTab(target.tab);
+        else{
+          var tb=document.querySelector('[data-tab-btn="'+target.tab+'"],[data-tab="'+target.tab+'"]');
+          if(tb)tb.click();
+        }
+      }
+      setTimeout(function(){
+        var fold=target.fold?document.querySelector(target.fold):null;
+        if(fold&&fold.tagName==="DETAILS")fold.open=true;
+        var el=target.el?document.querySelector(target.el):fold;
+        if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"start"});
+      },90);
+    }catch(e){}
+  }
+
+  function readDomNum(sel){
+    try{
+      var el=document.querySelector(sel);if(!el)return null;
+      var m=(el.textContent||"").replace(/,/g,"").match(/-?[0-9]+(?:\.[0-9]+)?/);
+      return m?parseFloat(m[0]):null;
+    }catch(e){return null}
+  }
+
+  function readSnapshots(){
+    var out={
+      ahr:null,comp:null,fng:null,
+      lthProfitPct:bvCache.lthProfitPct!=null?bvCache.lthProfitPct:null,
+      lthPlRatio:bvCache.lthPlRatio!=null?bvCache.lthPlRatio:null,
+      puell:bvCache.puell!=null?bvCache.puell:null,
+      piHot:false,piVal:null,oldHot:false
+    };
+    // 1. AHR999 from DOM
+    out.ahr=readDomNum("#ahrBig")||readDomNum("#ahrV");
+    // 2. Composite score from cycleZones summary or DOM
+    var zEl=document.querySelector('[data-fold-live="zones"]');
+    if(zEl){var zm=(zEl.textContent||"").match(/综合分\s*(\d+)/);if(zm)out.comp=parseInt(zm[1],10)}
+    // 3. F&G from DOM or resonance cache
+    var fEl=document.querySelector('[data-fold-live="fund"]');
+    if(fEl){var fm=(fEl.textContent||"").match(/恐惧贪婪\s*(\d+)/);if(fm)out.fng=parseInt(fm[1],10)}
+    // 4. Resonance cache (PiCycle, F&G)
+    try{
+      var rs=JSON.parse(localStorage.getItem("sg_resonance_v6")||"null");
+      if(rs){
+        if(rs.crash&&rs.crash.bars&&rs.crash.bars[0]){
+          var pv=parseFloat(rs.crash.bars[0].lbl);
+          if(isFinite(pv))out.piVal=pv;
+        }
+        if(rs.crash&&rs.crash.level==="danger")out.piHot=true;
+        if(out.fng==null&&rs.meta&&rs.meta.fng&&isFinite(rs.meta.fng.now))out.fng=rs.meta.fng.now;
+      }
+    }catch(e){}
+    // 5. LTH PSIL cache fallback for LTH Profit %
+    if(out.lthProfitPct==null){
+      try{
+        var ps=JSON.parse(localStorage.getItem("btc_bitview_lth_psil_v1")||"null");
+        var arr=ps&&ps.data&&ps.data.psil;
+        if(Array.isArray(arr)&&arr.length){
+          var last=arr[arr.length-1];
+          if(isFinite(last)){var loss=last>1.5?last/100:last;out.lthProfitPct=Math.max(0,Math.min(1,1-loss))*100}
+        }
+      }catch(e){}
+    }
+    // 6. Puell from DOM tile if loaded
+    if(out.puell==null){
+      var pTile=document.querySelector('#chainCard_miners [data-k="puell"] b');
+      if(pTile){var pm=parseFloat(pTile.textContent);if(isFinite(pm)&&pm>0)out.puell=pm}
+    }
+    return out;
+  }
+
+  function fetchLightBitview(){
+    if(fetched)return;
+    fetched=true;
+    var url="https://bitview.space/api/series/bulk?index=day1&series=date,lth_supply_in_loss_share,subsidy_sum_24h_usd,subsidy_sum_1y_usd,lth_realized_profit_sum_1w,lth_realized_loss_sum_1w&start=-375";
+    fetch(url).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(arr){
+      if(!Array.isArray(arr)||arr.length<6)return;
+      function nums(col){
+        if(!col||!Array.isArray(col.data))return [];
+        return col.data.filter(function(x){return typeof x==="number"&&isFinite(x)});
+      }
+      var ls=nums(arr[1]);
+      if(ls.length){
+        var maxLs=Math.max.apply(null,ls);
+        var lastLs=ls[ls.length-1];
+        var loss=maxLs>1.5?(lastLs/100):lastLs;
+        bvCache.lthProfitPct=Math.max(0,Math.min(1,1-loss))*100;
+      }
+      var s24=nums(arr[2]),s1y=nums(arr[3]);
+      if(s24.length&&s1y.length&&s1y[s1y.length-1]>0){
+        bvCache.puell=s24[s24.length-1]/(s1y[s1y.length-1]/365);
+      }
+      var pr=nums(arr[4]),lo=nums(arr[5]);
+      if(pr.length>=300&&lo.length>=300){
+        var sp=0,sl=0,w=Math.min(365,pr.length,lo.length);
+        for(var i=0;i<w;i++){sp+=pr[pr.length-1-i];sl+=lo[lo.length-1-i]}
+        if(sl>0)bvCache.lthPlRatio=sp/sl;
+      }
+      try{localStorage.setItem(BV_SNAP_KEY,JSON.stringify({ts:Date.now(),d:bvCache}))}catch(e){}
+      renderBoard();
+    }).catch(function(){});
+  }
+
+  function setFoldDot(modName,stateCls){
+    var el=document.querySelector('.module-fold[data-module="'+modName+'"] > summary b');
+    if(!el)return;
+    var dot=el.querySelector(".fold-sig-dot");
+    if(!dot){dot=document.createElement("i");dot.className="fold-sig-dot";el.insertBefore(dot,el.firstChild)}
+    dot.className="fold-sig-dot"+(stateCls?(" "+stateCls):"");
+  }
+
+  function renderBoard(){
+    var E=en(),snap=readSnapshots();
+    if($("tbBoardTitle"))$("tbBoardTitle").textContent=E?"Top & Bottom Signal Board":"顶底证据灯板";
+    if($("tbScopeHint"))$("tbScopeHint").textContent=E?"Tap any lamp to jump straight to its chart":"点下方任意信号灯直达对应图表";
+    if($("tbColBotL"))$("tbColBotL").textContent=E?"Bottom Signals (Green = Active)":"底部核心证据（绿灯 = 触发）";
+    if($("tbColTopL"))$("tbColTopL").textContent=E?"Top Warnings (Red = Active)":"顶部核心警告（红灯 = 触发）";
+    var seg=$("tbScopeSeg");
+    if(seg)seg.querySelectorAll("button").forEach(function(b){
+      var sc=b.getAttribute("data-scope");
+      b.textContent=E?({all:"All",bottom:"Bottoms",top:"Tops"}[sc]||sc):({all:"全部指标",bottom:"只看抄底",top:"只看逃顶"}[sc]||sc);
+    });
+
+    var botItems=[
+      {name:E?"AHR999 < 0.45":"AHR999 < 0.45",on:(snap.ahr!=null&&snap.ahr<0.45),val:snap.ahr!=null?snap.ahr.toFixed(2):"—",go:{tab:"now",el:"#ahr"}},
+      {name:E?"Composite ≤ 25":"顶底综合分 ≤ 25",on:(snap.comp!=null&&snap.comp<=25),val:snap.comp!=null?String(snap.comp):"—",go:{tab:"value",fold:'[data-module="cycleZones"]'}},
+      {name:E?"LTH Profit ≤ 58%":"LTH 盈利 ≤ 58%",on:(snap.lthProfitPct!=null&&snap.lthProfitPct<=58),val:snap.lthProfitPct!=null?(snap.lthProfitPct.toFixed(1)+"%"):"—",go:{tab:"chain",fold:"#lthProfitPctFold"}},
+      {name:E?"LTH 365D P/L ≤ 1":"LTH 盈亏比 ≤ 1",on:(snap.lthPlRatio!=null&&snap.lthPlRatio<=1.0),val:snap.lthPlRatio!=null?(snap.lthPlRatio.toFixed(2)+"×"):"—",go:{tab:"chain",fold:"#lthPlRatioFold"}},
+      {name:E?"Puell ≤ 0.5":"Puell ≤ 0.5",on:(snap.puell!=null&&snap.puell<=0.5),val:snap.puell!=null?snap.puell.toFixed(2):"—",go:{tab:"chain",fold:'[data-module="mining"]',el:"#puellChartWrap"}},
+      {name:E?"Fear & Greed ≤ 20":"恐惧贪婪 ≤ 20",on:(snap.fng!=null&&snap.fng<=20),val:snap.fng!=null?String(snap.fng):"—",go:{tab:"value",fold:'[data-module="liquidity"]'}}
+    ];
+
+    var topItems=[
+      {name:E?"PiCycle > 0.88":"PiCycle > 0.88",on:(snap.piHot||(snap.piVal!=null&&snap.piVal>0.88)),val:snap.piVal!=null?snap.piVal.toFixed(2):"—",go:{tab:"value",fold:"#resonanceFold"}},
+      {name:E?"LTH Profit ≥ 95%":"LTH 盈利 ≥ 95%",on:(snap.lthProfitPct!=null&&snap.lthProfitPct>=95),val:snap.lthProfitPct!=null?(snap.lthProfitPct.toFixed(1)+"%"):"—",go:{tab:"chain",fold:"#lthProfitPctFold"}},
+      {name:E?"Puell ≥ 3.5":"Puell ≥ 3.5",on:(snap.puell!=null&&snap.puell>=3.5),val:snap.puell!=null?snap.puell.toFixed(2):"—",go:{tab:"chain",fold:'[data-module="mining"]',el:"#puellChartWrap"}},
+      {name:E?"Old Coins Spike":"老币放量异动",on:false,val:E?"Screener →":"筛选器 →",go:{href:"./old-coins.html"}}
+    ];
+
+    var botOn=0,topOn=0;
+    botItems.forEach(function(x){if(x.on)botOn++});
+    topItems.forEach(function(x){if(x.on)topOn++});
+
+    var bc=$("tbBotCount"),tc=$("tbTopCount");
+    if(bc){bc.textContent=(E?"Bottom ":"抄底 ")+botOn+"/6";bc.className="tb-cnt"+(botOn>0?" bot-on":"")}
+    if(tc){tc.textContent=(E?"Top ":"逃顶 ")+topOn+"/4";tc.className="tb-cnt"+(topOn>0?" top-on":"")}
+
+    function drawLamps(containerId,items,kind){
+      var box=$(containerId);if(!box)return;
+      box.innerHTML="";
+      items.forEach(function(it){
+        var btn=document.createElement("button");
+        btn.type="button";
+        btn.className="tb-lamp"+(it.on?(kind==="bot"?" is-bot":" is-top"):"");
+        btn.innerHTML='<span class="tb-lamp-l"><i class="tb-dot'+(it.on?(" "+kind):"")+'"></i><span class="tb-lamp-name">'+it.name+'</span></span><span class="tb-lamp-val">'+it.val+'</span>';
+        btn.addEventListener("click",function(){jumpTo(it.go)});
+        box.appendChild(btn);
+      });
+    }
+    drawLamps("tbBotLamps",botItems,"bot");
+    drawLamps("tbTopLamps",topItems,"top");
+
+    // Update fold-card status dots across Analysis & On-Chain tabs
+    setFoldDot("cycleZones",snap.comp!=null&&snap.comp<=25?"bot":(snap.comp!=null&&snap.comp>=75?"top":""));
+    setFoldDot("resonance",snap.piHot?"top":(snap.ahr!=null&&snap.ahr<0.45?"bot":""));
+    setFoldDot("floor",snap.ahr!=null&&snap.ahr<0.45?"bot":"");
+    setFoldDot("bottoms",snap.ahr!=null&&snap.ahr<0.45?"bot":"");
+    setFoldDot("liquidity",snap.fng!=null&&snap.fng<=20?"bot":(snap.fng!=null&&snap.fng>=80?"top":""));
+    setFoldDot("lthProfitPct",snap.lthProfitPct!=null&&snap.lthProfitPct<=58?"bot":(snap.lthProfitPct!=null&&snap.lthProfitPct>=95?"top":""));
+    setFoldDot("lthPlRatio",snap.lthPlRatio!=null&&snap.lthPlRatio<=1.0?"bot":"");
+    setFoldDot("mining",snap.puell!=null&&snap.puell<=0.5?"bot":(snap.puell!=null&&snap.puell>=3.5?"top":""));
+  }
+
+  function applyScope(sc){
+    scope=sc;
+    var seg=$("tbScopeSeg");
+    if(seg)seg.querySelectorAll("button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-scope")===sc)});
+    var cb=$("tbColBot"),ct=$("tbColTop");
+    if(cb)cb.classList.toggle("dim",sc==="top");
+    if(ct)ct.classList.toggle("dim",sc==="bottom");
+    Object.keys(MODULE_SCOPE).forEach(function(mod){
+      var el=document.querySelector('.module-fold[data-module="'+mod+'"]');
+      if(!el)return;
+      var ms=MODULE_SCOPE[mod];
+      var hide=(sc==="bottom"&&ms==="top")||(sc==="top"&&ms==="bottom");
+      el.classList.toggle("tb-hidden",hide);
+    });
+  }
+
+  function init(){
+    var seg=$("tbScopeSeg");
+    if(seg)seg.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){applyScope(b.getAttribute("data-scope")||"all")});
+    });
+    renderBoard();
+    // Defer Bitview snapshot off homepage first screen; load immediately on Analysis/Chain tab switch or idle
+    document.addEventListener("click",function(ev){
+      var btn=ev.target&&ev.target.closest?ev.target.closest('[data-tab-btn="value"],[data-tab-btn="chain"],[data-tab="value"],[data-tab="chain"]'):null;
+      if(btn){renderBoard();fetchLightBitview()}
+    },{passive:true});
+    setTimeout(renderBoard,1800);
+    if(typeof requestIdleCallback==="function"){
+      setTimeout(function(){requestIdleCallback(function(){renderBoard();fetchLightBitview()},{timeout:4000})},5000);
+    }else{
+      setTimeout(function(){renderBoard();fetchLightBitview()},6500);
+    }
+    window.addEventListener("themechange",renderBoard);
+    document.addEventListener("ahr:update",renderBoard);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+  else init();
 })();

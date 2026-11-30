@@ -122,6 +122,13 @@ def split(src, out):
         )
         pieces[ext_slot] = (a, b, ext_loader)
     for a, b, tags in reversed(pieces): s = s[:a] + tags + s[b:]
+    # V28.4.1: Preload critical deferred scripts in <head> so downloads start in parallel with HTML parsing
+    preloads = []
+    for a in assets:
+        if a.startswith('assets/seed-cycle.') or a.startswith('assets/app.') and a.endswith('.js'):
+            preloads.append(f'<link rel="preload" as="script" href="{a}" data-inline="preload" />')
+    if preloads:
+        s = s.replace('</head>', '\n'.join(preloads) + '\n</head>', 1)
     with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8') as f: f.write(s)
     # 3b. V28.2：独立页 VHE 波动增币（按需哈希资源放入 OPTIONAL_ASSETS，不增加首页冷启动体积，且不干扰 join）
     src_dir = os.path.dirname(os.path.abspath(src))
@@ -160,6 +167,7 @@ def split(src, out):
 def join(dist, dst):
     s = open(os.path.join(dist, 'index.html'), encoding='utf-8').read()
     def read(fn): return open(os.path.join(dist, fn), encoding='utf-8').read()
+    s = re.sub(r'<link rel="preload" as="script" href="[^"]+" data-inline="preload" />\n?', '', s)
     s = re.sub(r'<link rel="stylesheet" href="([^"]+)" data-inline="css" />', lambda m: '<style>\n' + read(m.group(1)) + '</style>', s)
     s = re.sub(r'<script[^>]*data-inline="vendor"[^>]*>window\.LWC_SRC="([^"]+)".*?</script>', lambda m: '<script id="lwcVendor" type="text/plain">' + read(m.group(1)) + '</script>', s, flags=re.S)
     s = re.sub(r'<script src="([^"]+)" data-inline="vendor"></script>', lambda m: '<script id="lwcVendor" type="text/plain">' + read(m.group(1)) + '</script>', s)

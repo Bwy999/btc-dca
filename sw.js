@@ -1,18 +1,18 @@
 "use strict";
 
-const SW_BUILD = "28.3.8-20261130";
+const SW_BUILD = "28.4.1-20261130";
 const CACHE_NAME = "btc-intelligence-v" + SW_BUILD.replace(/\./g, "-");
 const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.4cd90ec2c3.css",
+  "./assets/app.d474779bc8.css",
   "./assets/seed-cycle.5a6f45f52a.js",
-  "./assets/app.b22640cad1.js",
+  "./assets/app.6bb5c776c9.js",
   "./assets/insight.67c8b7276d.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.75a962eca2.js", "./assets/ext-bundle.b213d9aed7.js", "./assets/vhe.df65b8c01f.css", "./assets/vhe-engine.f3956e0e74.js", "./assets/vhe-ui.28164c1f7a.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.ec526f355a.js", "./assets/ext-bundle.f1d2a5ad84.js", "./assets/vhe.df65b8c01f.css", "./assets/vhe-engine.f3956e0e74.js", "./assets/vhe-ui.28164c1f7a.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",
@@ -85,7 +85,7 @@ self.addEventListener("message", (event) => {
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(SCOPED_CACHE).catch(() => null);
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 1500) : null;
   try {
     const response = await fetch(request, ctrl ? { signal: ctrl.signal } : undefined);
     if (timer) clearTimeout(timer);
@@ -134,25 +134,26 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       const key = new Request(url.origin + url.pathname);
       const c = await caches.open(SCOPED_CACHE).catch(() => null);
-      const cached = async () => (c ? await c.match(key).catch(() => null) : null);
-      try {
-        const res = await fetch(new Request(request, {cache:"no-store"}));
-        if (res.ok) {
-          const ct = (res.headers.get("content-type") || "").toLowerCase();
-          if (ct.includes("text/html")) {
-            const hit = await cached();
-            return hit || new Response("{}", {status: 404, headers: {"content-type": "application/json"}});
+      const hit = c ? await c.match(key).catch(() => null) : null;
+      const revalidate = (async () => {
+        try {
+          const res = await fetch(new Request(request, {cache:"no-store"}));
+          if (res.ok) {
+            const ct = (res.headers.get("content-type") || "").toLowerCase();
+            if (ct.includes("text/html")) return null;
+            let valid = false;
+            try { const j = JSON.parse(await res.clone().text()); valid = !!j && typeof j === "object" && j.v === 1; } catch (_) {}
+            if (valid) { if (c) try { await c.put(key, res.clone()); } catch (_) {} return res; }
           }
-          let valid = false;
-          try { const j = JSON.parse(await res.clone().text()); valid = !!j && typeof j === "object" && j.v === 1; } catch (_) {}
-          if (valid) { if (c) try { await c.put(key, res.clone()); } catch (_) {} return res; }
-        }
-        const hit = await cached();
-        return hit || res;
-      } catch (_) {
-        const hit = await cached();
-        return hit || Response.error();
+          return null;
+        } catch (_) { return null; }
+      })();
+      if (hit) {
+        event.waitUntil(revalidate);
+        return hit;
       }
+      const fresh = await revalidate;
+      return fresh || new Response("{}", {status: 404, headers: {"content-type": "application/json"}});
     })());
     return;
   }
