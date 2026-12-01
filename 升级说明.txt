@@ -1,3 +1,7 @@
+V28.4.2（2026-11-30 · 修复 iOS Safari 折叠卡展开白屏）
+- 移除 iOS 18 Safari 与 <details> 折叠卡冲突的 content-visibility:auto 及图表容器 contain:layout 规则，彻底修复点击分析页卡片展开后大面积白屏的问题。
+- 保留 V28.4.1 全部安全提速项（脚本 preload、Bitview/交易所 preconnect、SW 预计算 JSON 缓存秒出+后台静默刷新、1.5s 弱网超时、灯板 4h 快照缓存、图表滑动 rAF 帧合并）。
+
 V28.4.1（2026-11-30 · 纯性能优化，UI 零改动）
 - 首屏加载加速：新增 Bitview/Binance 预连接（preconnect）与 DNS 预解析，并在构建时为 app.js 与 seed-cycle.js 注入 <head> preload，下载与 HTML 解析并行。
 - 二次打开秒开：Service Worker 对 /data/*.json（core/charts/old-coins）升级为 Stale-While-Revalidate（本地有效缓存毫秒直出、后台静默更新），弱网页面超时由 3.5s 收紧至 1.5s。
