@@ -1,3 +1,14 @@
+V28.4.5（2026-12-02 · 构建号 28.4.5-20261202 · 暗色背景回归、Bitview 权重限流自拆批与全站零跨域报错修复）
+- 视觉与多语言修复：
+  1. 修复全站暗色模式底色被 `#f4f4f7` 覆盖成浅灰白的问题，恢复深邃暗底 `#090c11` 与暗色阴影层次；
+  2. 修复英文模式下首页「价格关键位（Key price levels）」筛选胶囊文字重叠问题，改为弹性自适应横向排布；
+  3. 补齐英文模式下 Bitview 底价共识卡 `下一层 p99 / p99.5` 与 `极端线 p99.9` 的双占位符翻译规则。
+- 数据加载与接口容错加固：
+  1. 适配 Bitview 新增的单次请求权重上限（`320,000`）：主站 `bvChunk` / `bvTranslate` 与后端 `tools/v28_build_data.py` 按估算点数预先分批并发请求，并在偶发 `weight_exceeded` 时自动对半拆开重试，彻底修复「沉睡 1 年以上的币重新流通」等全历史序列返回 `400 weight_exceeded` 的问题；
+  2. 短路已下线的 `/api/urpd/{cohort}/dates` 请求，直接本地合成日期序列，省去无意义的 `400` 往返；
+  3. 修复 DefiLlama `/stablecoincharts/all` 因服务端重复返回 `Access-Control-Allow-Origin: *, *` 被浏览器拦截的问题，主站稳定币模块与三层共振卡片改走单头合规接口 `/stablecoin/{id}` 与 `/stablecoins?includePrices=true`，并在 CoinGecko `429` 限流时自动回退 DefiLlama；
+  4. 替换浏览器端无 CORS 头的 `fapi.binance.com` / `okx rubik` / `api.binance.com` 及返回 `451` 的 `api-gcp.binance.com`，合约费率备用源改接带完整 CORS 的 Bitget 永续接口，同时由 `tools/precompute_market.py` 每 6 小时服务端预计算 OKX 合约 OI 7 日变化供前端同源秒读。
+
 V28.4.4（2026-12-02 · 构建号 28.4.4-20261202 · 精简非首页分区顶栏）
 - 「中 | EN」语言切换与「白天 / 夜晚」主题切换仅保留在首页「行情」顶栏；
 - 「分析 / 链上 / 定投 / 我的」分区恢复简洁标题（「定投」标题与「每月 ¥预算」胶囊左右对齐），不再重复显示这两个按钮；

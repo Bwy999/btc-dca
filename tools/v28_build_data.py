@@ -44,12 +44,28 @@ def get(url, tries=3):
     raise last
 
 
+def _bulk_points(index, start):
+    """估算返回的数据点数（Bitview 单次请求权重上限 320000：每序列每点约 16、日期列约 4）。"""
+    s = str(start)
+    if s.lstrip("-").isdigit():
+        return abs(int(s))
+    try:
+        t0 = time.mktime(time.strptime(s[:10], "%Y-%m-%d"))
+    except ValueError:
+        t0 = time.mktime(time.strptime("2009-01-03", "%Y-%m-%d"))
+    days = max(1, int((time.time() - t0) / 86400) + 1)
+    per = {"day1": 1, "week1": 7, "month1": 30.44}.get(index, 1)
+    return max(1, int(days / per) + 1)
+
+
 def bulk(index, names, start):
-    """返回 {名字: [数值…]}，第一列 date。每次最多 30 个序列，严格按 start 偏移对齐。"""
+    """返回 {名字: [数值…]}，第一列 date。按估算权重分批（每批最多 29 个序列），严格按 start 偏移对齐。"""
     out = {}
     ref_start = None
-    for i in range(0, len(names), 29):
-        part = names[i:i + 29]
+    pts = _bulk_points(index, start)
+    size = max(1, min(29, (290000 - 4 * pts) // (16 * pts)))
+    for i in range(0, len(names), size):
+        part = names[i:i + size]
         r = get(f"{BASE}/api/series/bulk?index={index}&series={','.join(['date'] + part)}&start={start}")
         dates = r[0]["data"]
         s0 = int(r[0].get("start") or 0)

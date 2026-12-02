@@ -3425,8 +3425,8 @@
   function ax(v){var a=Math.abs(v),t=a>=1e9?"$"+(+(a/1e9).toFixed(1))+"B":"$"+Math.round(a/1e6)+"M";return (v<0?"−":"+")+t}
   function get(url,ms){return typeof tryFetch==="function"?tryFetch(url,ms||12000):fetch(url).then(function(r){return r.json()})}
   function readJSON(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-  function llama(id){return get("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin="+id,30000).then(function(r){
-      if(!Array.isArray(r))throw new Error("llama");var out={};r.forEach(function(x){var t=+x.date,v=x.totalCirculatingUSD&&x.totalCirculatingUSD.peggedUSD;if(t&&v>0)out[new Date(t*1000).toISOString().slice(0,10)]=+v});return out})}
+  function llama(id){return get("https://stablecoins.llama.fi/stablecoin/"+id,30000).then(function(r){
+      var arr=Array.isArray(r)?r:(r&&Array.isArray(r.tokens)?r.tokens:null);if(!arr)throw new Error("llama");var out={};arr.forEach(function(x){var t=+x.date,c=x.totalCirculatingUSD||x.totalCirculating||x.circulating||{},v=c.peggedUSD;if(t&&v>0)out[new Date(t*1000).toISOString().slice(0,10)]=+v});return out})}
   function btc(){var u=new URL("https://bitview.space/api/series/bulk");u.searchParams.set("index","day1");u.searchParams.set("series","date,price");u.searchParams.set("start",String(-SPAN));
     return get(u.toString(),15000).then(function(r){var s0=+r[0].start||0,s1=+r[1].start||0,d=r[0].data,v=r[1].data,o={};d.forEach(function(x,i){var k=s0+i-s1;if(k>=0&&k<v.length&&v[k]>0)o[x]=+v[k]});return o})}
   // V27.6.2：DefiLlama 连不上时（部分网络下会被拦），改用 CoinGecko 近 365 天日度数据
@@ -3469,10 +3469,14 @@
       if(!base||last[0]-base[0]>13*3600*1000)throw new Error("cg window");
       var d=last[1]-base[1];if(Math.abs(d)>last[1]*.05)throw new Error("cg jump");
       return {d:d,cap:last[1],t:last[0],from:base[0]}})}
+  function llamaSnap12(){return get("https://stablecoins.llama.fi/stablecoins?includePrices=true",12000).then(function(r){
+      var list=(r&&r.peggedAssets)||[],pick=function(sym){var a=list.find(function(x){return x&&x.symbol===sym});if(!a)throw new Error(sym);var now=+(a.circulating&&a.circulating.peggedUSD),prev=+(a.circulatingPrevDay&&a.circulatingPrevDay.peggedUSD);if(!(now>1e9&&prev>1e9))throw new Error(sym);var t=Date.now();return {d:(now-prev)/2,cap:now,t:t,from:t-12*3600*1000}};
+      return [pick("USDT"),pick("USDC")]})}
   var h12err=false;
   async function load12(force){
     var c=readJSON(K12);if(c&&c.u&&c.c){H=c;if(!force&&Date.now()-c.ts<T12)return}
-    try{var r=await Promise.all([cg("tether"),cg("usd-coin")]);H={ts:Date.now(),u:r[0],c:r[1]};h12err=false;try{localStorage.setItem(K12,JSON.stringify(H))}catch(e){}}catch(e){h12err=true}
+    try{var a0=await cg("tether");await sleep(600);var b0=await cg("usd-coin");H={ts:Date.now(),u:a0,c:b0};h12err=false;try{localStorage.setItem(K12,JSON.stringify(H))}catch(e){}}
+    catch(e){try{var r2=await llamaSnap12();H={ts:Date.now(),u:r2[0],c:r2[1]};h12err=false;try{localStorage.setItem(K12,JSON.stringify(H))}catch(_){}}catch(_2){h12err=true}}
   }
   // 12 小时数据的「年龄」：按 CoinGecko 最后一个数据点的时间算，超过 60 分钟视为滞后，不再判断异动
   function h12Age(){if(!H||!H.u||!H.c)return Infinity;return (Date.now()-Math.min(H.u.t||0,H.c.t||0))/60000}
@@ -4425,17 +4429,15 @@
       var n=pre.u.length,tot=function(idx){return (+pre.u[idx]||0)+(+pre.c[idx]||0)},now=tot(n-1);
       return {d7:now-tot(n-8),d30:now-tot(n-31)};
     }).catch(function(){
-      return fetchJson("https://stablecoins.llama.fi/stablecoincharts/all",12000).then(function(arr){
-        if(!Array.isArray(arr)||arr.length<35)throw new Error("bad stablecoin");
-        var vals=[];
-        for(var i=Math.max(0,arr.length-45);i<arr.length;i++){
-          var x=arr[i];
-          var v=x&&x.totalCirculatingUSD&&typeof x.totalCirculatingUSD.peggedUSD==="number"?x.totalCirculatingUSD.peggedUSD:(x&&x.totalCirculating&&typeof x.totalCirculating.peggedUSD==="number"?x.totalCirculating.peggedUSD:null);
-          if(v!=null&&isFinite(v)&&v>0)vals.push(v);
-        }
-        if(vals.length<31)throw new Error("short stb");
-        var n=vals.length,now=vals[n-1];
-        return {d7:now-vals[n-8],d30:now-vals[n-31]};
+      return fetchJson("https://stablecoins.llama.fi/stablecoins?includePrices=true",12000).then(function(r){
+        var list=(r&&r.peggedAssets)||[],d7=0,d30=0,got=0;
+        list.forEach(function(a){
+          if(!a||(a.symbol!=="USDT"&&a.symbol!=="USDC"))return;
+          var now=+(a.circulating&&a.circulating.peggedUSD),pw=+(a.circulatingPrevWeek&&a.circulatingPrevWeek.peggedUSD),pm=+(a.circulatingPrevMonth&&a.circulatingPrevMonth.peggedUSD);
+          if(now>1e9&&pw>1e9&&pm>1e9){d7+=now-pw;d30+=now-pm;got++}
+        });
+        if(got<2)throw new Error("bad stablecoin");
+        return {d7:d7,d30:d30};
       });
     });
   }
@@ -4450,24 +4452,26 @@
   }
 
   function fetchDerivatives(){
-    var oiP=fetchJson("https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1d&limit=10",8500).then(function(arr){
-      if(!Array.isArray(arr)||arr.length<8)throw new Error("bad oi");
-      var vals=arr.map(function(x){return +(x.sumOpenInterest||0)}).filter(function(v){return v>0});
-      if(vals.length<8)throw new Error("short oi");
-      return {oi7dPct:(vals[vals.length-1]-vals[vals.length-8])/vals[vals.length-8]*100};
+    var oiP=(window.__sgV28?window.__sgV28.json("./data/stablecoins.json",false,6000):fetchJson("./data/stablecoins.json",6000)).then(function(pre){
+      var d=pre&&pre.drv;if(!d||!isFinite(+d.oi7dPct))throw new Error("no pre oi");
+      return {oi7dPct:+d.oi7dPct,oiUsd:isFinite(+d.oiUsd)?+d.oiUsd:null};
     }).catch(function(){
-      return fetchJson("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1D",8500).then(function(j){
-        var arr=j&&Array.isArray(j.data)?j.data:[];
-        if(arr.length<8)throw new Error("okx oi");
-        var vals=arr.slice(0,10).map(function(x){return +(x[1]||0)}).reverse();
-        return {oi7dPct:(vals[vals.length-1]-vals[vals.length-8])/vals[vals.length-8]*100};
+      return fetchJson("https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP",7500).then(function(j){
+        var u=+(j&&j.data&&j.data[0]&&j.data[0].oiUsd);if(!(u>1e7))throw new Error("okx oi");
+        return {oi7dPct:null,oiUsd:u,venue:"OKX"};
+      }).catch(function(){
+        return fetchJson("https://api.bitget.com/api/v2/mix/market/open-interest?symbol=BTCUSDT&productType=USDT-FUTURES",7500).then(function(j){
+          var sz=+(j&&j.data&&j.data.openInterestList&&j.data.openInterestList[0]&&j.data.openInterestList[0].size),px=+(window.S&&S.price)||0;
+          if(!(sz>0&&px>0))throw new Error("bg oi");
+          return {oi7dPct:null,oiUsd:sz*px,venue:"Bitget"};
+        });
       });
     });
-    var frP=fetchJson("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT",7500).then(function(j){
-      var r=+(j&&j.lastFundingRate);if(!isFinite(r))throw new Error("fr");return r*3*365*100;
+    var frP=fetchJson("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",7500).then(function(j){
+      var r=+(j&&j.data&&j.data[0]&&j.data[0].fundingRate);if(!isFinite(r))throw new Error("okx fr");return r*3*365*100;
     }).catch(function(){
-      return fetchJson("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",7500).then(function(j){
-        var r=+(j&&j.data&&j.data[0]&&j.data[0].fundingRate);if(!isFinite(r))throw new Error("okx fr");return r*3*365*100;
+      return fetchJson("https://api.bitget.com/api/v2/mix/market/current-fund-rate?symbol=BTCUSDT&productType=USDT-FUTURES",7500).then(function(j){
+        var r=+(j&&j.data&&j.data[0]&&j.data[0].fundingRate);if(!isFinite(r))throw new Error("bg fr");return r*3*365*100;
       });
     });
     return Promise.all([oiP.catch(function(){return null}),frP.catch(function(){return null})]).then(function(r){return {oi:r[0],frAnn:r[1]}});
@@ -4479,7 +4483,7 @@
     var bnLiveUrl="https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT";
     var cbLiveUrl="https://api.exchange.coinbase.com/products/BTC-USD/ticker";
     return Promise.all([
-      fetchJson(bnUrl,8000).catch(function(){return fetchJson("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=10",8000)}),
+      fetchJson(bnUrl,8000).catch(function(){return null}),
       fetchJson(cbUrl,8000).catch(function(){return null}),
       fetchJson(bnLiveUrl,7000).catch(function(){return null}),
       fetchJson(cbLiveUrl,7000).catch(function(){return null})
@@ -4699,8 +4703,10 @@
       $("rsSubCb").textContent=m&&m.cb&&m.cb.prem7!=null?((E?"7D avg ":"7日均 ")+fmtPct(m.cb.prem7,3)):waitTxt;
     }
     if($("rsValOi")){
-      $("rsValOi").textContent=m&&m.drv&&m.drv.oi?fmtPct(m.drv.oi.oi7dPct,1):"—";
-      $("rsSubOi").textContent=m&&m.drv&&m.drv.frAnn!=null?((E?"Ann. funding ":"年化费率 ")+fmtPct(m.drv.frAnn,1)):waitTxt;
+      var oiObj=m&&m.drv&&m.drv.oi;
+      $("rsValOi").textContent=oiObj?(oiObj.oi7dPct!=null?fmtPct(oiObj.oi7dPct,1):(oiObj.oiUsd?"$"+(oiObj.oiUsd/1e9).toFixed(2)+"B":"—")):"—";
+      var oiVenue=oiObj&&oiObj.oi7dPct==null&&oiObj.venue?((E?oiObj.venue+" OI · ":oiObj.venue+" 持仓 · ")):"";
+      $("rsSubOi").textContent=m&&m.drv&&m.drv.frAnn!=null?(oiVenue+(E?"Ann. funding ":"年化费率 ")+fmtPct(m.drv.frAnn,1)):waitTxt;
     }
     if($("rsValEtf")){
       $("rsValEtf").textContent=m&&m.etf?fmtUsdM(m.etf.sum5):"—";
@@ -4923,7 +4929,7 @@
         var ak=localStorage.getItem("btc_bg_api_key_v1");
         if(ak){data.btc_bg_api_key_v1=ak;total++}
       }
-      return {app:"SatsGarden",v:"28.4.3",exportedAt:new Date().toISOString(),userCount:userCount,count:total,keys:data};
+      return {app:"SatsGarden",v:"28.4.5",exportedAt:new Date().toISOString(),userCount:userCount,count:total,keys:data};
     }
     function setStatus(msg,isErr){
       var el=$("rsBkStatus");

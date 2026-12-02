@@ -91,9 +91,21 @@ def stablecoins(prev_path=None):
     for d in days:
         last = p.get(d, last)
         prices.append(round(last, 2))
-    return {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "ts": int(time.time() * 1000), "src": src, "days": days,
-            "u": [round(u[d]) for d in days], "c": [round(c[d]) for d in days], "p": prices}
+    drv = None
+    try:
+        oj = get("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1D", timeout=20)
+        rows = (oj.get("data") or []) if isinstance(oj, dict) else []
+        vals = [float(r[1]) for r in rows[:10] if isinstance(r, list) and len(r) > 1 and float(r[1] or 0) > 0][::-1]
+        if len(vals) >= 8 and vals[-8] > 0:
+            drv = {"oi7dPct": round((vals[-1] - vals[-8]) / vals[-8] * 100, 2), "oiUsd": round(vals[-1]), "src": "OKX"}
+    except Exception as e:
+        print("  合约 OI 读取失败：", e)
+    out_obj = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               "ts": int(time.time() * 1000), "src": src, "days": days,
+               "u": [round(u[d]) for d in days], "c": [round(c[d]) for d in days], "p": prices}
+    if drv:
+        out_obj["drv"] = drv
+    return out_obj
 
 
 def mining():
