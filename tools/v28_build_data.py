@@ -377,11 +377,13 @@ def latest(daily, cohort, age, pct):
         out["newBuyers"] = next((r for r in age["rows"] if r["k"] == "m1"), None)
     if pct and out.get("price"):
         v, px, pos = pct["v"], out["price"], None
+        if v and v[0] and v[0] > 0 and px < v[0]:
+            pos = max(1, round(5 * px / v[0]))
         for k in range(len(v) - 1):
-            if v[k] and v[k] > 0 and v[k] <= px < v[k + 1]:
+            if v[k] and v[k] > 0 and v[k + 1] and v[k] <= px < v[k + 1]:
                 import math
-                pos = round(PCT[k] + 5 * math.log(px / v[k]) / math.log(v[k + 1] / v[k]))
-        if v[-1] and px >= v[-1]:
+                pos = PCT[k] if v[k + 1] <= v[k] else round(PCT[k] + 5 * math.log(px / v[k]) / math.log(v[k + 1] / v[k]))
+        if v and v[-1] and px >= v[-1]:
             pos = 95
         out["pricePercentile"] = pos
     return out
@@ -433,8 +435,10 @@ def main():
     core.update({"v": 1, "ts": now, "stale": s1 + s2,
                  "latest": latest(charts.get("daily"), charts.get("cohortWeekly"), charts.get("age"), core.get("percentiles"))})
     for path, data in ((pc, charts), (pk, core)):
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
+        os.replace(tmp, path)
         print(path, os.path.getsize(path) // 1024, "KB")
     return 0
 

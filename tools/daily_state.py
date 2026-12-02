@@ -244,17 +244,25 @@ def bark(title, body):
         print("BARK_KEY 未设置，跳过推送")
         return False
     base = key if key.startswith("http") else f"https://api.day.app/{key}"
-    url = f"{base.rstrip('/')}/{urllib.parse.quote(title, safe='')}/{urllib.parse.quote(body, safe='')}?group=BTC&url={urllib.parse.quote(SITE, safe='')}"
-    try:
-        get_json(url, tries=2)
-        print("已推送：", title)
-        return True
-    except Exception as e:
-        print("推送失败：", e)
-        return False
+    payload = json.dumps({"title": title, "body": body, "group": "BTC", "url": SITE}, ensure_ascii=False).encode("utf-8")
+    headers = {"User-Agent": "btc-intelligence-daily/1.0", "Content-Type": "application/json; charset=utf-8"}
+    last = None
+    for k in range(2):
+        try:
+            req = urllib.request.Request(base.rstrip("/"), data=payload, method="POST", headers=headers)
+            with urllib.request.urlopen(req, timeout=25) as r:
+                r.read()
+            print("已推送：", title)
+            return True
+        except Exception as e:
+            last = e
+            time.sleep(2 + 2 * k)
+    print("推送失败：", last)
+    return False
 
 
 def main():
+    import calendar
     out_path = sys.argv[1] if len(sys.argv) > 1 else "data/daily-state.json"
     old = {}
     if os.path.exists(out_path):
@@ -287,7 +295,7 @@ def main():
     elif os.environ.get("PUSH_DAILY") == "1":
         pushed = bark("BTC 今日结论", headline + " · " + action + "。" + body_tail)
 
-    # V28：每月定投日（默认 15 日，北京时间）推送「本月应投」。预算默认 ¥2,000，可在仓库 Variables 里设 DCA_BUDGET / DCA_DAY
+    # V28：每月定投日（默认 15 日，北京时间；若设为 29–31 日自动对齐当月最后一天）推送「本月应投」
     from datetime import timedelta
     bj = datetime.now(timezone.utc) + timedelta(hours=8)
     ym, dca_pushed = bj.strftime("%Y-%m"), old.get("dcaPushed")
@@ -295,7 +303,8 @@ def main():
         dca_day, budget = int(os.environ.get("DCA_DAY") or 15), float(os.environ.get("DCA_BUDGET") or 2000)
     except ValueError:
         dca_day, budget = 15, 2000.0
-    if bj.day == dca_day and dca_pushed != ym:
+    eff_day = max(1, min(dca_day, calendar.monthrange(bj.year, bj.month)[1]))
+    if bj.day == eff_day and dca_pushed != ym:
         mult = 2 if t["zone"] == "bottom" else 0.5 if t["zone"] in ("top", "topStrong") else 1
         extra = "，储备金全部投入" if t.get("deep") else ""
         if bark("今天是定投日", f"{TBN[t['zone']]}：应投 ¥{budget * mult:,.0f}（预算 ×{mult:g}）{extra}。{body_tail}"):
@@ -303,9 +312,11 @@ def main():
 
     data = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "today": now,
             "zones": t, "changes": changes, "pushed": pushed, "history": hist, "dcaPushed": dca_pushed}
-    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    tmp = out_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, out_path)
     print(headline, "|", action, "|", body_tail, "| changes:", changes or "无")
 
 

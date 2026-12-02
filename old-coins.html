@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- BUILD: 28.4.3-20261201 · SATS-GARDEN-V28.4.3 -->
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -7,7 +8,7 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="old-coins-build" content="28.4.2-20261130" />
+  <meta name="old-coins-build" content="28.4.3-20261201" />
   <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;})();</script>
   <title>老比特币异动筛选器 · Sats Garden</title>
   <meta property="og:title" content="老比特币异动筛选器 · Sats Garden" />
@@ -29,7 +30,7 @@
     }
     @media (prefers-color-scheme:dark){
       :root:not([data-theme="light"]){
-        --bg:#0d0f13;--card:#151820;--fill:#1f2430;--ink:#f3f4f6;--ink2:#a5adbc;--ink3:#6f7787;
+        --bg:#0d0f13;--card:#151820;--fill:#1f2430;--ink:#f3f4f6;--ink2:#a5adbc;--ink3:#8b93a4;
         --hair:rgba(255,255,255,.09);--hair2:rgba(255,255,255,.18);
         --green:#34d399;--green-soft:rgba(52,211,153,.14);
         --red:#f87171;--red-soft:rgba(248,113,113,.15);
@@ -38,7 +39,7 @@
       }
     }
     :root[data-theme="dark"]{
-      --bg:#0d0f13;--card:#151820;--fill:#1f2430;--ink:#f3f4f6;--ink2:#a5adbc;--ink3:#6f7787;
+      --bg:#0d0f13;--card:#151820;--fill:#1f2430;--ink:#f3f4f6;--ink2:#a5adbc;--ink3:#8b93a4;
       --hair:rgba(255,255,255,.09);--hair2:rgba(255,255,255,.18);
       --green:#34d399;--green-soft:rgba(52,211,153,.14);
       --red:#f87171;--red-soft:rgba(248,113,113,.15);
@@ -48,7 +49,7 @@
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
     body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
     .num{font-variant-numeric:tabular-nums lining-nums}
-    .hdr{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--hair);padding-top:env(safe-area-inset-top,0px)}
+    .hdr{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--hair);padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
     .hdr-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
     .bmark{width:30px;height:30px;border-radius:50%;background:var(--orange);color:#fff;font-weight:800;font-size:16px;display:inline-flex;align-items:center;justify-content:center}
@@ -72,6 +73,7 @@
     .flab{width:102px;flex:none;font-size:12.5px;font-weight:600;color:var(--ink2)}
     .inp{height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--hair2);background:var(--card);color:var(--ink);font:inherit;font-size:13px;outline:none}
     .inp:focus{border-color:var(--blue)}
+    @media (max-width:768px){.inp,#sortSel{font-size:16px!important}}
     .inp-wrap{position:relative;display:inline-flex;align-items:center;min-width:170px;flex:1;max-width:250px}
     .inp-wrap .inp{width:100%;padding-right:46px}
     .inp-unit{position:absolute;right:10px;font-size:11px;font-weight:600;color:var(--ink3);pointer-events:none}
@@ -269,7 +271,7 @@
 
       <div id="pTable" hidden>
         <div style="padding:10px 18px;border-bottom:1px solid var(--hair);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--ink2);">
-          <span>点击任意行查看当日 12 档币龄拆解</span>
+          <span>点按任意行查看当日 12 档币龄拆解</span>
           <select id="sortSel" class="inp" style="height:30px;font-size:12px;">
             <option value="date_desc">按日期降序（最新在前）</option>
             <option value="vol_desc">按老币移动量降序</option>
@@ -471,7 +473,7 @@
     }
 
     async function fetchDirect(startVal) {
-      var coreNames = ["price", "lth_supply", "lth_realized_profit_sum_24h", "lth_realized_profit_sum_1w", "realized_profit_sum_24h", "realized_profit_sum_1w"];
+      var coreNames = ["price", "lth_supply", "lth_realized_profit_sum_1w", "realized_profit_sum_1w"];
       var ageNames = COHORTS.map(function (x) { return x.s; });
       var pair = await Promise.all([fetchBulk(coreNames, startVal), fetchBulk(ageNames, startVal)]);
       return buildRowsFromTwo(pair[0], pair[1]);
@@ -485,39 +487,47 @@
       return Object.keys(byD).sort().map(function (k) { return byD[k]; });
     }
 
+    var loadSeq = 0;
+
     async function loadFullHistory() {
       if (hasFullHistory || loadingFull) return;
       loadingFull = true;
+      var seq = ++loadSeq;
       setNet("warn", en() ? "Fetching 2011–present full history…" : "正在按需补拉 2011–2023 全历史…");
       try {
         var rows = await fetchDirect("2011-01-01");
+        if (seq !== loadSeq) return;
         if (rows.length < 200) throw new Error(en() ? "Insufficient history" : "全历史数据不足");
         ROWS = rows; hasFullHistory = true; profitMode = rows._pm || profitMode || "1w/7";
         await dbPut({ ts: Date.now(), full: true, pm: profitMode, rows: rows });
         initDatesIfEmpty(); renderRules(); compute();
         setNet("ok", (en() ? "Bitview full · " : "Bitview 全历史 · ") + ROWS[0].d + (en() ? " to " : " 至 ") + ROWS[ROWS.length - 1].d + " (" + ROWS.length + (en() ? "d)" : " 天）"));
       } catch (e) {
-        setNet("warn", (en() ? "Full history failed (" : "全历史补拉失败（") + (e && e.message || (en() ? "error" : "网络异常")) + (en() ? "), showing 3Y" : "），当前显示近 3 年"));
+        if (seq === loadSeq) setNet("warn", (en() ? "Full history failed (" : "全历史补拉失败（") + (e && e.message || (en() ? "error" : "网络异常")) + (en() ? "), showing 3Y" : "），当前显示近 3 年"));
       } finally { loadingFull = false; }
     }
 
     async function loadData(force) {
+      var seq = ++loadSeq;
       // 1. 优先读取同源预计算文件 data/old-coins.json（零跨域、手机秒开；点按「更新数据」时再补拉最新实时日线）
       try {
         var lr = await fetch(LOCAL_DATA, { cache: force ? "reload" : "no-cache" });
         if (lr.ok) {
           var lj = await lr.json(), lrows = unpackLocal(lj);
+          if (seq !== loadSeq) return;
           if (lrows) {
             profitMode = lj.pm || "1w/7";
             if (force) {
               try {
                 setNet("warn", en() ? "Syncing latest Bitview days…" : "正在从 Bitview 同步最新日线…");
                 var tail = await fetchDirect(-60);
+                if (seq !== loadSeq) return;
                 if (tail && tail.length) lrows = mergeRecentRows(lrows, tail);
               } catch (_) {}
             }
             ROWS = lrows; hasFullHistory = true;
             await dbPut({ ts: Date.now(), full: true, pm: profitMode, rows: lrows });
+            if (seq !== loadSeq) return;
             initDatesIfEmpty(); renderRules(); compute();
             setNet("ok", (en() ? "Data date · " : "数据日 · ") + ROWS[ROWS.length - 1].d.slice(5) + " · " + ROWS[0].d + "–" + ROWS[ROWS.length - 1].d);
             return;
@@ -527,6 +537,7 @@
 
       // 2. 本机 IndexedDB 缓存
       var cached = await dbGet();
+      if (seq !== loadSeq) return;
       if (cached && Array.isArray(cached.rows) && cached.rows.length > 100) {
         ROWS = cached.rows; hasFullHistory = !!cached.full; profitMode = cached.pm || "1w/7";
         initDatesIfEmpty(); renderRules(); compute();
@@ -540,14 +551,17 @@
       setNet("warn", en() ? "Syncing 3Y daily data from Bitview…" : "正在同步 Bitview 近 3 年日线…");
       try {
         var rows = await fetchDirect(-1100);
+        if (seq !== loadSeq) return;
         if (rows.length < 100) throw new Error(en() ? "Too few rows" : "返回条数不足");
         profitMode = rows._pm || "1w/7";
         ROWS = (ROWS.length && hasFullHistory && force) ? mergeRecentRows(ROWS, rows) : rows;
         if (!(ROWS.length > rows.length)) hasFullHistory = false;
         await dbPut({ ts: Date.now(), full: hasFullHistory, pm: profitMode, rows: ROWS });
+        if (seq !== loadSeq) return;
         initDatesIfEmpty(); renderRules(); compute();
         setNet("ok", (en() ? "Data date · " : "数据日 · ") + ROWS[ROWS.length - 1].d.slice(5) + " · " + ROWS[0].d + "–" + ROWS[ROWS.length - 1].d);
       } catch (e) {
+        if (seq !== loadSeq) return;
         var why = (e && e.message) ? e.message : (en() ? "Unreachable" : "网络不可达");
         if (ROWS.length) {
           setNet("warn", (en() ? "Update failed (" : "更新失败（") + why + (en() ? "), keeping cache · " : "），沿用本机缓存 · ") + ROWS[ROWS.length - 1].d);
@@ -807,7 +821,7 @@
         "触发日老币币龄构成拆解": "Triggered volume by coin-age band",
         "触发异动日": "Triggered day", "普通日移动量": "Regular day", "BTC 价格（对数右轴）": "BTC price (log right)",
         "滑动或悬停图表查看每日数值": "Touch or hover chart to inspect daily values",
-        "点击任意行查看当日 12 档币龄拆解": "Tap any row to inspect 12 coin-age cohorts",
+        "点按任意行查看当日 12 档币龄拆解": "Tap any row to inspect 12 coin-age cohorts",
         "按日期降序（最新在前）": "Newest first", "按老币移动量降序": "Largest old-coin volume", "按 30 日跌幅最大排序": "Largest 30d drop",
         "日期": "Date", "老币移动量": "Old-coin vol", "LTH 净变化": "LTH Δ", "LTH 已实现利润": "LTH profit",
         "当日 BTC 价格": "BTC price", "后 7 日": "After 7d", "后 30 日": "After 30d",
@@ -826,6 +840,12 @@
         var pr = presetsEn[b.dataset.preset];
         if (pr) b.innerHTML = "<b>" + esc(pr[0]) + "</b><small>" + esc(pr[1]) + "</small>";
       });
+      var modeTitles = { sum: "Summary (Σ)", chart: "Chart", table: "Triggered days" };
+      document.querySelectorAll("#modes [data-m]").forEach(function (b) {
+        if (modeTitles[b.dataset.m]) b.title = modeTitles[b.dataset.m];
+      });
+      var mp = document.querySelector("#saveModal .mpanel");
+      if (mp) mp.setAttribute("aria-label", "Save filter");
       if ($("presetName")) $("presetName").placeholder = "e.g. ≥3Y > 10k BTC alert";
       var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       var n;
@@ -907,8 +927,10 @@
       $("detailCard").hidden = false;
     });
     $("closeDetail").addEventListener("click", function () { $("detailCard").hidden = true; });
-    $("saveBtn").addEventListener("click", function () { $("presetName").value = ""; $("saveModal").hidden = false; });
+    $("saveBtn").addEventListener("click", function () { $("presetName").value = ""; $("saveModal").hidden = false; setTimeout(function () { try { $("presetName").focus(); } catch (_) {} }, 30); });
     $("cancelSave").addEventListener("click", function () { $("saveModal").hidden = true; });
+    $("saveModal").addEventListener("click", function (e) { if (e.target === $("saveModal")) $("saveModal").hidden = true; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("saveModal").hidden) $("saveModal").hidden = true; });
     $("confirmSave").addEventListener("click", function () {
       var name = $("presetName").value.trim(); if (!name) { toast(en() ? "Enter a name" : "请输入名称"); return; }
       var L = loadPresets(); L.push({ name: name, ageKey: S.ageKey, rules: JSON.parse(JSON.stringify(S.rules)) });
@@ -952,7 +974,9 @@
     });
     window.addEventListener("storage", function (e) {
       if (e.key === "btc_theme_v1" && (e.newValue === "light" || e.newValue === "dark")) { syncThemeUi(e.newValue); drawChart(); }
+      if (e.key === "btc_lang_v1" && (e.newValue === "zh" || e.newValue === "en")) location.reload();
     });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) loadData(false); });
     var cv = $("cv");
     function pick(ev) {
       if (!cvMap) return;
@@ -960,8 +984,11 @@
       hover = Math.max(0, Math.min(cvMap.n - 1, Math.floor((x - cvMap.padL) / cvMap.bw)));
       drawChart();
     }
+    function clearPick() { if (hover !== -1) { hover = -1; drawChart(); } }
     cv.addEventListener("pointermove", pick); cv.addEventListener("pointerdown", pick);
-    cv.addEventListener("pointerleave", function () { hover = -1; drawChart(); });
+    cv.addEventListener("pointerleave", clearPick); cv.addEventListener("pointercancel", clearPick);
+    cv.addEventListener("touchstart", pick, { passive: true }); cv.addEventListener("touchmove", pick, { passive: true });
+    cv.addEventListener("touchend", clearPick, { passive: true }); cv.addEventListener("touchcancel", clearPick, { passive: true });
     if ("ResizeObserver" in window) new ResizeObserver(drawChart).observe($("cvWrap"));
     try { if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).catch(function () {}); } catch (_) {}
 

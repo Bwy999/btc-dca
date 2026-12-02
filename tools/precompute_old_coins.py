@@ -45,9 +45,7 @@ COHORTS = [
 LTH_SERIES = ["lth_supply"]
 
 PROFIT_CANDIDATES = [
-    ("lth_realized_profit_sum_24h", 1.0, "24h"),
     ("lth_realized_profit_sum_1w", 7.0, "1w/7"),
-    ("realized_profit_sum_24h", 1.0, "all-24h"),
     ("realized_profit_sum_1w", 7.0, "all-1w/7"),
 ]
 

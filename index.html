@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 28.4.2-20261130 · SATS-GARDEN-V28.4.2 -->
+<!-- BUILD: 28.4.3-20261201 · SATS-GARDEN-V28.4.3 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="28.4.2-20261130" />
+  <meta name="btc-dca-build" content="28.4.3-20261201" />
   <link rel="preconnect" href="https://bitview.space" crossorigin />
   <link rel="preconnect" href="https://data-api.binance.vision" crossorigin />
   <link rel="dns-prefetch" href="https://www.okx.com" />
@@ -230,8 +230,15 @@
     }catch(e){}return null;
   }
   function isBvSeries(u){try{var x=new URL(u);return x.hostname==="bitview.space"&&x.pathname.indexOf("/api/series/")===0&&!/\/(search|count|indexes)$/.test(x.pathname)}catch(e){return false}}
+  function needsBvTranslate(key){
+    try{
+      var u=new URL(key),m=/^\/api\/series\/([a-z0-9_]+)\/([a-z0-9]+)\/?$/.exec(u.pathname);
+      var names=m&&m[1]!=="bulk"?[m[1]]:(u.searchParams.get("series")||"").split(",").filter(Boolean);
+      return names.some(function(n){var sp=bvSpec(n);return sp.k!=="date"&&(sp.k!=="alias"||sp.parts[0]!==n)});
+    }catch(e){return false}
+  }
   async function bvFetch(key){
-    if(!bvNext()){
+    if(!bvNext()&&!needsBvTranslate(key)){
       var r=await native(key,{mode:"cors",cache:"no-store"});
       if(r.ok)return {ok:true,status:r.status,body:await r.text(),ct:r.headers.get("content-type")||"application/json"};
       if(r.status!==404&&r.status!==400)return {ok:false,status:r.status};
@@ -260,13 +267,14 @@
     p.then(res,rej)})}
   var dataMiss={};
   try{var dm=JSON.parse(sessionStorage.getItem("sg_data_miss_v1")||"{}");if(dm&&typeof dm==="object")dataMiss=dm}catch(e){}
-  function guardLocalData(input,init,pKey){
-    if(dataMiss[pKey]&&Date.now()-dataMiss[pKey]<10*60*1000){
+  function guardLocalData(input,init,pKey,forceNet){
+    if(forceNet){delete dataMiss[pKey];try{sessionStorage.setItem("sg_data_miss_v1",JSON.stringify(dataMiss))}catch(e){}}
+    else if(dataMiss[pKey]&&Date.now()-dataMiss[pKey]<60*1000){
       return Promise.resolve(new Response("{}",{status:404,headers:{"content-type":"application/json","x-sg-miss":"1"}}));
     }
     return native(input,init).then(function(r){
       var ct=(r.headers.get("content-type")||"").toLowerCase();
-      if(!r.ok||ct.indexOf("text/html")>=0){
+      if(r.status===404||ct.indexOf("text/html")>=0){
         dataMiss[pKey]=Date.now();
         try{sessionStorage.setItem("sg_data_miss_v1",JSON.stringify(dataMiss))}catch(e){}
         return new Response("{}",{status:404,headers:{"content-type":"application/json"}});
@@ -275,13 +283,16 @@
     });
   }
   window.fetch=function(input,init){
+    var forceNet=false;
     try{
       var req=typeof input==="string"?null:input,url=req?req.url:String(input),method=((init&&init.method)||(req&&req.method)||"GET").toUpperCase();
       if(method!=="GET")return native(input,init);
       var u=new URL(url,location.href),c=cls(u);
+      var cm=(init&&init.cache)||(req&&req.cache)||"";
+      forceNet=cm==="reload"||cm==="no-store"||u.searchParams.has("_btc_update");
       if(!c){
         if(u.origin===location.origin){
-          if(/\/data\/.+\.json$/i.test(u.pathname)&&!u.searchParams.has("_btc_update"))return guardLocalData(input,init,u.pathname);
+          if(/\/data\/.+\.json$/i.test(u.pathname))return guardLocalData(input,init,u.pathname,forceNet);
           return native(input,init);
         }
         return watch(native(input,init),url).catch(function(e){failedWhy(url,reason(e));throw e});
@@ -290,8 +301,8 @@
     }catch(e){return native(input,init)}
     return get(key).then(function(rec){
       var age=rec?Date.now()-rec.t:Infinity,stale=function(){return rec&&(c==="daily"||age<LIVE_MAX)};
-      if(rec&&c==="daily"&&age<FRESH){note(key,"fresh");return resp(rec,"fresh")}
-      if(rec&&c==="daily"&&rec.lenUrl&&rec.len>0&&!/\/month1\/len$/.test(rec.lenUrl)&&age<36*3600*1000)return lenSame(rec).then(function(same){
+      if(!forceNet&&rec&&c==="daily"&&age<FRESH){note(key,"fresh");return resp(rec,"fresh")}
+      if(!forceNet&&rec&&c==="daily"&&rec.lenUrl&&rec.len>0&&!/\/month1\/len$/.test(rec.lenUrl)&&age<36*3600*1000)return lenSame(rec).then(function(same){
         if(same){rec.t=Date.now();put(key,rec);note(key,"fresh");return resp(rec,"fresh")}
         return go();
       });
@@ -316,22 +327,31 @@
 })();
 window.__sgV28=(function(){
   "use strict";
-  var MAX_AGE=36*3600*1000,pCore=null,pCharts=null;
-  function loadJson(path){
+  var MAX_AGE=36*3600*1000,pCore=null,pCharts=null,pMap={};
+  function rawJson(path,force,ms){
+    var key=path.replace(/^\.\//,"");
+    if(!force&&pMap[key])return pMap[key];
     var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
-    var tm=ctrl?setTimeout(function(){try{ctrl.abort()}catch(e){}},7000):null;
-    return fetch(path,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    var tm=ctrl?setTimeout(function(){try{ctrl.abort()}catch(e){}},ms||8000):null;
+    var opts={cache:force?"reload":"default"};if(ctrl)opts.signal=ctrl.signal;
+    var pr=fetch(path,opts).then(function(r){
       if(tm)clearTimeout(tm);
-      if(!r.ok||(r.headers.get("content-type")||"").toLowerCase().indexOf("text/html")>=0)return null;
+      if(!r.ok||(r.headers.get("content-type")||"").toLowerCase().indexOf("text/html")>=0){delete pMap[key];return null}
       return r.json();
-    }).then(function(j){
+    }).catch(function(){if(tm)clearTimeout(tm);delete pMap[key];return null});
+    pMap[key]=pr;
+    return pr;
+  }
+  function loadJson(path,force){
+    return rawJson(path,force,7000).then(function(j){
       if(!j||j.v!==1||!(+j.ts>0)||Date.now()-(+j.ts)>MAX_AGE)return null;
       return j;
-    }).catch(function(){if(tm)clearTimeout(tm);return null});
+    });
   }
   return {
-    core:function(force){if(force||!pCore)pCore=loadJson("./data/v28/core.json");return pCore},
-    charts:function(force){if(force||!pCharts)pCharts=loadJson("./data/v28/charts.json");return pCharts}
+    core:function(force){if(force||!pCore)pCore=loadJson("./data/v28/core.json",!!force);return pCore},
+    charts:function(force){if(force||!pCharts)pCharts=loadJson("./data/v28/charts.json",!!force);return pCharts},
+    json:function(path,force,ms){return rawJson(path,!!force,ms)}
   };
 })();
 </script>
@@ -351,7 +371,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="28.4.2-20261130";const BUILD_LABEL="V28.4.2";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
+<script>const BUILD_ID="28.4.3-20261201";const BUILD_LABEL="V28.4.3";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -373,10 +393,10 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.9ef1cb0a63.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.3adeac6f66.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.6bb5c776c9.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.45a42fa60f.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -517,14 +537,14 @@ window.__sgV28=(function(){
   <button class="hf-ver" type="button" id="homeFootBuild" onclick="try{openHealthPanel()}catch(e){}" aria-label="查看版本与数据健康">--</button>
 </footer>
 
-<header class="focus-page-intro" id="analysisIntro"><h1>分析</h1><p>按需查看估值、周期与资金面。AHR999 仍是首页的主指标。</p></header>
+<header class="focus-page-intro" id="analysisIntro"><div class="focus-intro-bar"><h1>分析</h1><div class="hdr-tools"><div class="lang-toggle" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" lang="zh-CN">中</button><button type="button" data-lang-btn="en" lang="en">EN</button></div><button class="theme-toggle" type="button" aria-label="切换明暗主题" aria-pressed="false"><span class="tt-orb" aria-hidden="true"></span><span class="tt-label">夜晚</span></button></div></div><p>按需查看估值、周期与资金面。AHR999 仍是首页的主指标。</p></header>
 <div class="tb-filter-bar" id="tbFilterBar">
   <div class="tb-seg" id="tbScopeSeg" role="tablist" aria-label="顶底视角快筛">
     <button type="button" data-scope="all" class="active">全部指标</button>
     <button type="button" data-scope="bottom">只看抄底</button>
     <button type="button" data-scope="top">只看逃顶</button>
   </div>
-  <span style="font-size:11px;color:var(--text-secondary);font-weight:600" id="tbScopeHint">点下方任意信号灯直达对应图表</span>
+  <span style="font-size:11px;color:var(--text-secondary);font-weight:600" id="tbScopeHint">点按下方任意信号灯直达对应图表</span>
 </div>
 <section class="tb-board" id="tbEvidenceBoard" aria-label="顶底证据灯板">
   <div class="tb-hd">
@@ -1157,7 +1177,7 @@ window.__sgV28=(function(){
 
 <details class="health health-center" id="healthPanel">
     <summary><span>数据健康中心</span><span id="healthSummary">等待检查</span></summary>
-    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V28.0.2</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
+    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V28.4.3</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
       <div class="health-hero">
         <div class="health-score-ring" id="healthScoreRing" role="img" aria-label="数据健康度等待检查"><b class="num" id="healthScore">--</b><small>HEALTH</small></div>
         <div class="health-hero-copy">
@@ -1219,7 +1239,7 @@ window.__sgV28=(function(){
       <div class="health-policy">判定顺序：实时主源 → 实时备用源 → 本机成功缓存 → 内置快照。滞后、冲突与缺失不会作为满置信度输入；尚未进入的按需模块不扣健康分。</div>
     </div>
   </details>
-<header class="focus-page-intro" id="chainIntro"><h1>链上</h1><p>按成本、持有者、矿工三组查看链上证据；周期结论以分析页的「顶底区间」为准。</p></header>
+<header class="focus-page-intro" id="chainIntro"><div class="focus-intro-bar"><h1>链上</h1><div class="hdr-tools"><div class="lang-toggle" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" lang="zh-CN">中</button><button type="button" data-lang-btn="en" lang="en">EN</button></div><button class="theme-toggle" type="button" aria-label="切换明暗主题" aria-pressed="false"><span class="tt-orb" aria-hidden="true"></span><span class="tt-label">夜晚</span></button></div></div><p>按成本、持有者、矿工三组查看链上证据；周期结论以分析页的「顶底区间」为准。</p></header>
 
 
 <div class="chain-card" id="chainCard_cost" data-group="cost"><p class="cc-title">成本</p><div class="cc-kpis" id="cg_cost"><div class="cc-k" data-k="sth"><small>短期持有者成本</small><b>--</b></div><div class="cc-k" data-k="gap"><small>距现价</small><b>--</b></div><div class="cc-k" data-k="loss"><small>深度亏损筹码</small><b>--</b></div></div>
@@ -1804,7 +1824,7 @@ window.__sgV28=(function(){
         <span><i class="ws-dot" style="background:#eab308"></i><span id="lplLegP">LTH Profit</span></span>
         <span><i class="ws-dot" style="background:#3b82f6"></i><span id="lplLegL">LTH Loss</span></span>
         <span><i class="ws-dot" style="background:#848b99"></i>BTC Price</span>
-        <span><i class="ws-dot" style="background:rgba(239,68,68,.55);border-radius:2px"></i><span id="lplLegZ">亏&gt;盈熊底区</span></span>
+        <span><i class="ws-dot" style="background:rgba(16,185,129,.55);border-radius:2px"></i><span id="lplLegZ">亏&gt;盈熊底区</span></span>
       </div>
     </div>
 
@@ -1845,7 +1865,7 @@ window.__sgV28=(function(){
     <div class="ws-meta">
       <div id="lppLatestVal">最新值：加载中…</div>
       <div class="ws-legend">
-        <span><i class="ws-dot" style="background:#f59e0b"></i>lthPercentInProfit</span>
+        <span><i class="ws-dot" style="background:#f59e0b"></i><span id="lppLegP">LTH 盈利占比</span></span>
         <span><i class="ws-dot" style="background:#848b99"></i>BTC Price</span>
         <span><i class="ws-dot" style="background:rgba(16,185,129,.55);border-radius:2px"></i><span id="lppLegZ">≤58% 熊底带</span></span>
       </div>
@@ -2042,7 +2062,7 @@ window.__sgV28=(function(){
 </details>
 </div>
 
-<header class="focus-page-intro" id="dcaIntro"><h1>定投</h1></header>
+<header class="focus-page-intro" id="dcaIntro"><div class="focus-intro-bar"><h1>定投</h1><div class="hdr-tools"><div class="lang-toggle" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" lang="zh-CN">中</button><button type="button" data-lang-btn="en" lang="en">EN</button></div><button class="theme-toggle" type="button" aria-label="切换明暗主题" aria-pressed="false"><span class="tt-orb" aria-hidden="true"></span><span class="tt-label">夜晚</span></button></div></div></header>
 <section class="sig-plan" id="sigPlan" aria-label="本月信号定投"><div class="sp-card sp-empty">等待数据</div></section>
 <section class="rs-sync-card" id="dcaResonanceSync" aria-label="三层共振与储备金节奏">
   <div class="rs-sync-head">
@@ -2059,7 +2079,7 @@ window.__sgV28=(function(){
   </div>
 </section>
 
-<header class="focus-page-intro" id="mineIntro"><h1>我的</h1><p>核对本月计划，记录实际投入。</p></header>
+<header class="focus-page-intro" id="mineIntro"><div class="focus-intro-bar"><h1>我的</h1><div class="hdr-tools"><div class="lang-toggle" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" lang="zh-CN">中</button><button type="button" data-lang-btn="en" lang="en">EN</button></div><button class="theme-toggle" type="button" aria-label="切换明暗主题" aria-pressed="false"><span class="tt-orb" aria-hidden="true"></span><span class="tt-label">夜晚</span></button></div></div><p>核对本月计划，记录实际投入。</p></header>
 <section class="focus-plan" id="homePlan" aria-label="本月定投进度">
     <div class="focus-plan-head"><h2>本月定投</h2><button type="button" onclick="focusOpenSection('personal')">计划与记录 →</button></div>
     <div class="fp-tiles"><div><small>本月已投</small><b class="num" id="homePlanUsed">--</b><em id="homePlanTarget">/ ¥2,000</em></div><div><small>本月剩余</small><b class="num" id="fpLeft">--</b></div><div><small>现货持仓 BTC</small><b class="num" id="fpHold">--</b><em id="fpHoldV"></em></div></div>
@@ -2444,8 +2464,17 @@ window.__sgV28=(function(){
         <a href="#liquidity" data-section="liquidity" data-keywords="资金 流动性 稳定币 USDT USDC"><b>资金</b><small>流动性</small></a>
         <a href="#ma" data-section="ma" data-keywords="均线 200WMA MA"><b>均线</b><small>价格结构</small></a>
         <a href="#dcalab" data-section="dcalab" data-keywords="定投 对照 滚动 回测 AHR999 经典 新拟合 连续加权 胜率 收益率 回撤"><b>策略</b><small>DCA 对比</small></a>
+        <a href="#tbEvidenceBoard" data-section="tbEvidenceBoard" data-tab-owner="value" data-keywords="顶底 证据 灯板 信号 抄底 逃顶"><b>灯板</b><small>顶底证据</small></a>
+        <a href="#resonanceSec" data-section="resonanceSec" data-tab-owner="value" data-keywords="共振 大跌 大涨 预警 启动 PiCycle RSI"><b>共振</b><small>大跌与启动</small></a>
+        <a href="#whaleSupplySec" data-section="whaleSupplySec" data-tab-owner="chain" data-keywords="大户 鲸鱼 持币 总量 10k 100k"><b>大户</b><small>持币总量</small></a>
+        <a href="#lthPlRatioSec" data-section="lthPlRatioSec" data-tab-owner="chain" data-keywords="LTH 已实现 利润 亏损 盈亏比 365"><b>盈亏比</b><small>LTH 365D</small></a>
+        <a href="#lthProfitPctSec" data-section="lthProfitPctSec" data-tab-owner="chain" data-keywords="LTH 盈利 百分比 浮亏 58%"><b>盈利比</b><small>LTH 盈利%</small></a>
+        <a href="#lthCdd" data-section="lthCdd" data-tab-owner="chain" data-keywords="币龄 销毁 CDD 老币 派发"><b>币龄</b><small>CDD 销毁</small></a>
+        <a href="#etfX" data-section="etfX" data-tab-owner="value" data-keywords="ETF 资金流 净流入 IBIT FBTC 贝莱德"><b>ETF</b><small>现货资金流</small></a>
         <a href="#personal" data-section="personal" data-keywords="我的 定投 记录 持仓"><b>记录</b><small>个人定投</small></a>
-        <a class="tribute-nav" href="./ahr999.html" data-keywords="AHR999 专页"><b>AHR 专页</b><small>独立页面 ↗</small></a>
+        <a class="tribute-nav" href="./ahr999.html" data-keywords="AHR999 专页 九神"><b>AHR 专页</b><small>独立页面 ↗</small></a>
+        <a class="tribute-nav" href="./old-coins.html" data-keywords="老币 异动 筛选器 休眠 唤醒"><b>老币筛选</b><small>独立页面 ↗</small></a>
+        <a class="tribute-nav" href="./vhe.html" data-keywords="VHE 波动 增币 实验"><b>波动增币</b><small>独立页面 ↗</small></a>
       </div>
       <p class="indicator-empty" id="indicatorEmpty" hidden>没有找到相关指标</p>
     </nav>
@@ -2478,9 +2507,9 @@ window.__sgV28=(function(){
 </div></div>
 <div class="toast" id="nf"></div>
 
-<script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){try{window.dispatchEvent(new Event("resize"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
+<script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.6bb5c776c9.js" data-inline="app"></script>
+<script defer src="assets/app.45a42fa60f.js" data-inline="app"></script>
 
 
 
@@ -2513,7 +2542,7 @@ window.__sgV28=(function(){
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.ec526f355a.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.705838f6ac.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
@@ -2521,6 +2550,6 @@ window.__sgV28=(function(){
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.99618c1b25.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.054c9c3b0a.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 </body>
 </html>

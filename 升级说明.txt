@@ -1,3 +1,17 @@
+V28.4.3（2026-12-01 · 构建号 28.4.3-20261201 · 全站稳定性、首屏加载提速与顶底灯板/全屏体验修复）
+- 修复关键交互与同步缺陷（P0）：
+  1. 「长期持有者盈利百分比」全屏按钮错位与滚动锁死修复：拆分 `#lppFsBtn` 独立绑定至 `#lppStage`（修复点按后误打开「已实现盈亏比」或未展开时卡死 `overflow:hidden` 的问题）；统一接入 `__sgMakeFs` / `__sgExitAllFs`，在 Esc、浏览器返回、切换分区或收起折叠卡时自动解除滚动锁定；补齐横屏安全区留白与全屏提示条避让按钮。
+  2. 「分析 → 顶底证据灯板」跨分区跳转、英文适配与真实老币信号补齐：修复跨分区跳转未激活底部 Tab 及筛选胶囊隐藏目标卡片问题；快照读取改为直接消费 `S.ahr.v`、`__TBM.score`、`S.raw.fgi` 等原始数值（英文模式不再因正则匹配中文文案失效）；修复三层共振键名 `sg_resonance_v7` 与实时事件监听；第 4 颗顶部灯「老币放量异动」接入 `./data/old-coins.json`（及 Bitview 兜底）真实 `≥3y` 日移动量 ≥5,000 BTC 且 LTH 日利润 ≥$3 亿预警，点按直达 `old-coins.html`。
+  3. 账本幂等指纹、BFCache 返回同步与备份互通：同步流水中含 `dcaLedgerId` 的记录采用稳定指纹（消除汇率微变导致的重复入账风险）；主站与全站子页（`dca.html` / `old-coins.html` / `ahr999.html` / `vhe.html`）补齐 `pageshow`（iOS 左滑返回）与跨标签页 `storage` 实时同步；主站两套备份入口与个人定投账本全面双向兼容 `BTC-DCA` / `SatsGarden` / `BTC-PERSONAL-DCA` 格式。
+- 数据加载与缓存架构提速（P1）：
+  1. 消除无效 HTTP 400 探测与请求风暴：`__sgNet` 对已下线/改名的旧 Bitview 序列名（如 `puell_multiple`、`utxos_over_1y_old_*`、`bedrock_raw_*`）直接走新序列换算，并在 `old-coins.html` 与 `precompute_old_coins.py` 移除不存在的 `*_24h` 利润序列；Binance 多镜像改为 650ms 阶梯竞速替代瞬时三路并发；未配置 BGeometrics Key 时跳过无效跨域请求；缓存未满 60 秒时跳过首屏重复刷新。
+  2. Service Worker 与按需脚本加固：`sw.js` 在后台静默预热 `lightweight-charts`、`ext-bundle` 与 `i18n-en`（不阻塞安装、VHE 保持纯按需），点按「更新」携带 `cache:"reload"` 时 `/data/*.json` 强制网络优先并写回缓存；`build.py` 为 `__loadLwc` 与 `__loadExt` 补齐 `onerror` 解锁重试与 `lwc:ready` 自动重绘。
+  3. 严格对齐序列偏移与存储配额保护：修复 `pickSeries`、月度 LTH、稳定币对照、长短期持有比与轻量 Bitview 拉取的 `col.start` 偏移及 3Y 区间判断；`ahr999.html` 大体积历史日线迁移至 IndexedDB 并自动清理旧 `localStorage` 占用，避免 Safari 5MB 配额溢出。
+- 界面细节、画布性能、文案规范与后端脚本加固（P2/P3）：
+  1. 移动端体验与视觉统一：全站输入框在窄屏统一 `font-size:16px` 杜绝 iOS Safari 点击自动放大；修复 `ahr999.html` 顶栏在 320px 超窄屏的中英文横向溢出；`dca.html` 粘性顶栏补齐灵动岛安全区内边距并提升辅助字对比度；全站分析/链上/定投/我的顶栏统一补齐主题与中英切换；展开抽屉补齐新增模块直达链接。
+  2. 图表渲染与色彩规范：多周期折线图升级像素桶极值包络抽稀（Min-Max Envelope），完整保留历史尖峰与插针；「LTH 已实现盈亏比」熊底区间与 KPI 统一改为底部价值绿（`#10b981`）；全面校正 `文案规范.md`（点按、更新/Update、现价、Unicode 负号 `−`、主站中性实心主按钮）及中英双语词条。
+  3. Python 预计算脚本加固：修复 `precompute_market.py` 空序列 `IndexError`、BTC 价格回退与稳定币脱锚预警；修复 `v28_build_data.py` 低于 P5 分位时的 `pricePercentile` 计算；`daily_state.py` 支持月末定投日自动对齐与 Bark JSON POST 推送；全部数据生成脚本统一采用 `.tmp` + `os.replace` 原子写入。
+
 V28.4.2（2026-11-30 · 修复 iOS Safari 折叠卡展开白屏）
 - 移除 iOS 18 Safari 与 <details> 折叠卡冲突的 content-visibility:auto 及图表容器 contain:layout 规则，彻底修复点击分析页卡片展开后大面积白屏的问题。
 - 保留 V28.4.1 全部安全提速项（脚本 preload、Bitview/交易所 preconnect、SW 预计算 JSON 缓存秒出+后台静默刷新、1.5s 弱网超时、灯板 4h 快照缓存、图表滑动 rAF 帧合并）。

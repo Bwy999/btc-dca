@@ -50,7 +50,7 @@ async def main(root):
                 failed += bool(errs)
                 print(f'{w}px {theme}: {status}')
                 await ctx.close()
-        for sub in ('old-coins.html', 'dca.html', 'vhe.html'):
+        for sub in ('ahr999.html', 'old-coins.html', 'dca.html', 'vhe.html'):
             sub_path = os.path.join(root, sub)
             if not os.path.isfile(sub_path):
                 continue

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- BUILD: 28.4.3-20261201 · SATS-GARDEN-V28.4.3 -->
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -8,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AHR999" />
-  <meta name="ahr999-build" content="28.4.2-20261130" />
+  <meta name="ahr999-build" content="28.4.3-20261201" />
   <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
 <script>(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -293,6 +294,7 @@
     .lang-toggle{display:inline-flex;align-items:center;gap:2px;height:36px;padding:2px;border-radius:999px;background:var(--surface2)}
     .lang-toggle button{min-width:36px;height:32px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:var(--dim);font-size:12px;font-weight:600}
     .lang-toggle button.on{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+    @media(max-width:380px){.topbar{gap:4px;padding:4px}.back{padding:0 6px;gap:4px;font-size:12px}.back span{display:none}.top-actions{gap:4px}.lang-toggle{height:34px}.lang-toggle button{min-width:28px;height:30px;padding:0 6px;font-size:11px}.refresh-action,.theme-action{width:36px;min-height:36px;font-size:15px}.top-action{padding:0 10px;min-height:36px;font-size:12px}.origin-facts{grid-template-columns:1fr}.origin-facts>div{padding-left:0;border-left:0;border-top:1px solid var(--line)}.origin-facts>div:first-child{border-top:0}}
     @keyframes scoreFresh{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dial-knob,.score-zone,.toast,.hero::after{transition:none}.score-value.fresh{animation:none}}
   body{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
@@ -478,7 +480,7 @@
 
   <footer>
     数据来自公开市场接口，在浏览器本机计算 · 不构成投资建议或收益承诺<br />
-    Sats Garden · AHR999 致敬专页 · <span id="pageBuild">28.4.2-20261130</span>
+    Sats Garden · AHR999 致敬专页 · <span id="pageBuild">28.4.3-20261201</span>
   </footer>
 </main>
 
@@ -493,6 +495,7 @@ const CLASSIC={a:5.84,b:-17.01,name:"经典 2018"};
 const BINANCE_BASES=["https://data-api.binance.vision","https://api-gcp.binance.com","https://api.binance.com"];
 const HISTORY_KEY="ahr999_page_history_v1";
 const DEEP_KEY="ahr999_deep_history_v1";
+const AHR_DB="sg-ahr999-v1",AHR_STORE="kv";
 const MAIN_DAILY_KEY="btc_daily_v1";
 const MAIN_LIVE_KEY="btc_live_v9";
 const MAIN_STATE_KEY="btc_exec_v7";
@@ -540,8 +543,46 @@ function normalizeRows(input){
   return Array.from(map.values()).sort(function(a,b){return a.t-b.t});
 }
 function readJson(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch(e){return null}}
-function readCachedRows(){
-  const own=readJson(HISTORY_KEY);
+let _ahrDbP=null;
+function openAhrDb(){
+  if(_ahrDbP)return _ahrDbP;
+  _ahrDbP=new Promise(function(res){
+    if(!window.indexedDB)return res(null);
+    try{
+      const req=indexedDB.open(AHR_DB,1);
+      req.onupgradeneeded=function(){req.result.createObjectStore(AHR_STORE)};
+      req.onsuccess=function(){res(req.result)};
+      req.onerror=function(){res(null)};
+    }catch(e){res(null)}
+  });
+  return _ahrDbP;
+}
+async function ahrKvGet(key){
+  const db=await openAhrDb();
+  if(db){
+    const hit=await new Promise(function(res){
+      try{const r=db.transaction(AHR_STORE,"readonly").objectStore(AHR_STORE).get(key);r.onsuccess=function(){res(r.result||null)};r.onerror=function(){res(null)}}catch(e){res(null)}
+    });
+    if(hit){try{localStorage.removeItem(key)}catch(e){}return hit}
+  }
+  const leg=readJson(key);
+  if(leg&&db){
+    try{db.transaction(AHR_STORE,"readwrite").objectStore(AHR_STORE).put(leg,key);localStorage.removeItem(key)}catch(e){}
+  }
+  return leg;
+}
+async function ahrKvPut(key,val){
+  const db=await openAhrDb();
+  if(db){
+    const ok=await new Promise(function(res){
+      try{const tx=db.transaction(AHR_STORE,"readwrite");tx.objectStore(AHR_STORE).put(val,key);tx.oncomplete=function(){res(true)};tx.onerror=function(){res(false)}}catch(e){res(false)}
+    });
+    if(ok){try{localStorage.removeItem(key)}catch(e){}return}
+  }
+  try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}
+}
+async function readCachedRows(){
+  const own=await ahrKvGet(HISTORY_KEY);
   const ownRows=normalizeRows(own&&own.rows);
   const mainRows=normalizeRows(readJson(MAIN_DAILY_KEY));
   return ownRows.length>=mainRows.length?ownRows:mainRows;
@@ -551,34 +592,46 @@ function readCachedPrice(){
   const state=readJson(MAIN_STATE_KEY);
   return finite(live&&live.data&&live.data.price)||finite(state&&state.price)||null;
 }
-async function timedJson(url,ms){
+async function timedJson(url,ms,forceReload){
   const controller=new AbortController();
   const timer=setTimeout(function(){controller.abort()},ms||8000);
   try{
-    const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});
-    if(!response.ok)throw new Error(String(response.status));
+    const response=await fetch(url,{mode:"cors",cache:forceReload?"reload":"no-store",signal:controller.signal});
+    if(!response.ok||(response.headers.get("content-type")||"").toLowerCase().includes("text/html"))throw new Error(String(response.status));
     return await response.json();
   }finally{clearTimeout(timer)}
 }
 async function binance(path,ms){
   const controllers=BINANCE_BASES.map(function(){return new AbortController()});
+  const delays=[];
+  let settled=false;
   const timer=setTimeout(function(){controllers.forEach(function(c){c.abort()})},ms||9000);
   try{
     const jobs=BINANCE_BASES.map(function(base,i){
-      return fetch(base+path,{mode:"cors",cache:"no-store",signal:controllers[i].signal}).then(function(r){
-        if(!r.ok)throw new Error(base+" "+r.status);
-        return r.json();
+      return new Promise(function(res,rej){
+        const run=function(){
+          if(settled)return rej(new Error("aborted"));
+          fetch(base+path,{mode:"cors",cache:"no-store",signal:controllers[i].signal}).then(function(r){
+            if(!r.ok)throw new Error(base+" "+r.status);
+            return r.json();
+          }).then(res,rej);
+        };
+        if(i===0)run();
+        else delays.push(setTimeout(run,i*650));
       });
     });
     const data=await Promise.any(jobs);
+    settled=true;
+    delays.forEach(clearTimeout);
     controllers.forEach(function(c){c.abort()});
     return data;
-  }finally{clearTimeout(timer)}
+  }finally{settled=true;delays.forEach(clearTimeout);clearTimeout(timer)}
 }
 let _preHistP=null;
-function fetchPrecomputedHistory(){
+function fetchPrecomputedHistory(force){
+  if(force)_preHistP=null;
   if(_preHistP)return _preHistP;
-  _preHistP=timedJson("./data/v28/charts.json",6000).then(function(j){
+  _preHistP=timedJson("./data/v28/charts.json",6000,!!force).then(function(j){
     if(!j||j.v!==1||!j.priceAll||!Array.isArray(j.priceAll.v))return null;
     const fresh=Date.now()-finite(j.ts)<36*3600*1000;
     const t0=Math.floor(Date.parse(String(j.priceAll.start)+"T00:00:00Z")/1000);
@@ -588,7 +641,7 @@ function fetchPrecomputedHistory(){
   }).catch(function(){return null});
   return _preHistP;
 }
-async function fetchSpot(){
+async function fetchSpot(force){
   try{
     const t=await binance("/api/v3/ticker/24hr?symbol=BTCUSDT",7000);
     if(!(finite(t.lastPrice)>0))throw new Error("bad Binance price");
@@ -606,20 +659,20 @@ async function fetchSpot(){
     if(!(price>0))throw new Error("bad Coinbase price");
     return{price:price,change:open>0?(price/open-1)*100:null,source:"Coinbase"};
   }catch(e){}
-  const core=await timedJson("./data/v28/core.json",5000);
+  const core=await timedJson("./data/v28/core.json",5000,!!force);
   const cp=finite(core&&core.latest&&core.latest.price);
   if(!(cp>0))throw new Error("spot unavailable");
   return{price:cp,change:null,source:"Bitview"};
 }
 async function fetchHistory(force){
-  const cached=readJson(HISTORY_KEY);
+  const cached=await ahrKvGet(HISTORY_KEY);
   const cachedRows=normalizeRows(cached&&cached.rows);
   if(!force&&cachedRows.length>1000&&Date.now()-finite(cached.ts)<12*60*60*1000)return cachedRows;
   if(!force){
-    const pre=await fetchPrecomputedHistory();
+    const pre=await fetchPrecomputedHistory(false);
     if(pre&&pre.fresh&&pre.rows.length>1000){
-      try{localStorage.setItem(HISTORY_KEY,JSON.stringify({ts:Date.now(),rows:pre.rows}))}catch(e){}
-      if(pre.rows[0].t<1325376000)saveDeep(pre.rows);
+      await ahrKvPut(HISTORY_KEY,{ts:Date.now(),rows:pre.rows});
+      if(pre.rows[0].t<1325376000)await saveDeep(pre.rows);
       return pre.rows;
     }
   }
@@ -644,28 +697,28 @@ async function fetchHistory(force){
     }catch(e){}
   }
   if(normalizeRows(all).length<200){
-    const preFallback=await fetchPrecomputedHistory();
+    const preFallback=await fetchPrecomputedHistory(!!force);
     if(preFallback&&preFallback.rows.length>=200)all=preFallback.rows;
   }
   const rows=normalizeRows(all);
   if(rows.length<200)throw new Error("日线数据不足");
-  try{localStorage.setItem(HISTORY_KEY,JSON.stringify({ts:Date.now(),rows:rows}))}catch(e){}
+  await ahrKvPut(HISTORY_KEY,{ts:Date.now(),rows:rows});
   return rows;
 }
-function readCachedDeepObj(){
-  const cached=readJson(DEEP_KEY);
+async function readCachedDeepObj(){
+  const cached=await ahrKvGet(DEEP_KEY);
   const rows=normalizeRows(cached&&cached.rows);
   if(rows.length>=300&&rows[0].t<1483228800)return{rows:rows,full:rows[0].t<1325376000};
   return{rows:[],full:false};
 }
-function saveDeep(rows){try{localStorage.setItem(DEEP_KEY,JSON.stringify({ts:Date.now(),rows:rows}))}catch(e){}}
-async function fetchDeepHistory(){
-  const cached=readCachedDeepObj();
-  if(cached.full)return cached.rows;
-  const pre=await fetchPrecomputedHistory();
-  if(pre&&pre.rows.length>=2000&&pre.rows[0].t<1325376000){saveDeep(pre.rows);return pre.rows;}
+function saveDeep(rows){return ahrKvPut(DEEP_KEY,{ts:Date.now(),rows:rows})}
+async function fetchDeepHistory(force){
+  const cached=await readCachedDeepObj();
+  if(!force&&cached.full)return cached.rows;
+  const pre=await fetchPrecomputedHistory(!!force);
+  if(pre&&pre.rows.length>=2000&&pre.rows[0].t<1325376000){await saveDeep(pre.rows);return pre.rows;}
   try{
-    const j=await timedJson("./data/old-coins.json",8000);
+    const j=await timedJson("./data/old-coins.json",8000,!!force);
     if(j&&j.v===1&&Array.isArray(j.rows)&&j.rows.length>=2000){
       const out=normalizeRows(j.rows.map(function(r){return{t:Math.floor(Date.parse(String(r[0])+"T00:00:00Z")/1000),c:+r[1]}}));
       if(out.length>=2000&&out[0].t<1325376000){saveDeep(out);return out;}
@@ -972,22 +1025,27 @@ function renderChart(){
 }
 function bindChartTip(x,y,geom){
   const svg=$("ahrChart"),tip=$("chartTip"),wrap=$("chartWrap");
-  svg.onpointermove=function(event){
+  const show=function(clientX){
     if(!chartSeries.length)return;
     const rect=svg.getBoundingClientRect();
-    const viewX=(event.clientX-rect.left)/rect.width*geom.W;
+    if(!rect.width)return;
+    const viewX=(clientX-rect.left)/rect.width*geom.W;
     const ratio=clamp((viewX-geom.L)/geom.PW,0,1);
     const idx=Math.round(ratio*(chartSeries.length-1));
     const p=chartSeries[idx];
     const px=x(p.t)/geom.W*rect.width;
     const py=y(p.value)/geom.H*rect.height;
+    const pad=Math.min(70,Math.max(46,rect.width*0.24));
     tip.innerHTML=dayText(p.t)+'<b class="num">'+fmtIndex(p.value)+'</b><span class="num">BTC '+fmtUsd(p.c)+'</span>';
-    tip.style.left=clamp(px,70,rect.width-70)+"px";
+    tip.style.left=clamp(px,pad,Math.max(pad,rect.width-pad))+"px";
     tip.style.top=clamp(py,70,rect.height-12)+"px";
     tip.classList.add("on");
   };
-  svg.onpointerleave=function(){tip.classList.remove("on")};
-  wrap.onpointerleave=function(){tip.classList.remove("on")};
+  const hide=function(){tip.classList.remove("on")};
+  svg.onpointermove=function(event){show(event.clientX)};
+  svg.ontouchstart=svg.ontouchmove=function(event){if(event.touches&&event.touches[0])show(event.touches[0].clientX)};
+  svg.onpointerleave=svg.onpointercancel=svg.ontouchend=svg.ontouchcancel=hide;
+  wrap.onpointerleave=hide;
 }
 function setRange(range){
   chartRange=range;
@@ -1009,11 +1067,11 @@ function setLoading(on,text){
 async function loadData(force){
   if(loading)return;
   setLoading(true,force?"正在重新下载行情与历史…":"正在更新行情与历史…");
-  const cachedRows=readCachedRows();
-  const cachedDeep=readCachedDeepObj().rows;
+  const [cachedRows,deepObj]=await Promise.all([readCachedRows(),readCachedDeepObj()]);
+  const cachedDeep=deepObj.rows;
   const cachedPrice=readCachedPrice()||(cachedRows.length?cachedRows[cachedRows.length-1].c:null);
   if(cachedRows.length>=200&&cachedPrice>0)renderCurrent(mergeRows(cachedDeep,cachedRows),{price:cachedPrice,change:null},cachedDeep.length?"本机缓存 + 早期历史":"本机缓存");
-  const results=await Promise.allSettled([fetchHistory(!!force),fetchSpot(),fetchDeepHistory()]);
+  const results=await Promise.allSettled([fetchHistory(!!force),fetchSpot(!!force),fetchDeepHistory(!!force)]);
   const binRows=results[0].status==="fulfilled"?results[0].value:cachedRows;
   const spot=results[1].status==="fulfilled"?results[1].value:{price:cachedPrice,change:null,source:"本机缓存"};
   const deepRows=results[2].status==="fulfilled"?results[2].value:cachedDeep;
@@ -1102,7 +1160,11 @@ if(window.matchMedia){
   if(schemeQuery.addEventListener)schemeQuery.addEventListener("change",onScheme);
   else if(schemeQuery.addListener)schemeQuery.addListener(onScheme);
 }
-window.addEventListener("storage",function(e){if(e.key===THEME_KEY&&(e.newValue==="light"||e.newValue==="dark"))applyTheme(e.newValue)});
+window.addEventListener("storage",function(e){
+  if(e.key===THEME_KEY&&(e.newValue==="light"||e.newValue==="dark"))applyTheme(e.newValue);
+  if(e.key==="btc_lang_v1"&&(e.newValue==="zh"||e.newValue==="en"))location.reload();
+});
+window.addEventListener("pageshow",function(e){if(e.persisted)loadData(false)});
 applyTheme(document.documentElement.dataset.theme||"light");
 setRange(chartRange);
 injectManifest();

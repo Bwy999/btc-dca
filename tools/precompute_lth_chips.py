@@ -100,19 +100,26 @@ def measure_log(j, price):
     return inb / tot * 100 if tot > 0 else None
 
 
-def pick(raw, name, idx):
+def pick_col(raw, name, idx):
     if not isinstance(raw, list):
         return None
     for x in raw:
         if isinstance(x, dict) and name in (x.get("series"), x.get("name"), x.get("id")):
-            return x.get("data")
-    return raw[idx].get("data") if len(raw) > idx and isinstance(raw[idx], dict) else None
+            return x
+    return raw[idx] if len(raw) > idx and isinstance(raw[idx], dict) else None
 
 
 def prices():
     raw = get_json(f"{BULK}?index=day1&series=date,price&start=-{DAYS + 40}")
-    d, p = pick(raw, "date", 0) or [], pick(raw, "price", 1) or []
-    return {str(a): float(b) for a, b in zip(d, p) if b and float(b) > 0}
+    c0, c1 = pick_col(raw, "date", 0) or {}, pick_col(raw, "price", 1) or {}
+    d, p = c0.get("data") or [], c1.get("data") or []
+    s0, s1 = int(c0.get("start") or 0), int(c1.get("start") or 0)
+    out = {}
+    for i, a in enumerate(d):
+        k = s0 + i - s1
+        if 0 <= k < len(p) and p[k] and float(p[k]) > 0:
+            out[str(a)] = float(p[k])
+    return out
 
 
 def main():
@@ -194,9 +201,11 @@ def main():
 
     data["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     data["band"] = BAND
-    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    tmp = out_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
+    os.replace(tmp, out_path)
     print(f"daily {len(data['daily'])} · monthly {len(data['monthly'])} · latest {data['latest'] and data['latest']['day']}")
 
 

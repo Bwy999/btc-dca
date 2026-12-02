@@ -85,7 +85,10 @@ def daily_price():
     st, j, _ = http_json(f"{BULK}?index=day1&series=date,price&start=2010-07-01")
     if st != 200 or not isinstance(j, list):
         raise ValueError("daily price")
-    return j[0]["data"], [float(x) if x is not None else None for x in j[1]["data"]]
+    s0, s1 = int(j[0].get("start") or 0), int(j[1].get("start") or 0)
+    ds, ps = j[0]["data"], j[1]["data"]
+    aligned = [float(ps[s0 + i - s1]) if 0 <= s0 + i - s1 < len(ps) and ps[s0 + i - s1] is not None else None for i in range(len(ds))]
+    return ds, aligned
 
 
 def month_end_sma(days, prices, n, months):
@@ -169,6 +172,12 @@ def fetch_group(ser):
 
 def main():
     out_path = sys.argv[1] if len(sys.argv) > 1 else "data/monthly.json"
+    old_groups = {}
+    if os.path.exists(out_path):
+        try:
+            old_groups = (json.load(open(out_path, encoding="utf-8")) or {}).get("groups") or {}
+        except Exception:
+            old_groups = {}
     groups, failed = {}, []
     for ser in GROUPS:
         key = ",".join(ser)
@@ -180,12 +189,16 @@ def main():
         except Exception as e:
             failed.append(key)
             print("暂不可用：", key, e)
+            if key in old_groups:
+                groups[key] = old_groups[key]
     if not groups:
         raise SystemExit("Bitview 月度序列全部不可用")
     data = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "start": START, "groups": groups}
-    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    tmp = out_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"))
+    os.replace(tmp, out_path)
     print(f"groups {len(groups)} · failed {len(failed)}")
 
 

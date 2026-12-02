@@ -107,7 +107,7 @@ def open_issue(text):
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read().decode() or "null")
     try:
-        issues = http(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=50")
+        issues = [x for x in (http(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=50") or []) if isinstance(x, dict) and "pull_request" not in x]
         num = next((x["number"] for x in issues if x.get("title") == title), None)
         body = text + "\n\n（自动巡检。打开 Actions 里这次「Site patrol」可以下载各分区截图；把这个 Issue 截图发给 Claude。）"
         if num:

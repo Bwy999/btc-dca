@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 28.4.2-20261130 · SATS-GARDEN-V28.4.2 -->
+<!-- BUILD: 28.4.3-20261201 · SATS-GARDEN-V28.4.3 -->
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#000000" />
-  <meta name="btc-dca-build" content="28.4.2-20261130" />
+  <meta name="btc-dca-build" content="28.4.3-20261201" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -44,7 +44,7 @@
       color-scheme:dark;
       --bg:#000;--raised:#0e0e10;--raised2:#151517;--soft:#090909;
       --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.045);
-      --text:#f5f5f7;--muted:#8e8e93;--quiet:#5a5a5f;
+      --text:#f5f5f7;--muted:#8e8e93;--quiet:#7c7c84;
       --btc:#f7931a;--gold:#d9a453;--green:#30d158;--red:#ff453a;--amber:#ff9f0a;--blue:#64a8ff;
       --chrome:rgba(0,0,0,.78);--btcTint:rgba(247,147,26,.12);--greenTint:rgba(48,209,88,.12);--redTint:rgba(255,69,58,.11);
       --shadow:0 18px 50px rgba(0,0,0,.24);
@@ -56,7 +56,7 @@
       color-scheme:light;
       --bg:#f6f3ed;--raised:#fffdf9;--raised2:#f1ede6;--soft:#efebe3;
       --line:rgba(52,43,30,.13);--line2:rgba(52,43,30,.075);
-      --text:#1c1a17;--muted:#6e6961;--quiet:#9a9389;
+      --text:#1c1a17;--muted:#6e6961;--quiet:#767067;
       --gold:#986918;--green:#18864b;--red:#cf3f3b;--amber:#a86805;--blue:#3178c6;
       --chrome:rgba(246,243,237,.86);--btcTint:rgba(247,147,26,.11);--greenTint:rgba(24,134,75,.10);--redTint:rgba(207,63,59,.10);
       --shadow:0 18px 50px rgba(71,55,35,.08);
@@ -68,7 +68,7 @@
     :focus-visible{outline:2px solid var(--btc);outline-offset:3px}
     .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
     .shell{width:min(100% - 36px,760px);margin:0 auto}
-    .site-header{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line2);background:var(--chrome);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
+    .site-header{position:sticky;top:0;z-index:50;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);border-bottom:1px solid var(--line2);background:var(--chrome);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
     .header-inner{height:55px;display:flex;align-items:center;gap:8px}
     .back{display:flex;align-items:center;gap:9px;min-width:0}
     .back-mark{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:var(--btc);color:#080400;font-size:14px;font-weight:900;flex:none}
@@ -115,6 +115,7 @@
     .check{display:flex;align-items:center;gap:10px;padding:11px 0;color:var(--muted);font-size:11px}.check input{width:18px;height:18px;accent-color:var(--btc)}
     .sheet-actions{display:flex;gap:9px;margin-top:17px}.sheet-actions .btn{flex:1}
     .toast{position:fixed;z-index:200;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);padding:11px 17px;border:1px solid var(--line);border-radius:999px;background:var(--raised2);color:var(--text);box-shadow:var(--shadow);font-size:11px;font-weight:680;white-space:nowrap;opacity:0;pointer-events:none;transform:translate(-50%,14px);transition:.22s var(--ease)}.toast.on{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:768px){input,select,textarea{font-size:16px}}
     @media(max-width:680px){.chart-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--line2)}.flow-rail{grid-template-columns:1fr}.flow-arrow{height:24px;transform:rotate(90deg)}.inventory{grid-template-columns:1fr 1fr}.inventory-item:last-child{grid-column:1/-1}.data-grid{grid-template-columns:1fr}}
     @media(max-width:430px){.shell{width:min(100% - 30px,760px)}.save-state span{display:none}.hero-row{align-items:flex-start;flex-direction:column}.price-box{text-align:left}.section-head{align-items:flex-start}.section-head>span{max-width:18ch}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.entry{grid-template-columns:38px minmax(0,1fr);gap:10px}.entry-side{grid-column:2;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-5px}.entry-menu{margin:0}.host-banner{align-items:flex-start;flex-direction:column}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -135,7 +136,7 @@
   <main>
     <section class="hero">
       <div class="shell">
-        <p class="eyebrow">V28.1.0 · PERSONAL DCA LEDGER</p>
+        <p class="eyebrow">V28.4.3 · PERSONAL DCA LEDGER</p>
         <div class="hero-row">
           <div><h1 id="heroTitle">个人定投</h1><p class="hero-sub" id="heroSub">把真实路径完整记下来：人民币 C2C 换成 USDT / USDC，再买入 BTC。历史持仓只需填写 BTC 数量与累计人民币投入。</p></div>
           <div class="price-box"><small>BTC / USD</small><b id="heroPrice">--</b><em id="heroFx">USD/CNY --</em><button class="refresh-link" type="button" onclick="refreshMarket(true)"><span id="priceState">更新价格与汇率</span></button></div>
@@ -269,7 +270,7 @@
 
   <script>
   "use strict";
-  const BUILD="28.1.0-20261126";
+  const BUILD="28.4.3-20261201";
   const KEY="btc_dca_ledger_v1",HOST_KEY="btc_exec_v7",MARKET_KEY="btc_dca_market_v1";
   const BASES=["https://data-api.binance.vision","https://api-gcp.binance.com"];
   const $=id=>document.getElementById(id),num=v=>Number.isFinite(+v)?+v:0,en=()=>window.BTC_LANG==="en";
@@ -281,7 +282,8 @@
     if(!o||!["c2c","btc"].includes(o.type))return null;
     const base={id:String(o.id||cryptoId()),type:o.type,at:Math.max(0,num(o.at)),coin:o.coin==="USDC"?"USDC":"USDT",note:String(o.note||"").slice(0,300)};
     if(o.type==="c2c")return{...base,cny:Math.max(0,num(o.cny)),stable:Math.max(0,num(o.stable)),provider:String(o.provider||"币安 C2C").slice(0,40)};
-    return{...base,spent:Math.max(0,num(o.spent)),price:Math.max(0,num(o.price)),btc:Math.max(0,num(o.btc)),strategy:["base","pull","ext"].includes(o.strategy)?o.strategy:"base",cold:o.cold===true};
+    const fxAtSync=num(o.fxAtSync)>0?num(o.fxAtSync):0;
+    return{...base,spent:Math.max(0,num(o.spent)),price:Math.max(0,num(o.price)),btc:Math.max(0,num(o.btc)),strategy:["base","pull","ext"].includes(o.strategy)?o.strategy:"base",cold:o.cold===true,...(fxAtSync>0?{fxAtSync}:{})};
   }
   function sanitize(x){
     const d=blank(),b=x&&x.baseline||{},s=x&&x.settings||{};
@@ -318,15 +320,15 @@
   function fmtUsd(v){const x=Math.round(num(v));return (x<0?"−":"")+"$"+Math.abs(x).toLocaleString("en-US")}
   function fmtSignedPct(v){const x=num(v);return (x>=0?"+":"−")+Math.abs(x).toFixed(1)+"%"}
   function currentFx(){return market.fx>0?market.fx:state.settings.fallbackFx||7.1}
-  function latestRate(at=Infinity,coin="USDT"){
-    let rate=currentFx();state.orders.filter(o=>o.type==="c2c"&&o.coin===coin&&o.at<=at&&o.stable>0).sort((a,b)=>a.at-b.at).forEach(o=>{rate=o.cny/o.stable});return rate;
+  function latestRate(at=Infinity,coin="USDT",fb=0){
+    let rate=fb>0?fb:(state.baseline.legacyRate||state.settings.fallbackFx||currentFx());state.orders.filter(o=>o.type==="c2c"&&o.coin===coin&&o.at<=at&&o.stable>0).sort((a,b)=>a.at-b.at).forEach(o=>{rate=o.cny/o.stable});return rate;
   }
   function derive(){
-    const b=state.baseline,events=[...state.orders].sort((a,c)=>a.at-c.at),baseRate=b.legacyRate||currentFx(),pools={USDT:{qty:b.usdt,cost:b.usdt*baseRate,last:baseRate},USDC:{qty:b.usdc,cost:b.usdc*baseRate,last:baseRate}},alloc=new Map();
+    const b=state.baseline,events=[...state.orders].sort((a,c)=>a.at-c.at),baseRate=b.legacyRate||state.settings.fallbackFx||7.1,pools={USDT:{qty:b.usdt,cost:b.usdt*baseRate,last:0},USDC:{qty:b.usdc,cost:b.usdc*baseRate,last:0}},alloc=new Map();
     let btc=b.btc,btcCostCny=b.totalCny;
     events.forEach(o=>{
-      const p=pools[o.coin];if(o.type==="c2c"){const unit=o.stable>0?o.cny/o.stable:p.last,deficit=Math.max(0,-p.qty),available=Math.max(0,o.stable-deficit);p.qty+=o.stable;p.cost+=available*unit;if(p.qty<=0)p.cost=0;p.last=unit;return}
-      const avg=p.qty>0?p.cost/p.qty:p.last||currentFx(),covered=Math.min(p.qty,o.spent),cost=covered*avg+Math.max(0,o.spent-covered)*(p.last||avg);p.qty-=o.spent;p.cost=Math.max(0,p.cost-covered*avg);if(p.qty<=0)p.cost=0;btc+=o.btc;btcCostCny+=cost;alloc.set(o.id,{cny:cost,rate:o.spent>0?cost/o.spent:avg});
+      const p=pools[o.coin];if(o.type==="c2c"){const unit=o.stable>0?o.cny/o.stable:(p.last||baseRate),deficit=Math.max(0,-p.qty),available=Math.max(0,o.stable-deficit);p.qty+=o.stable;p.cost+=available*unit;if(p.qty<=0)p.cost=0;p.last=unit;return}
+      const fbUnit=p.last||num(o.fxAtSync)||baseRate||currentFx(),avail=Math.max(0,p.qty),avg=avail>0?p.cost/avail:fbUnit,covered=Math.min(avail,o.spent),cost=covered*avg+Math.max(0,o.spent-covered)*fbUnit;p.qty-=o.spent;p.cost=Math.max(0,p.cost-covered*avg);if(p.qty<=0)p.cost=0;btc+=o.btc;btcCostCny+=cost;alloc.set(o.id,{cny:cost,rate:o.spent>0?cost/o.spent:avg});
     });
     const price=market.price||lastBuyPrice(),currentRate=currentFx(),btcCostUsd=currentRate>0?btcCostCny/currentRate:0,valueUsd=btc*price,value=valueUsd*currentRate,pnl=value-btcCostCny,avgCny=btc>0?btcCostCny/btc:0,avgUsd=btc>0?btcCostUsd/btc:0;
     return{btc,btcCostCny,btcCostUsd,avgCny,avgUsd,value,valueUsd,pnl,pnlPct:btcCostCny>0?pnl/btcCostCny*100:0,pools,alloc,currentRate,price,pending:events.filter(o=>o.type==="btc"&&!o.cold).length};
@@ -334,8 +336,8 @@
   function lastBuyPrice(){return state.orders.filter(o=>o.type==="btc"&&o.price>0).sort((a,b)=>b.at-a.at)[0]?.price||0}
   function syncHost(){
     try{
-      const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null")||{},d=derive(),generated=state.orders.filter(o=>o.type==="btc").map(o=>{const a=d.alloc.get(o.id)||{cny:o.spent*latestRate(o.at,o.coin)};const dt=new Date(o.at),mo=dt.getFullYear()+"年"+(dt.getMonth()+1)+"月";return{ts:o.at,dt:dt.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}),t:o.strategy,a:Math.round(a.cny*100)/100,p:o.price,b:o.btc,mo,tp:null,cold:o.cold,source:"dca-ledger",dcaLedgerId:o.id}}),old=Array.isArray(host.log)?host.log.filter(x=>x&&x.source!=="dca-ledger"&&!x.dcaLedgerId):[];
-      host.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...(host.hd||{}),d:d.btc,dc:d.avgUsd,dcCny:d.btcCostCny,costSchema:2};host.log=[...generated,...old].sort((a,b)=>(+b.ts||0)-(+a.ts||0)).slice(0,500);host.fx=d.currentRate||host.fx||7.1;host.dcaLedger=state;localStorage.setItem(HOST_KEY,JSON.stringify(host));
+      const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null")||{},d=derive(),generated=state.orders.filter(o=>o.type==="btc").map(o=>{const a=d.alloc.get(o.id)||{cny:o.spent*latestRate(o.at,o.coin,num(o.fxAtSync))};const dt=new Date(o.at),mo=dt.getFullYear()+"年"+(dt.getMonth()+1)+"月";return{ts:o.at,dt:dt.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}),t:o.strategy,a:Math.round(a.cny*100)/100,p:o.price,b:o.btc,mo,tp:null,cold:o.cold,source:"dca-ledger",dcaLedgerId:o.id}}),old=Array.isArray(host.log)?host.log.filter(x=>x&&x.source!=="dca-ledger"&&!x.dcaLedgerId):[];
+      host.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...(host.hd||{}),d:d.btc,dc:d.avgUsd,dcCny:d.btcCostCny,costSchema:2};host.log=[...generated,...old].sort((a,b)=>(+b.ts||0)-(+a.ts||0)).slice(0,2000);host.fx=d.currentRate||host.fx||7.1;host.dcaLedger=state;localStorage.setItem(HOST_KEY,JSON.stringify(host));
     }catch(_){}
   }
   function hostHolding(){try{const h=JSON.parse(localStorage.getItem(HOST_KEY)||"null"),hd=h&&h.hd;if(hd&&num(hd.d)>0)return{btc:num(hd.d),avg:num(hd.dc),rate:num(h.fx)||7.1}}catch(_){}return null}
@@ -363,8 +365,8 @@
     const xy=points.map(p=>({...p,x:P+(p.t-minT)/rangeT*(W-2*P),y:H-P-(p.v-minV)/rangeV*(H-2*P)})),line=xy.map((p,i)=>(i?"L":"M")+p.x.toFixed(2)+","+p.y.toFixed(2)).join(" "),area=line+` L${xy[xy.length-1].x.toFixed(2)},${H-P} L${xy[0].x.toFixed(2)},${H-P} Z`,gid=type==="qty"?"qtyFill":"valueFill",fill=type==="qty"?"var(--btc)":"var(--green)";
     svg.innerHTML=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fill}" stop-opacity=".24"/><stop offset="1" stop-color="${fill}" stop-opacity="0"/></linearGradient></defs>${grid.map(g=>`<line class="grid-line" x1="${P}" y1="${(P+(H-2*P)*g).toFixed(1)}" x2="${W-P}" y2="${(P+(H-2*P)*g).toFixed(1)}"/>`).join("")}<path class="area-${color}" d="${area}"/><path class="line-${color}" d="${line}"/>${type==="qty"?xy.filter(p=>p.buy).map(p=>`<circle class="buy-dot" cx="${p.x}" cy="${p.y}" r="3.4"/>`).join(""):""}<line class="cross-line" id="${id}Cross" x1="0" y1="${P}" x2="0" y2="${H-P}" opacity="0"/><circle class="cross-dot" id="${id}Dot" cx="0" cy="0" r="4" opacity="0"/><rect class="plot-hit" x="0" y="0" width="${W}" height="${H}"/>`;
     const hit=svg.querySelector(".plot-hit"),cross=$(id+"Cross"),dot=$(id+"Dot");
-    const move=e=>{const r=svg.getBoundingClientRect(),cx=((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width*W,near=xy.reduce((a,p)=>Math.abs(p.x-cx)<Math.abs(a.x-cx)?p:a,xy[0]);cross.setAttribute("x1",near.x);cross.setAttribute("x2",near.x);cross.setAttribute("opacity","1");dot.setAttribute("cx",near.x);dot.setAttribute("cy",near.y);dot.setAttribute("opacity","1");const val=type==="qty"?fmtBtc(near.v,8)+" BTC":fmtCny(near.v);tip.textContent=`${dateDayText(near.t)} · ${val}`;tip.classList.add("on")};
-    const leave=()=>{cross.setAttribute("opacity","0");dot.setAttribute("opacity","0");tip.classList.remove("on")};hit.addEventListener("pointermove",move);hit.addEventListener("pointerleave",leave);hit.addEventListener("touchmove",move,{passive:true});
+    const move=e=>{const r=svg.getBoundingClientRect();if(!r.width)return;const cx=((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width*W,near=xy.reduce((a,p)=>Math.abs(p.x-cx)<Math.abs(a.x-cx)?p:a,xy[0]);cross.setAttribute("x1",near.x);cross.setAttribute("x2",near.x);cross.setAttribute("opacity","1");dot.setAttribute("cx",near.x);dot.setAttribute("cy",near.y);dot.setAttribute("opacity","1");const val=type==="qty"?fmtBtc(near.v,8)+" BTC":fmtCny(near.v);tip.textContent=`${dateDayText(near.t)} · ${val}`;tip.classList.add("on")};
+    const leave=()=>{cross.setAttribute("opacity","0");dot.setAttribute("opacity","0");tip.classList.remove("on")};hit.addEventListener("pointermove",move);hit.addEventListener("pointerleave",leave);hit.addEventListener("pointercancel",leave);hit.addEventListener("touchstart",move,{passive:true});hit.addEventListener("touchmove",move,{passive:true});hit.addEventListener("touchend",leave,{passive:true});hit.addEventListener("touchcancel",leave,{passive:true});
   }
   function renderCharts(){
     const E=en(),d=derive(),q=quantitySeries(),v=valueSeries(),sats=Math.round(d.btc*1e8),newSats=Math.round(state.orders.filter(o=>o.type==="btc").reduce((a,o)=>a+o.btc,0)*1e8);
@@ -546,8 +548,8 @@
       :((market.fx>0?`今日汇率：1 USD = ¥${market.fx.toFixed(4)}${market.fxSource?" · "+market.fxSource:""}`:`汇率暂不可用，当前按 1 USD = ¥${fx.toFixed(2)} 估算`)+"。人民币总投入保持不变，美元金额与美元均价会随汇率更新。");
   }
   function saveC2c(e){e.preventDefault();const isEdit=!!editingId,o={id:editingId||cryptoId(),type:"c2c",at:inputTs($("c2cAt").value),coin:$("c2cCoin").value,provider:$("c2cProvider").value,cny:num($("c2cCny").value),stable:num($("c2cStable").value),note:$("c2cNote").value.trim()};if(!(o.cny>0&&o.stable>0))return toast(en()?"Enter valid CNY paid and stablecoin received":"请输入有效的人民币实付与稳定币到账");upsert(o);closeSheet();toast(en()?(isEdit?"P2P entry updated":"P2P entry saved"):(isEdit?"C2C 流水已更新":"C2C 流水已保存"))}
-  function saveBtc(e){e.preventDefault();const isEdit=!!editingId,o={id:editingId||cryptoId(),type:"btc",at:inputTs($("btcAt").value),coin:$("btcCoin").value,strategy:$("btcStrategy").value,price:num($("btcPrice").value),spent:num($("btcSpent").value),btc:num($("btcReceived").value),cold:$("btcCold").checked,note:$("btcNote").value.trim()};if(!(o.price>0&&o.spent>0&&o.btc>0))return toast(en()?"Enter valid BTC price, spent amount, and BTC received":"请输入有效的买入价格、实付金额和 BTC 到账");upsert(o);closeSheet();toast(en()?(isEdit?"BTC buy updated":"BTC buy saved"):(isEdit?"BTC 买入已更新":"BTC 买入已保存"))}
-  function saveBaseline(e){e.preventDefault();const btc=Math.max(0,num($("baseBtc").value)),totalCny=Math.max(0,num($("baseTotalCny").value));if(!(btc>0&&totalCny>0))return toast(en()?"Enter baseline BTC and cumulative CNY spent":"请输入历史 BTC 数量与累计人民币总投入");state.baseline={...state.baseline,at:todayLocal(),btc,totalCny};state.settings.fallbackFx=currentFx();save();closeSheet();render();toast(en()?"Baseline holdings saved":"历史持仓已保存，美元成本已按今日汇率换算")}
+  function saveBtc(e){e.preventDefault();const isEdit=!!editingId,prev=isEdit?state.orders.find(x=>x.id===editingId):null,o={id:editingId||cryptoId(),type:"btc",at:inputTs($("btcAt").value),coin:$("btcCoin").value,strategy:$("btcStrategy").value,price:num($("btcPrice").value),spent:num($("btcSpent").value),btc:num($("btcReceived").value),cold:$("btcCold").checked,note:$("btcNote").value.trim(),fxAtSync:num(prev&&prev.fxAtSync)>0?num(prev.fxAtSync):currentFx()};if(!(o.price>0&&o.spent>0&&o.btc>0))return toast(en()?"Enter valid BTC price, spent amount, and BTC received":"请输入有效的买入价格、实付金额和 BTC 到账");upsert(o);closeSheet();toast(en()?(isEdit?"BTC buy updated":"BTC buy saved"):(isEdit?"BTC 买入已更新":"BTC 买入已保存"))}
+  function saveBaseline(e){e.preventDefault();const btc=Math.max(0,num($("baseBtc").value)),totalCny=Math.max(0,num($("baseTotalCny").value));if(!(btc>0&&totalCny>0))return toast(en()?"Enter baseline BTC and cumulative CNY spent":"请输入历史 BTC 数量与累计人民币总投入");const fx=currentFx();state.baseline={...state.baseline,at:todayLocal(),btc,totalCny,legacyRate:fx};state.settings.fallbackFx=fx;save();closeSheet();render();toast(en()?"Baseline holdings saved":"历史持仓已保存，美元成本已按今日汇率换算")}
   function upsert(o){const i=state.orders.findIndex(x=>x.id===o.id);if(i>=0)state.orders[i]=o;else state.orders.push(o);save();render()}
   function editOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;openSheet(o.type,id);if(o.type==="c2c"){$("c2cAt").value=localInput(o.at);$("c2cCoin").value=o.coin;$("c2cProvider").value=o.provider;$("c2cCny").value=o.cny;$("c2cStable").value=o.stable;$("c2cNote").value=o.note;previewC2c()}else{$("btcAt").value=localInput(o.at);$("btcCoin").value=o.coin;$("btcStrategy").value=o.strategy;$("btcPrice").value=o.price;$("btcSpent").value=o.spent;$("btcReceived").value=o.btc;$("btcCold").checked=o.cold;$("btcNote").value=o.note;lastBtcEdited="received";previewBtc("received")}}
   function deleteOrder(id){const o=state.orders.find(x=>x.id===id);if(!o||!confirm(en()?`Delete this ${o.type==="c2c"?"P2P":"BTC"} entry?`:`确认删除这笔${o.type==="c2c"?" C2C":" BTC"}流水？`))return;state.orders=state.orders.filter(x=>x.id!==id);save();render();toast(en()?"Entry deleted":"流水已删除")}
@@ -571,11 +573,12 @@
   function extractImportedLedger(p){
     if(!p||typeof p!=="object")return null;
     if(p.app==="BTC-PERSONAL-DCA"&&p.state)return p.state;
-    if(p.app==="BTC-DCA"&&p.state&&p.state.dcaLedger)return p.state.dcaLedger;
+    if((p.app==="BTC-DCA"||p.app==="SatsGarden")&&p.state&&p.state.dcaLedger)return p.state.dcaLedger;
     const bag=(p.keys&&typeof p.keys==="object")?p.keys:((p.data&&typeof p.data==="object")?p.data:p);
     if(typeof bag.btc_dca_ledger_v1==="string"){try{return JSON.parse(bag.btc_dca_ledger_v1)}catch(_){}}
     if(bag.btc_dca_ledger_v1&&typeof bag.btc_dca_ledger_v1==="object")return bag.btc_dca_ledger_v1;
     if(typeof bag.btc_exec_v7==="string"){try{const h=JSON.parse(bag.btc_exec_v7);if(h&&h.dcaLedger)return h.dcaLedger}catch(_){}}
+    if(bag.btc_exec_v7&&typeof bag.btc_exec_v7==="object"&&bag.btc_exec_v7.dcaLedger)return bag.btc_exec_v7.dcaLedger;
     return null;
   }
   async function importJson(input){
@@ -589,27 +592,27 @@
   }
   function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),2300)}
 
-  async function fetchJson(url,ms=7000){
+  async function fetchJson(url,ms=7000,forceReload=false){
     const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
     try{
-      const r=await fetch(url,{signal:c.signal,cache:"no-store"});
+      const r=await fetch(url,{signal:c.signal,cache:forceReload?"reload":"no-store"});
       if(!r.ok||(r.headers.get("content-type")||"").toLowerCase().includes("text/html"))throw new Error("http");
       return await r.json();
     }finally{clearTimeout(tm)}
   }
   async function first(path){let err;for(const b of BASES)try{return await fetchJson(b+path)}catch(e){err=e}throw err||new Error()}
-  async function fetchSpotPrice(){
+  async function fetchSpotPrice(force=false){
     try{const t=await first("/api/v3/ticker/24hr?symbol=BTCUSDT");if(num(t.lastPrice)>0)return{price:num(t.lastPrice),change:num(t.priceChangePercent)}}catch(_){}
     try{const j=await fetchJson("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT",6000),t=j&&j.data&&j.data[0],p=num(t&&t.last),o=num(t&&t.open24h);if(p>0)return{price:p,change:o>0?(p/o-1)*100:0}}catch(_){}
     try{const t=await fetchJson("https://api.exchange.coinbase.com/products/BTC-USD/stats",6000),p=num(t&&t.last),o=num(t&&t.open);if(p>0)return{price:p,change:o>0?(p/o-1)*100:0}}catch(_){}
-    const core=await fetchJson("./data/v28/core.json",5000);
+    const core=await fetchJson("./data/v28/core.json",5000,force);
     const cp=num(core&&core.latest&&core.latest.price);
     if(cp>0)return{price:cp,change:0};
     throw new Error("spot");
   }
-  async function fetchDailyHistory(earliestMs){
+  async function fetchDailyHistory(earliestMs,force=false){
     try{
-      const ch=await fetchJson("./data/v28/charts.json",7000);
+      const ch=await fetchJson("./data/v28/charts.json",7000,force);
       if(ch&&ch.v===1&&ch.priceAll&&Array.isArray(ch.priceAll.v)){
         const t0=Date.parse(String(ch.priceAll.start)+"T00:00:00Z");
         if(Number.isFinite(t0)){
@@ -637,10 +640,10 @@
   async function refreshMarket(force=false){
     const E=en();
     $("priceState").textContent=E?"Syncing…":"同步中…";let priceOk=false,fxOk=false;
-    const [tickerResult,fxResult]=await Promise.allSettled([fetchSpotPrice(),fetchFx()]);
+    const [tickerResult,fxResult]=await Promise.allSettled([fetchSpotPrice(force),fetchFx()]);
     if(tickerResult.status==="fulfilled"){const t=tickerResult.value;market={...market,price:t.price,change:t.change,at:Date.now()};priceOk=true}
     if(fxResult.status==="fulfilled"){const x=fxResult.value;market={...market,fx:x.rate,fxAt:Date.now(),fxSource:x.source};state.settings.fallbackFx=x.rate;fxOk=true}
-    try{const q=quantitySeries(),earliest=q.length?q[0].t:Date.now()-365*86400000,start=Math.max(earliest,Date.now()-1100*86400000),h=await fetchDailyHistory(start);if(h&&h.length)market.history=h}catch(_){}
+    try{const q=quantitySeries(),earliest=q.length?q[0].t:Date.now()-365*86400000,start=Math.max(earliest,Date.now()-1100*86400000),h=await fetchDailyHistory(start,force);if(h&&h.length)market.history=h}catch(_){}
     try{localStorage.setItem(MARKET_KEY,JSON.stringify(market));if(fxOk)localStorage.setItem(KEY,JSON.stringify(state))}catch(_){}
     $("priceState").textContent=E
       ?(priceOk&&fxOk?"Price & FX synced":priceOk?"Price synced · FX cached":fxOk?"FX synced · Price cached":market.price||market.fx?"Using cache":"Unavailable")
@@ -676,7 +679,9 @@
   window.addEventListener("storage",e=>{
     if(e.key==="btc_theme_v1"&&(e.newValue==="light"||e.newValue==="dark")){syncThemeMeta(e.newValue);renderCharts()}
     if(e.key==="btc_lang_v1"&&(e.newValue==="zh"||e.newValue==="en")){window.BTC_LANG=e.newValue;document.documentElement.lang=e.newValue==="en"?"en":"zh-CN";applyStaticI18n();renderMarket();render();persistent()}
+    if(e.key===KEY||e.key===HOST_KEY){state=load();render()}
   });
+  window.addEventListener("pageshow",e=>{if(e.persisted){state=load();loadMarket();render()}});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("on"))closeSheet()});
   applyStaticI18n();loadMarket();render();persistent();refreshMarket(false);
   if("serviceWorker" in navigator&&location.protocol==="https:")setTimeout(()=>navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{}),2500);

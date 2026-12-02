@@ -53,10 +53,17 @@ def coingecko(cid):
 
 def btc_prices():
     j = get(f"https://bitview.space/api/series/bulk?index=day1&series=date,price&start=-{SPAN + 5}")
-    return {d: float(p) for d, p in zip(j[0]["data"], j[1]["data"]) if p}
+    s0, s1 = int(j[0].get("start") or 0), int(j[1].get("start") or 0)
+    ds, ps = j[0].get("data") or [], j[1].get("data") or []
+    out = {}
+    for i, d in enumerate(ds):
+        k = s0 + i - s1
+        if 0 <= k < len(ps) and ps[k]:
+            out[str(d)] = float(ps[k])
+    return out
 
 
-def stablecoins():
+def stablecoins(prev_path=None):
     src = "llama"
     try:
         u, c = llama(1), llama(2)
@@ -71,6 +78,12 @@ def stablecoins():
     except Exception as e:
         print("  BTC 价格读取失败：", e)
         p = {}
+    if not p and prev_path and os.path.exists(prev_path):
+        try:
+            old = json.load(open(prev_path, encoding="utf-8"))
+            p = {str(d): float(v) for d, v in zip(old.get("days") or [], old.get("p") or []) if v and float(v) > 0}
+        except Exception:
+            p = {}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     days = sorted(d for d in u if d in c and d < today)[-SPAN:]
     last = 0.0
@@ -98,17 +111,25 @@ def mining():
 SITE = os.environ.get("SITE_URL") or "https://9992100.xyz/btc/"
 
 
+def atomic_dump(path, obj, **kw):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, **kw)
+    os.replace(tmp, path)
+
+
 def bark(title, body):
-    """仓库 Secrets 设了 BARK_KEY 才推送（与每日结论推送同一个设置）。"""
-    import urllib.parse
+    """仓库 Secrets 设了 BARK_KEY 才推送（使用 POST JSON 避免 % 等字符导致路径解码错误）。"""
     key = os.environ.get("BARK_KEY", "").strip()
     if not key:
         print("  BARK_KEY 未设置，跳过推送：", title)
         return False
     base = key if key.startswith("http") else f"https://api.day.app/{key}"
-    url = f"{base.rstrip('/')}/{urllib.parse.quote(title, safe='')}/{urllib.parse.quote(body, safe='')}?group=BTC&url={urllib.parse.quote(SITE, safe='')}"
+    payload = json.dumps({"title": title, "body": body, "group": "BTC", "url": SITE}, ensure_ascii=False).encode("utf-8")
+    headers = {**UA, "Content-Type": "application/json; charset=utf-8"}
     try:
-        urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20).read()
+        urllib.request.urlopen(urllib.request.Request(base.rstrip("/"), data=payload, method="POST", headers=headers), timeout=20).read()
         print("  已推送：", title)
         return True
     except Exception as e:
@@ -117,7 +138,7 @@ def bark(title, body):
 
 
 def stable_alert(out):
-    """V27.11：稳定币 12 小时异动推送——近 12 小时供应量（市值 ÷ 价格）变化 ≥ 市值 0.3% 时推送；同一币同一方向 12 小时内只推一次。"""
+    """V27.11：稳定币 12 小时异动推送——近 12 小时供应量（市值 ÷ 价格）变化 ≥ 市值 0.3% 时推送；严重脱锚亦独立预警。"""
     path = os.path.join(out, "alert-state.json")
     try:
         st = json.load(open(path, encoding="utf-8"))
@@ -128,10 +149,18 @@ def stable_alert(out):
     for cid, name in (("tether", "USDT"), ("usd-coin", "USDC")):
         try:
             j = get(f"https://api.coingecko.com/api/v3/coins/{cid}/market_chart?vs_currency=usd&days=1")
-            pts = [(t / 1000, mc / px) for (t, mc), (_, px) in zip(j["market_caps"], j["prices"]) if px and 0.97 < px < 1.03]
+            raw_px = [px for _, px in (j.get("prices") or []) if px and px > 0]
+            if raw_px and (raw_px[-1] <= 0.985 or raw_px[-1] >= 1.015):
+                dk = f"{name}:depeg"
+                if now - float(st.get(dk, 0)) >= 6 * 3600:
+                    lines.append(f"{name} 价格偏离锚定（${raw_px[-1]:.4f}）")
+                    st[dk] = now
+            pts = [(t / 1000, mc / px) for (t, mc), (_, px) in zip(j.get("market_caps") or [], j.get("prices") or []) if mc and px and 0.97 < px < 1.03]
+            if not pts:
+                continue
             last = pts[-1]
             base = next((p for p in reversed(pts) if p[0] <= last[0] - 12 * 3600), None)
-            if not base:
+            if not base or last[1] <= 0:
                 continue
             d = last[1] - base[1]
             if abs(d) >= last[1] * 0.003:
@@ -144,19 +173,17 @@ def stable_alert(out):
             print("  稳定币 12 小时数据读取失败：", cid, e)
     if lines:
         bark("稳定币 12 小时异动", "；".join(lines))
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(st, f)
+    atomic_dump(path, st)
 
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "data"
     os.makedirs(out, exist_ok=True)
     ok = 0
-    for name, fn in (("stablecoins.json", stablecoins), ("mining.json", mining)):
+    for name, fn in (("stablecoins.json", lambda: stablecoins(os.path.join(out, "stablecoins.json"))), ("mining.json", mining)):
         try:
             data = fn()
-            with open(os.path.join(out, name), "w", encoding="utf-8") as f:
-                json.dump(data, f, separators=(",", ":"))
+            atomic_dump(os.path.join(out, name), data, separators=(",", ":"))
             print("✓", name, data.get("src"), len(data.get("days") or (data.get("raw") or {}).get("hashrates") or []))
             ok += 1
         except Exception as e:

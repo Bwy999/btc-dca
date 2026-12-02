@@ -128,10 +128,11 @@ def main():
         title = "Bitview 接口体检发现问题"
         hdr = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"}
         st, t = http(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=50", headers=hdr)
-        exists = st == 200 and any(x.get("title") == title for x in json.loads(t))
+        items = [x for x in (json.loads(t) if st == 200 else []) if isinstance(x, dict) and "pull_request" not in x]
+        exists = any(x.get("title") == title for x in items)
         text = body + f"\n\n（{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())} 自动检查。把这个 Issue 的截图发给 Claude，按名单更新网页里的对照表。）"
         if exists:
-            num = next(x["number"] for x in json.loads(t) if x.get("title") == title)
+            num = next(x["number"] for x in items if x.get("title") == title)
             http(f"https://api.github.com/repos/{repo}/issues/{num}/comments", "POST", json.dumps({"body": text}).encode(), hdr)
         else:
             http(f"https://api.github.com/repos/{repo}/issues", "POST", json.dumps({"title": title, "body": text}).encode(), hdr)

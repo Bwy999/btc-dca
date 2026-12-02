@@ -1,18 +1,18 @@
 "use strict";
 
-const SW_BUILD = "28.4.2-20261130";
+const SW_BUILD = "28.4.3-20261201";
 const CACHE_NAME = "btc-intelligence-v" + SW_BUILD.replace(/\./g, "-");
 const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.9ef1cb0a63.css",
+  "./assets/app.3adeac6f66.css",
   "./assets/seed-cycle.5a6f45f52a.js",
-  "./assets/app.6bb5c776c9.js",
+  "./assets/app.45a42fa60f.js",
   "./assets/insight.67c8b7276d.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.ec526f355a.js", "./assets/ext-bundle.99618c1b25.js", "./assets/vhe.df65b8c01f.css", "./assets/vhe-engine.f3956e0e74.js", "./assets/vhe-ui.28164c1f7a.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.705838f6ac.js", "./assets/ext-bundle.054c9c3b0a.js", "./assets/vhe.de113d7626.css", "./assets/vhe-engine.f3956e0e74.js", "./assets/vhe-ui.0e745fb285.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",
@@ -53,6 +53,14 @@ self.addEventListener("install", (event) => {
       }
     });
     await Promise.all(workers);
+    // V28.4.3：按需资源（图表库、扩展包、英文对照表）尽力预热，失败不阻塞安装；
+    // 避免更新后首次离线打开时缺少扩展模块或图表组件。VHE 资源仍保持纯按需。
+    const warm = OPTIONAL_ASSETS.filter((u) => /\/(lightweight-charts|ext-bundle|i18n-en)\./.test(u));
+    await Promise.allSettled(warm.map(async (url) => {
+      if (await assetCache.match(url)) return;
+      const res = await fetch(new Request(url, { cache: "reload" }));
+      if (res.ok) await assetCache.put(url, res);
+    }));
     // An existing client keeps its worker until the user explicitly confirms.
   })());
 });
@@ -82,19 +90,35 @@ self.addEventListener("message", (event) => {
   }
 });
 
-async function networkFirst(request, fallbackUrl) {
+async function networkFirst(request, fallbackUrl, event) {
   const cache = await caches.open(SCOPED_CACHE).catch(() => null);
-  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 1500) : null;
+  // V28.4.3：带查询参数（如 ?v=…）的导航同时刷新无参数的规范缓存键，离线时总能拿到最新页面
+  const store = async (response) => {
+    if (!cache || !response?.ok || response.type === "opaqueredirect") return;
+    try { await cache.put(request, response.clone()); } catch (_) {}
+    if (fallbackUrl) try { await cache.put(fallbackUrl, response.clone()); } catch (_) {}
+  };
+  const network = fetch(request).then(async (response) => {
+    if (response?.ok) await store(response);
+    return response;
+  });
+  let timer = null;
+  const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve("timeout"), 2500); });
   try {
-    const response = await fetch(request, ctrl ? { signal: ctrl.signal } : undefined);
+    const response = await Promise.race([network, timeout]);
+    if (response === "timeout") {
+      // 弱网：先用缓存页面秒开，网络请求继续在后台完成并更新缓存
+      if (event) try { event.waitUntil(network.catch(() => null)); } catch (_) {}
+      const cached = (cache ? await cache.match(request).catch(() => null) : null)
+        || (cache && fallbackUrl ? await cache.match(fallbackUrl).catch(() => null) : null);
+      return cached || await network;
+    }
     if (timer) clearTimeout(timer);
     if (response?.type === "opaqueredirect") return response;
     if (!response?.ok) {
       if (response?.status === 404 && !fallbackUrl) return response;
       throw new Error(`HTTP ${response?.status || 0}`);
     }
-    if(cache)try { await cache.put(request, response.clone()); } catch (_) {}
     return response;
   } catch {
     if (timer) clearTimeout(timer);
@@ -123,14 +147,17 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.searchParams.has("_btc_update") || url.pathname.endsWith("/sw.js")) {
+  const isData = url.pathname.includes("/data/");
+  // V28.4.3：手动「更新」会带 cache:"reload"/"no-store" 或 ?_btc_update；数据文件此时走网络优先并刷新缓存
+  const forced = url.searchParams.has("_btc_update") || request.cache === "reload" || request.cache === "no-store";
+  if ((url.searchParams.has("_btc_update") && !isData) || url.pathname.endsWith("/sw.js")) {
     event.respondWith(fetch(new Request(request, {cache:"no-store"})));
     return;
   }
 
   // 预先计算的数据（data/*.json）：优先取网络上的最新版本；只有合法 JSON（v === 1）才写入缓存，
   // 若服务器对缺失文件返回 SPA 网页（text/html），无缓存时直接转为 404 JSON，避免页面重复解析整份网页。
-  if (url.pathname.includes("/data/")) {
+  if (isData) {
     event.respondWith((async () => {
       const key = new Request(url.origin + url.pathname);
       const c = await caches.open(SCOPED_CACHE).catch(() => null);
@@ -151,12 +178,13 @@ self.addEventListener("fetch", (event) => {
           return res;
         } catch (_) { return null; }
       })();
-      if (hit) {
+      if (hit && !forced) {
         event.waitUntil(revalidate);
         return hit;
       }
       const fresh = await revalidate;
-      return fresh || Response.error();
+      // 强制更新但网络失败时，仍回退到上次有效数据（页面会标注数据日期）
+      return fresh || hit || Response.error();
     })());
     return;
   }
@@ -186,7 +214,7 @@ self.addEventListener("fetch", (event) => {
               : (p.endsWith("/") || p.endsWith("/index.html"))
                 ? "./index.html"
                 : null;
-    event.respondWith(networkFirst(request, fallback));
+    event.respondWith(networkFirst(request, fallback, event));
     return;
   }
 

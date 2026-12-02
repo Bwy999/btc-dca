@@ -457,11 +457,19 @@
     ready: false,
     failed: false,
     busy: false,
+    initTimer: null,
     reqSeq: 0,
     inflight: null,
     latestByTask: Object.create(null), // 单槽去重队列：快速重复切换自动丢弃中间过时请求
     fallbackTimers: Object.create(null)
   };
+
+  function clearWorkerInitTimer() {
+    if (workerCtrl.initTimer) {
+      clearTimeout(workerCtrl.initTimer);
+      workerCtrl.initTimer = null;
+    }
+  }
 
   function initBackgroundWorker() {
     if (workerCtrl.worker || workerCtrl.failed) return;
@@ -482,9 +490,22 @@
       var eUrl = new URL(window.VHE_ENGINE_SRC, window.location.href).href;
       var w = new Worker(wUrl);
       workerCtrl.worker = w;
+      clearWorkerInitTimer();
+      workerCtrl.initTimer = setTimeout(function () {
+        workerCtrl.initTimer = null;
+        if (!workerCtrl.ready && workerCtrl.worker === w) {
+          workerCtrl.failed = true;
+          workerCtrl.busy = false;
+          workerCtrl.inflight = null;
+          try { w.terminate(); } catch (_) {}
+          workerCtrl.worker = null;
+          flushQueueViaFallback();
+        }
+      }, 6000);
       w.onmessage = function (ev) {
         var msg = ev && ev.data ? ev.data : {};
         if (msg.type === "ready") {
+          clearWorkerInitTimer();
           if (msg.ok) {
             workerCtrl.ready = true;
             pumpWorkerQueue();
@@ -511,6 +532,7 @@
         }
       };
       w.onerror = function () {
+        clearWorkerInitTimer();
         workerCtrl.failed = true;
         workerCtrl.ready = false;
         workerCtrl.busy = false;
@@ -523,8 +545,31 @@
       };
       w.postMessage({ type: "init", engineUrl: eUrl });
     } catch (_) {
+      clearWorkerInitTimer();
       workerCtrl.failed = true;
       workerCtrl.worker = null;
+    }
+  }
+
+  function cancelStaleWorkerJob() {
+    delete workerCtrl.latestByTask.matrix;
+    delete workerCtrl.latestByTask.rolling;
+    if (workerCtrl.fallbackTimers.matrix) {
+      clearTimeout(workerCtrl.fallbackTimers.matrix);
+      delete workerCtrl.fallbackTimers.matrix;
+    }
+    if (workerCtrl.fallbackTimers.rolling) {
+      clearTimeout(workerCtrl.fallbackTimers.rolling);
+      delete workerCtrl.fallbackTimers.rolling;
+    }
+    if (workerCtrl.worker && workerCtrl.busy && workerCtrl.inflight && workerCtrl.inflight.task !== "oos") {
+      clearWorkerInitTimer();
+      try { workerCtrl.worker.terminate(); } catch (_) {}
+      workerCtrl.worker = null;
+      workerCtrl.ready = false;
+      workerCtrl.busy = false;
+      workerCtrl.inflight = null;
+      if (!workerCtrl.failed) initBackgroundWorker();
     }
   }
 
@@ -928,7 +973,7 @@
       var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 4500) : null;
       try {
         var res = await fetch("./data/v28/charts.json", {
-          cache: "no-store",
+          cache: isManualRefresh ? "reload" : "no-store",
           signal: ctrl ? ctrl.signal : undefined
         });
         if (timer) clearTimeout(timer);
@@ -998,6 +1043,34 @@
     if (isManualRefresh) {
       showToast(isEn() ? ("Updated · Data " + loadedNorm.meta.lastDay) : ("已更新 · 数据日 " + loadedNorm.meta.lastDay));
     }
+  }
+
+  function translateEngineError(msg) {
+    var s = String(msg || "");
+    if (!isEn() || !s) return s;
+    return s
+      .replace(/初始 BTC 数量必须是 \[0, 100000\] 内的有限非负数。/g, "Initial BTC must be between 0 and 100,000.")
+      .replace(/初始现金必须是有限非负数。/g, "Initial cash must be non-negative.")
+      .replace(/初始净投入成本必须为空或有限非负数。/g, "Initial cost basis must be blank or non-negative.")
+      .replace(/波段实验仓比例 tradeRatio 必须在 0%–10%（0–0\.10）之间。/g, "Swing band cap must be between 0% and 10%.")
+      .replace(/均线长度 maLength 必须是 \[2, 400\] 的整数。/g, "MA length must be an integer between 2 and 400.")
+      .replace(/卖出偏离阈值 sellThresholds/g, "Sell thresholds")
+      .replace(/分层回撤阈值 buybackDrawdowns/g, "Buyback drawdowns")
+      .replace(/必须严格递增。/g, "must be strictly increasing.")
+      .replace(/超出合法数值范围/g, "out of valid range")
+      .replace(/单边手续费率 feeRate 必须在 \[0, 0\.05\] 之间。/g, "One-way fee rate must be between 0% and 5%.")
+      .replace(/单边滑点率 slippageRate 必须在 \[0, 0\.05\] 之间。/g, "One-way slippage must be between 0% and 5%.")
+      .replace(/冷却期天数 cooldownDays 必须是 \[0, 3650\] 的整数。/g, "Cooldown days must be an integer between 0 and 3,650.")
+      .replace(/每月外部入金金额 monthlyUSD 必须是有限非负数。/g, "Monthly inflow USD must be non-negative.")
+      .replace(/回测开始日期 start 格式无效/g, "Invalid start date format")
+      .replace(/回测结束日期 end 格式无效/g, "Invalid end date format")
+      .replace(/回测开始日期不能晚于结束日期/g, "Start date cannot be after end date")
+      .replace(/所选区间内有效日线不足/g, "Insufficient valid daily candles in selected range");
+  }
+
+  function translateEngineErrors(errs) {
+    if (!Array.isArray(errs) || !errs.length) return "";
+    return errs.map(translateEngineError).join(" ");
   }
 
   // ==================== 加载中 / 不可用 / 回测失败清空态（严禁残留旧结果） ====================
@@ -1135,6 +1208,7 @@
       return;
     }
 
+    if (isParamSwitch) cancelStaleWorkerJob();
     var myToken = ++state.calcToken;
     var tStart = nowMs();
     state.isCalculatingPrimary = true;
@@ -1166,7 +1240,7 @@
 
     var errNotice = $("runErrorNotice");
     if (!bt || !bt.ok) {
-      var errMsg = (bt && bt.errors && bt.errors.length) ? bt.errors.join(" ") : (isEn() ? "Backtest failed." : "回测未能完成。");
+      var errMsg = (bt && bt.errors && bt.errors.length) ? translateEngineErrors(bt.errors) : (isEn() ? "Backtest failed." : "回测未能完成。");
       if (errNotice) {
         errNotice.hidden = false;
         errNotice.textContent = errMsg;
@@ -2410,7 +2484,7 @@
         }
         var check = VHE.validateConfig(obj.config);
         if (!check.ok) {
-          showToast((check.errors && check.errors[0]) || (isEn() ? "Invalid parameter range" : "参数校验未通过"));
+          showToast((check.errors && translateEngineError(check.errors[0])) || (isEn() ? "Invalid parameter range" : "参数校验未通过"));
           return;
         }
         state.config = check.config;
@@ -2423,6 +2497,19 @@
       }
     };
     reader.readAsText(file);
+  }
+
+  var SUN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+  var MOON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+
+  function syncThemeButton() {
+    var btn = $("btnThemeToggle");
+    if (!btn) return;
+    var isDark = state.theme === "dark";
+    btn.innerHTML = isDark ? SUN_SVG : MOON_SVG;
+    btn.setAttribute("aria-label", isEn()
+      ? (isDark ? "Switch to light" : "Switch to dark")
+      : (isDark ? "切换到浅色" : "切换到深色"));
   }
 
   // ==================== 模式切换（保持参数与各自滚动位置，首次展示再重绘 Canvas） ====================
@@ -2467,7 +2554,31 @@
     $("langZhBtn").classList.toggle("on", !isEn());
     $("langEnBtn").classList.toggle("on", isEn());
     if ($("inpInitCost")) $("inpInitCost").placeholder = tr("initCostPh");
-    if ($("btnThemeToggle")) $("btnThemeToggle").setAttribute("aria-label", isEn() ? "Toggle light/dark theme" : "切换明暗主题");
+    syncThemeButton();
+    var ariaMap = [
+      ["#resultSection", "Core Verdict & Comparison", "核心结论与对比"],
+      ["#overviewChartSection", "BTC Equivalent Comparison Curve", "BTC 等价对照曲线"],
+      ["#overviewEvidenceCard", "Out-of-Sample Evidence & Next Step", "样本外研究证据与下一步"],
+      [".mode-switch-wrap", "View Mode", "视图模式"],
+      ["#startPresetStrip", "Cycle Start Shortcuts", "快捷回测起点"],
+      ["#inpSellA", "Lot A sell deviation %", "子仓 A 卖出阈值百分比"],
+      ["#inpSellB", "Lot B sell deviation %", "子仓 B 卖出阈值百分比"],
+      ["#inpSellC", "Lot C sell deviation %", "子仓 C 卖出阈值百分比"],
+      ["#inpBuy1", "Tier 1 buyback drawdown %", "第一档回撤百分比"],
+      ["#inpBuy2", "Tier 2 buyback drawdown %", "第二档回撤百分比"],
+      ["#inpBuy3", "Tier 3 buyback drawdown %", "第三档回撤百分比"],
+      ["#matrixBatchSeg", "Switch Strategy Batch", "切换实验批次"],
+      ["#rollingWinSeg", "Select Rolling Window Length", "选择滚动窗口长度"],
+      ["#chartModeSeg", "Switch Curve Basis", "切换曲线口径"],
+      ["#diagKvGrid", "Cycle & Cost Metrics", "回合与成本指标"],
+      ["#lotsGrid", "Sub-Lot Status", "实验子仓状态"],
+      ["#tradeFilterSeg", "Filter Trade Type", "筛选交易类型"],
+      ["#dataProvenanceBar", "Data Provenance & Span", "数据来源与区间"]
+    ];
+    for (var ai = 0; ai < ariaMap.length; ai++) {
+      var aEl = document.querySelector(ariaMap[ai][0]);
+      if (aEl) aEl.setAttribute("aria-label", isEn() ? ariaMap[ai][1] : ariaMap[ai][2]);
+    }
     if ($("vheToast")) {
       $("vheToast").classList.remove("show");
       $("vheToast").textContent = "";
@@ -2504,7 +2615,8 @@
     renderGlobalWarnings(state.bt);
 
     if (!state.bt || !state.bt.ok) {
-      var errMsg = (state.bt && state.bt.errors && state.bt.errors.length) ? state.bt.errors.join(" ") : (isEn() ? "Invalid parameters." : "参数无效。");
+      var errMsg = (state.bt && state.bt.errors && state.bt.errors.length) ? translateEngineErrors(state.bt.errors) : (isEn() ? "Invalid parameters." : "参数无效。");
+      if ($("runErrorNotice") && !$("runErrorNotice").hidden) $("runErrorNotice").textContent = errMsg;
       renderClearedInvalidState(errMsg, false);
       return;
     }
@@ -2514,6 +2626,13 @@
     $("auditBadgeText").textContent = state.bt.audit.passed
       ? (isEn() ? "Conservation OK" : "守恒通过")
       : (isEn() ? "Audit Mismatch" : "对账异常");
+    if ($("verifyFoldMeta")) {
+      if (state.matrixCache.status === "idle" && state.rollingCache.status === "idle") {
+        $("verifyFoldMeta").textContent = isEn() ? "On demand" : "按需加载";
+      } else {
+        updateVerifyFoldMeta();
+      }
+    }
 
     renderOverviewPrimary(state.bt);
     if (state.viewMode === "overview") {
@@ -2549,22 +2668,40 @@
     showToast(isEn() ? ("Read-only quantity imported: " + snap + " BTC") : ("已只读导入本机数量：" + snap + " BTC（原账本未改动）"));
   }
 
+  function redrawThemeCharts() {
+    if (!state.bt || !state.bt.ok) return;
+    if (state.viewMode === "overview") {
+      drawSingleCurveCanvas("overviewMainCanvas", "overviewChartTip", state.bt, true, state.ovHoverIdx);
+    } else {
+      drawResearchCharts();
+      if (state.rollingCache.status === "ready" && state.rollingCache.data && state.rollingCache.data.ok) {
+        var curRoll = state.rollingCache.data.results.find(function (r) { return r.windowMonths === state.rollingMonths; });
+        if (curRoll) drawRollingBars(curRoll);
+      }
+    }
+  }
+
   // ==================== 事件绑定 ====================
   function bindEvents() {
     $("btnThemeToggle").addEventListener("click", function () {
       state.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = state.theme;
       try { localStorage.setItem(THEME_KEY, state.theme); } catch (_) {}
+      syncThemeButton();
       // 仅重绘可见图表，不重算回测
-      if (!state.bt || !state.bt.ok) return;
-      if (state.viewMode === "overview") {
-        drawSingleCurveCanvas("overviewMainCanvas", "overviewChartTip", state.bt, true, state.ovHoverIdx);
-      } else {
-        drawResearchCharts();
-        if (state.rollingCache.status === "ready" && state.rollingCache.data && state.rollingCache.data.ok) {
-          var curRoll = state.rollingCache.data.results.find(function (r) { return r.windowMonths === state.rollingMonths; });
-          if (curRoll) drawRollingBars(curRoll);
-        }
+      redrawThemeCharts();
+    });
+
+    window.addEventListener("storage", function (ev) {
+      if (ev.key === THEME_KEY && (ev.newValue === "light" || ev.newValue === "dark") && ev.newValue !== state.theme) {
+        state.theme = ev.newValue;
+        document.documentElement.dataset.theme = state.theme;
+        syncThemeButton();
+        redrawThemeCharts();
+      } else if (ev.key === LANG_KEY && (ev.newValue === "zh" || ev.newValue === "en") && ev.newValue !== state.lang) {
+        state.lang = ev.newValue;
+        window.BTC_LANG = ev.newValue;
+        applyI18nWithoutRecompute();
       }
     });
 
@@ -2660,12 +2797,12 @@
       var raw = readConfigFromForm();
       var check = VHE.validateConfig(raw);
       if (!check.ok) {
-        var errMsg = check.errors.join(" ");
+        var errMsg = translateEngineErrors(check.errors);
         $("runErrorNotice").hidden = false;
         $("runErrorNotice").textContent = errMsg;
         // 严格清空旧结果，禁用导出，保留用户已存可恢复的 state.config
         renderClearedInvalidState(errMsg, false);
-        showToast(check.errors[0]);
+        showToast(translateEngineError(check.errors[0]));
         return;
       }
       state.config = check.config;
@@ -2813,35 +2950,32 @@
           drawResearchCharts();
         }
       }
-      el.addEventListener("pointermove", onPtr);
-      el.addEventListener("pointerdown", onPtr);
-      el.addEventListener("pointerleave", function () {
+      function onLeave() {
         if (isOverview) {
+          if (state.ovHoverIdx === -1) return;
           state.ovHoverIdx = -1;
           if (state.bt && state.bt.ok) drawSingleCurveCanvas("overviewMainCanvas", "overviewChartTip", state.bt, true, -1);
         } else {
+          if (state.resHoverIdx === -1) return;
           state.resHoverIdx = -1;
           drawResearchCharts();
         }
-      });
+      }
+      el.addEventListener("pointermove", onPtr);
+      el.addEventListener("pointerdown", onPtr);
+      el.addEventListener("pointerleave", onLeave);
+      el.addEventListener("pointercancel", onLeave);
+      el.addEventListener("touchstart", onPtr, { passive: true });
+      el.addEventListener("touchmove", onPtr, { passive: true });
+      el.addEventListener("touchend", onLeave, { passive: true });
+      el.addEventListener("touchcancel", onLeave, { passive: true });
     }
 
     bindHoverWrap("overviewChartWrap", true);
     bindHoverWrap("mainChartWrap", false);
     bindHoverWrap("cashChartWrap", false);
 
-    window.addEventListener("resize", function () {
-      if (!state.bt || !state.bt.ok) return;
-      if (state.viewMode === "overview") {
-        drawSingleCurveCanvas("overviewMainCanvas", "overviewChartTip", state.bt, true, state.ovHoverIdx);
-      } else {
-        drawResearchCharts();
-        if (state.rollingCache.status === "ready" && state.rollingCache.data && state.rollingCache.data.ok) {
-          var curRoll = state.rollingCache.data.results.find(function (r) { return r.windowMonths === state.rollingMonths; });
-          if (curRoll) drawRollingBars(curRoll);
-        }
-      }
-    });
+    window.addEventListener("resize", redrawThemeCharts);
   }
 
   function init() {
