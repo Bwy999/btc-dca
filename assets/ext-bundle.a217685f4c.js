@@ -2442,9 +2442,17 @@
     if(!ensure())return;var en=E();
     var sg=coreObj&&coreObj.signal||null;
     var ab=$("ahrBig"),ahr=parseFloat(ab&&ab.dataset?ab.dataset.ahrRefit:NaN),zk=ab&&ab.dataset?ab.dataset.zoneRefit:"";
-    if(!Number.isFinite(ahr)&&sg&&sg.ahr>0){ahr=+sg.ahr;zk=sg.ahrZone||""}
+    const now=Date.now(),today=new Date(now).toISOString().slice(0,10);
+    const health=typeof healthQuality==="function"?healthQuality("AHR999"):null;
+    const timelyDay=day=>{const age=Date.parse(today+"T00:00:00Z")-Date.parse(day+"T00:00:00Z");return age>=0&&age<=3*86400000};
+    let valuationDay=health&&health.dataDay;
+    if(!health||!timelyDay(valuationDay)||!["ok","cache","fallback"].includes(health.status)){ahr=NaN;zk=""}
+    if(!Number.isFinite(ahr)&&sg&&sg.ahr>0&&timelyDay(sg.day)){ahr=+sg.ahr;zk=sg.ahrZone||"";valuationDay=sg.day}
     var ZN={deep:["深度低估","Deep value"],value:["长期低估","Long-term value"],warm:["估值偏热","Running warm"],over:["高估风险","Overvalued risk"]},zone=ZN[zk]?ZN[zk][en?1:0]:"";
     var TB=window.__TB||(sg&&sg.zone?{zone:sg.zone,score:sg.bottomGauge!=null?100-(+sg.bottomGauge):50,risk:sg.risk||"off"}:null);
+    const month=window.__TB?.month||sg?.month;
+    const utc=new Date(now),lastMonth=new Date(Date.UTC(utc.getUTCFullYear(),utc.getUTCMonth()-1,1)).toISOString().slice(0,7);
+    if(!month || month<lastMonth || month>today.slice(0,7))TB=null;
     var tbTxt=!TB?"--":TB.zone==="bottom"?(en?"Bottom zone":"底部区"):TB.zone==="topStrong"?(en?"Top · strong":"顶部区 · 强"):TB.zone==="top"?(en?"Top zone":"顶部区"):(en?"Neutral":"中性区间");
     var rkTxt=!TB?"--":TB.risk==="fired"?(en?"Prompted":"已提示"):TB.risk==="watch"?(en?"Watching":"监控中"):(en?"Inactive":"未启动");
     var act,color;
@@ -2455,12 +2463,16 @@
     else if(Number.isFinite(ahr)){act=en?"Valuation high: slow down DCA":"估值偏高：放慢定投";color="var(--market-caution)"}
     else{act=en?"Waiting for data":"等待数据";color="var(--text-tertiary)"}
     var parts=[];if(zone&&zone!=="等待数据"&&zone!=="Waiting for data")parts.push(zone);if(TB)parts.push(tbTxt);if(TB&&TB.risk!=="off")parts.push((en?"risk ":"风控")+rkTxt);
-    $("tvMain").textContent=parts.length?parts.join(" · "):(en?"Calculating…":"计算中…");
+    $("tvMain").textContent=parts.length?parts.join(" · "):(en?"Waiting for valuation and cycle data":"等待估值和周期数据");
+    if(!Number.isFinite(ahr)||!TB){
+      act=en?"Waiting for current valuation and cycle inputs":"估值与周期数据尚未齐全，暂不生成执行提示";
+      color="var(--text-tertiary)";
+    }
     var a=$("tvAct");a.style.color=color;a.querySelector("span").textContent=act;
     $("tvAhr").textContent=Number.isFinite(ahr)?ahr.toFixed(3):"--";
     $("tvTb").textContent=TB?tbTxt+" · "+Math.round(TB.score):"--";
     $("tvRisk").textContent=rkTxt;
-    $("tvDate").textContent=new Date().toISOString().slice(0,10);
+    $("tvDate").textContent=[Number.isFinite(ahr)?("AHR · "+valuationDay):"",TB?((en?"Cycle · ":"周期 · ")+month):""].filter(Boolean).join(" / ");
     why(en);
   }
   // V27.10 / V28.1.0：「依据」——优先读本机模块缓存或同源 core.json（1 KB 秒开），无需首次打开连发多路链上请求
@@ -3425,8 +3437,8 @@
   function ax(v){var a=Math.abs(v),t=a>=1e9?"$"+(+(a/1e9).toFixed(1))+"B":"$"+Math.round(a/1e6)+"M";return (v<0?"−":"+")+t}
   function get(url,ms){return typeof tryFetch==="function"?tryFetch(url,ms||12000):fetch(url).then(function(r){return r.json()})}
   function readJSON(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-  function llama(id){return get("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin="+id,30000).then(function(r){
-      if(!Array.isArray(r))throw new Error("llama");var out={};r.forEach(function(x){var t=+x.date,v=x.totalCirculatingUSD&&x.totalCirculatingUSD.peggedUSD;if(t&&v>0)out[new Date(t*1000).toISOString().slice(0,10)]=+v});return out})}
+  function llama(id){return get("https://stablecoins.llama.fi/stablecoin/"+id,30000).then(function(r){
+      var arr=Array.isArray(r)?r:(r&&Array.isArray(r.tokens)?r.tokens:null);if(!arr)throw new Error("llama");var out={};arr.forEach(function(x){var t=+x.date,c=x.totalCirculatingUSD||x.totalCirculating||x.circulating||{},v=c.peggedUSD;if(t&&v>0)out[new Date(t*1000).toISOString().slice(0,10)]=+v});return out})}
   function btc(){var u=new URL("https://bitview.space/api/series/bulk");u.searchParams.set("index","day1");u.searchParams.set("series","date,price");u.searchParams.set("start",String(-SPAN));
     return get(u.toString(),15000).then(function(r){var s0=+r[0].start||0,s1=+r[1].start||0,d=r[0].data,v=r[1].data,o={};d.forEach(function(x,i){var k=s0+i-s1;if(k>=0&&k<v.length&&v[k]>0)o[x]=+v[k]});return o})}
   // V27.6.2：DefiLlama 连不上时（部分网络下会被拦），改用 CoinGecko 近 365 天日度数据
@@ -3469,10 +3481,14 @@
       if(!base||last[0]-base[0]>13*3600*1000)throw new Error("cg window");
       var d=last[1]-base[1];if(Math.abs(d)>last[1]*.05)throw new Error("cg jump");
       return {d:d,cap:last[1],t:last[0],from:base[0]}})}
+  function llamaSnap12(){return get("https://stablecoins.llama.fi/stablecoins?includePrices=true",12000).then(function(r){
+      var list=(r&&r.peggedAssets)||[],pick=function(sym){var a=list.find(function(x){return x&&x.symbol===sym});if(!a)throw new Error(sym);var now=+(a.circulating&&a.circulating.peggedUSD),prev=+(a.circulatingPrevDay&&a.circulatingPrevDay.peggedUSD);if(!(now>1e9&&prev>1e9))throw new Error(sym);var t=Date.now();return {d:(now-prev)/2,cap:now,t:t,from:t-12*3600*1000}};
+      return [pick("USDT"),pick("USDC")]})}
   var h12err=false;
   async function load12(force){
     var c=readJSON(K12);if(c&&c.u&&c.c){H=c;if(!force&&Date.now()-c.ts<T12)return}
-    try{var r=await Promise.all([cg("tether"),cg("usd-coin")]);H={ts:Date.now(),u:r[0],c:r[1]};h12err=false;try{localStorage.setItem(K12,JSON.stringify(H))}catch(e){}}catch(e){h12err=true}
+    try{var a0=await cg("tether");await sleep(600);var b0=await cg("usd-coin");H={ts:Date.now(),u:a0,c:b0};h12err=false;try{localStorage.setItem(K12,JSON.stringify(H))}catch(e){}}
+    catch(e){try{var r2=await llamaSnap12();H={ts:Date.now(),u:r2[0],c:r2[1]};h12err=false;try{localStorage.setItem(K12,JSON.stringify(H))}catch(_){}}catch(_2){h12err=true}}
   }
   // 12 小时数据的「年龄」：按 CoinGecko 最后一个数据点的时间算，超过 60 分钟视为滞后，不再判断异动
   function h12Age(){if(!H||!H.u||!H.c)return Infinity;return (Date.now()-Math.min(H.u.t||0,H.c.t||0))/60000}
@@ -4315,7 +4331,22 @@
 (function(){
   if(window.__sgResonanceInit)return;
   window.__sgResonanceInit=true;
-  var CACHE_KEY="sg_resonance_v7",CACHE_TTL=5*60*1000;
+  var CACHE_KEY="sg_resonance_v8",CACHE_TTL=5*60*1000;
+  function freshDaily(day){
+    var age=Math.floor(Date.now()/86400000)-Date.parse(day+"T00:00:00Z")/86400000;
+    return age>=0&&age<=3;
+  }
+  function currentQuote(cb){
+    var health=typeof HEALTH==="object"&&HEALTH["价格"];
+    var stamp=health&&(health.dataAt||health.ts);
+    var main=typeof S==="object"&&S&&!S.manualPrice&&S.price>0&&health&&["ok","cache","fallback"].includes(health.status)
+      ? {price:S.price,at:stamp}:null;
+    var aux=cb&&cb.spot>0?{price:cb.spot,at:cb.spotAt}:null;
+    return [main,aux].filter(function(q){return q&&q.at>0&&q.at<=Date.now()&&Date.now()-q.at<=staleLimit("价格")})
+      .sort(function(a,b){return b.at-a.at})[0]||null;
+  }
+  function rateText(rate){return Number.isFinite(rate)?rate+"%":(en()?"Insufficient sample":"样本不足")}
+
   var activeTab="crash",lastState=null,busy=false,auxBusy=false,auxLoaded=false;
 
   function $(id){return document.getElementById(id)}
@@ -4425,17 +4456,15 @@
       var n=pre.u.length,tot=function(idx){return (+pre.u[idx]||0)+(+pre.c[idx]||0)},now=tot(n-1);
       return {d7:now-tot(n-8),d30:now-tot(n-31)};
     }).catch(function(){
-      return fetchJson("https://stablecoins.llama.fi/stablecoincharts/all",12000).then(function(arr){
-        if(!Array.isArray(arr)||arr.length<35)throw new Error("bad stablecoin");
-        var vals=[];
-        for(var i=Math.max(0,arr.length-45);i<arr.length;i++){
-          var x=arr[i];
-          var v=x&&x.totalCirculatingUSD&&typeof x.totalCirculatingUSD.peggedUSD==="number"?x.totalCirculatingUSD.peggedUSD:(x&&x.totalCirculating&&typeof x.totalCirculating.peggedUSD==="number"?x.totalCirculating.peggedUSD:null);
-          if(v!=null&&isFinite(v)&&v>0)vals.push(v);
-        }
-        if(vals.length<31)throw new Error("short stb");
-        var n=vals.length,now=vals[n-1];
-        return {d7:now-vals[n-8],d30:now-vals[n-31]};
+      return fetchJson("https://stablecoins.llama.fi/stablecoins?includePrices=true",12000).then(function(r){
+        var list=(r&&r.peggedAssets)||[],d7=0,d30=0,got=0;
+        list.forEach(function(a){
+          if(!a||(a.symbol!=="USDT"&&a.symbol!=="USDC"))return;
+          var now=+(a.circulating&&a.circulating.peggedUSD),pw=+(a.circulatingPrevWeek&&a.circulatingPrevWeek.peggedUSD),pm=+(a.circulatingPrevMonth&&a.circulatingPrevMonth.peggedUSD);
+          if(now>1e9&&pw>1e9&&pm>1e9){d7+=now-pw;d30+=now-pm;got++}
+        });
+        if(got<2)throw new Error("bad stablecoin");
+        return {d7:d7,d30:d30};
       });
     });
   }
@@ -4450,24 +4479,26 @@
   }
 
   function fetchDerivatives(){
-    var oiP=fetchJson("https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1d&limit=10",8500).then(function(arr){
-      if(!Array.isArray(arr)||arr.length<8)throw new Error("bad oi");
-      var vals=arr.map(function(x){return +(x.sumOpenInterest||0)}).filter(function(v){return v>0});
-      if(vals.length<8)throw new Error("short oi");
-      return {oi7dPct:(vals[vals.length-1]-vals[vals.length-8])/vals[vals.length-8]*100};
+    var oiP=(window.__sgV28?window.__sgV28.json("./data/stablecoins.json",false,6000):fetchJson("./data/stablecoins.json",6000)).then(function(pre){
+      var d=pre&&pre.drv;if(!d||!isFinite(+d.oi7dPct))throw new Error("no pre oi");
+      return {oi7dPct:+d.oi7dPct,oiUsd:isFinite(+d.oiUsd)?+d.oiUsd:null};
     }).catch(function(){
-      return fetchJson("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1D",8500).then(function(j){
-        var arr=j&&Array.isArray(j.data)?j.data:[];
-        if(arr.length<8)throw new Error("okx oi");
-        var vals=arr.slice(0,10).map(function(x){return +(x[1]||0)}).reverse();
-        return {oi7dPct:(vals[vals.length-1]-vals[vals.length-8])/vals[vals.length-8]*100};
+      return fetchJson("https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP",7500).then(function(j){
+        var u=+(j&&j.data&&j.data[0]&&j.data[0].oiUsd);if(!(u>1e7))throw new Error("okx oi");
+        return {oi7dPct:null,oiUsd:u,venue:"OKX"};
+      }).catch(function(){
+        return fetchJson("https://api.bitget.com/api/v2/mix/market/open-interest?symbol=BTCUSDT&productType=USDT-FUTURES",7500).then(function(j){
+          var sz=+(j&&j.data&&j.data.openInterestList&&j.data.openInterestList[0]&&j.data.openInterestList[0].size),px=+(window.S&&S.price)||0;
+          if(!(sz>0&&px>0))throw new Error("bg oi");
+          return {oi7dPct:null,oiUsd:sz*px,venue:"Bitget"};
+        });
       });
     });
-    var frP=fetchJson("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT",7500).then(function(j){
-      var r=+(j&&j.lastFundingRate);if(!isFinite(r))throw new Error("fr");return r*3*365*100;
+    var frP=fetchJson("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",7500).then(function(j){
+      var r=+(j&&j.data&&j.data[0]&&j.data[0].fundingRate);if(!isFinite(r))throw new Error("okx fr");return r*3*365*100;
     }).catch(function(){
-      return fetchJson("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",7500).then(function(j){
-        var r=+(j&&j.data&&j.data[0]&&j.data[0].fundingRate);if(!isFinite(r))throw new Error("okx fr");return r*3*365*100;
+      return fetchJson("https://api.bitget.com/api/v2/mix/market/current-fund-rate?symbol=BTCUSDT&productType=USDT-FUTURES",7500).then(function(j){
+        var r=+(j&&j.data&&j.data[0]&&j.data[0].fundingRate);if(!isFinite(r))throw new Error("bg fr");return r*3*365*100;
       });
     });
     return Promise.all([oiP.catch(function(){return null}),frP.catch(function(){return null})]).then(function(r){return {oi:r[0],frAnn:r[1]}});
@@ -4479,7 +4510,7 @@
     var bnLiveUrl="https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT";
     var cbLiveUrl="https://api.exchange.coinbase.com/products/BTC-USD/ticker";
     return Promise.all([
-      fetchJson(bnUrl,8000).catch(function(){return fetchJson("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=10",8000)}),
+      fetchJson(bnUrl,8000).catch(function(){return null}),
       fetchJson(cbUrl,8000).catch(function(){return null}),
       fetchJson(bnLiveUrl,7000).catch(function(){return null}),
       fetchJson(cbLiveUrl,7000).catch(function(){return null})
@@ -4498,12 +4529,12 @@
         if(prems.length>=7){var s7=0;for(var b=prems.length-7;b<prems.length;b++)s7+=prems[b];prem7=s7/7}
       }
       if(prem7==null)prem7=livePrem;
-      return {spot:spot,livePrem:livePrem,prem7:prem7};
+      return {spot:spot,spotAt:spot?Date.now():null,livePrem:livePrem,prem7:prem7};
     });
   }
 
   // Quantitative 12-Year Backtest Engine (Unified with site's 2026 Refit AHR999: 5.5856, -16.1567)
-  function computeIndicatorsAndBacktest(ps){
+  function computeIndicatorsAndBacktest(ps,quote){
     if(!ps||!ps.prices||ps.prices.length<400)return null;
     var dates=ps.dates,P=ps.prices,N=P.length;
     function sma(arr,w){
@@ -4569,7 +4600,7 @@
       for(var j2=0;j2<a90.length;j2++)if(isC?a90[j2]<0:a90[j2]>0)h90++;
       for(var k2=0;k2<a180.length;k2++)if(isC?a180[k2]<0:a180[k2]>0)h180++;
       return {
-        n:evs.length,m30:med(a30),m90:med(a90),m180:med(a180),
+        n:evs.length,n180:a180.length,m30:med(a30),m90:med(a90),m180:med(a180),
         rate30:a30.length?Math.round(h30/a30.length*100):null,
         rate90:a90.length?Math.round(h90/a90.length*100):null,
         rate180:a180.length?Math.round(h180/a180.length*100):null,
@@ -4579,7 +4610,7 @@
     var last=N-1;
     var minRsi30=100;for(var w=Math.max(0,last-30);w<=last;w++){if(rsi14[w]!=null&&rsi14[w]<minRsi30)minRsi30=rsi14[w]}
     // Live AHR999 override if live S.price is available so it matches Home hero to the third decimal
-    var livePx=(typeof S!=="undefined"&&S&&S.price>0)?S.price:P[last];
+    var livePx=quote&&quote.price;
     var liveAhr=ahr[last];
     if(livePx>0&&N>=200){
       var invNow=0;for(var z=N-199;z<N;z++)invNow+=1/P[z];invNow+=1/livePx;
@@ -4600,14 +4631,16 @@
 
   function evaluate(data){
     var E=en();
-    var calc=computeIndicatorsAndBacktest(data.ps);
+    var quote=currentQuote(data.cb);
+    var calc=computeIndicatorsAndBacktest(data.ps,quote);
     var nw=calc?calc.now:{};
     var bt=calc?calc.bt:null;
-    var liveS=(typeof S!=="undefined"&&S&&S.price>0)?S.price:null;
-    var spot=(data.cb&&data.cb.spot)||liveS||nw.price||null;
-    var wCrash=bt&&bt.crash.rate30!=null?bt.crash.rate30:83;
-    var wLeft=bt&&bt.rallyLeft.rate90!=null?bt.rallyLeft.rate90:82;
-    var wRight=bt&&bt.rallyRight.rate180!=null?bt.rallyRight.rate180:86;
+    var spot=quote&&quote.price;
+    var day=nw.date||null;
+    var blocked=!day?(E?"Daily price history unavailable":"缺少日线数据"):
+      !freshDaily(day)?(E?"Daily prices last updated ":"日线数据滞后 · ")+day:
+      !quote?(E?"Waiting for a current quote":"等待有效现货报价"):null;
+    var wCrash=bt&&bt.crash.rate30,wLeft=bt&&bt.rallyLeft.rate90,wRight=bt&&bt.rallyRight.rate180;
 
     // === 1. Verified Crash Warning (PiCycle > 0.88 & P < SMA20) ===
     var c1Avail=(nw.pi!=null),c1Hit=(c1Avail&&nw.pi>0.88);
@@ -4645,8 +4678,8 @@
       ?(rRight?"Right-side breakout":(rLeft?"Left-side oversold":(r1Hit?"Deep value base":"Standby")))
       :(rRight?"右侧启动确认":(rLeft?"左侧超卖抄底区":(r1Hit?"低估磨底中":"观望")));
     var rGate=E
-      ?(rRight?("Deep value + washout + reclaimed SMA20 (180d win "+wRight+"%)"):(rLeft?("Deep value + RSI<35 oversold (90d win "+wLeft+"%); wait for SMA20 reclaim"):(r1Hit?"AHR999 < 0.45; waiting for RSI<35 or SMA20 reclaim":"AHR999 not in deep-value zone (<0.45)")))
-      :(rRight?("深度低估 + 洗盘完成 + 重返 20 日线（180日胜率 "+wRight+"%）"):(rLeft?("深度低估 + RSI<35 恐慌超卖（90日胜率 "+wLeft+"%），等待站回 20 日线确认右侧"):(r1Hit?"已入 AHR999 < 0.45 深度低估区，等待 RSI 超卖或站回 SMA20":"AHR999 未达深度低估区（< 0.45）")));
+      ?(rRight?("Deep value + washout + reclaimed SMA20 (180d win "+rateText(wRight)+")"):(rLeft?("Deep value + RSI<35 oversold (90d win "+rateText(wLeft)+"); wait for SMA20 reclaim"):(r1Hit?"AHR999 < 0.45; waiting for RSI<35 or SMA20 reclaim":"AHR999 not in deep-value zone (<0.45)")))
+      :(rRight?("深度低估 + 洗盘完成 + 重返 20 日线（180日胜率 "+rateText(wRight)+"）"):(rLeft?("深度低估 + RSI<35 恐慌超卖（90日胜率 "+rateText(wLeft)+"），等待站回 20 日线确认右侧"):(r1Hit?"已入 AHR999 < 0.45 深度低估区，等待 RSI 超卖或站回 SMA20":"AHR999 未达深度低估区（< 0.45）")));
     var rallyItems=[
       {layer:E?"Value":"估值",name:E?"AHR999 (2026 refit) deep value (< 0.45)":"AHR999（新拟合）深度低估（< 0.45）",avail:r1Avail,hit:r1Hit,val:r1Avail?(E?("Current "+nw.ahr.toFixed(3)+" (threshold 0.450)"):("当前 "+nw.ahr.toFixed(3)+"（阈值 0.450）")):(E?"N/A":"暂缺")},
       {layer:E?"RSI":"超卖",name:E?"RSI14 panic oversold (now or 30D low < 35)":"RSI14 恐慌超卖（当前或近 30 日 < 35）",avail:r2Avail,hit:(r2Left||r2Was),val:r2Avail?(E?("Current "+nw.rsi14.toFixed(1)+" · 30D low "+nw.minRsi30.toFixed(1)):("当前 "+nw.rsi14.toFixed(1)+" · 30日最低 "+nw.minRsi30.toFixed(1))):(E?"N/A":"暂缺")},
@@ -4661,24 +4694,39 @@
       ]
     };
 
-    return {ps:data.ps,crash:crash,rally:rally,bt:bt,meta:{cb:data.cb,drv:data.drv,etf:data.etf,bv:data.bv,stb:data.stb,fng:data.fng,auxLoaded:!!data.auxLoaded,ts:Date.now()}};
+    if(!blocked&&![nw.pi,nw.sma20,nw.ahr,nw.rsi14,nw.minRsi30].every(Number.isFinite))blocked=E?"Required indicators unavailable":"关键指标缺失";
+    if(blocked){
+      [crash,rally].forEach(function(signal){
+        signal.level="unknown";
+        signal.label=E?"Unavailable":"无法判断";
+        signal.gateText=blocked;
+        signal.cnt=null;
+        signal.items.forEach(function(item){item.avail=false;item.hit=false;item.val=blocked});
+        signal.bars.forEach(function(bar){bar.lbl="—";bar.pct=0});
+      });
+    }
+    return {ps:data.ps,crash:crash,rally:rally,bt:bt,meta:{day:day,quoteAt:quote&&quote.at,blocked:blocked,lang:E?"en":"zh",cb:data.cb,drv:data.drv,etf:data.etf,bv:data.bv,stb:data.stb,fng:data.fng,auxLoaded:!!data.auxLoaded,ts:Date.now()}};
   }
 
   function renderBacktest(bt){
     var meta=$("rsBtMeta"),body=$("rsBtBody"),E=en();
     if(!body)return;
-    if(!bt){if(meta)meta.textContent=E?"Syncing…":"同步中";return}
+    if(!bt){if(meta)meta.textContent=E?"Insufficient history":"历史样本不足";body.textContent="";return}
     if(meta)meta.textContent=bt.span;
     function fR(v){
       if(v==null||!isFinite(v))return "—";
       var cls=v>=0?"rs-bt-up":"rs-bt-dn";
       return '<span class="'+cls+'">'+(v>=0?"+":"−")+Math.abs(v).toFixed(1)+"%</span>";
     }
+    function outcome(rate,count,direction){
+      if(!Number.isFinite(rate))return E?" · Insufficient sample":" · 样本不足";
+      return " ("+rate+"% "+direction+", n="+count+")";
+    }
     var c=bt.crash,rl=bt.rallyLeft,rr=bt.rallyRight;
     var h='<table class="rs-bt-tbl"><thead><tr><th>'+(E?"Verified signal":"已验证信号")+'</th><th>'+(E?"Count":"次数")+'</th><th>'+(E?"30D med":"30日中位")+'</th><th>'+(E?"90D med":"90日中位")+'</th><th>'+(E?"180D med":"180日中位")+'</th></tr></thead><tbody>'+
-      '<tr><td>'+(E?"Crash · Breakdown":"大跌·高位破位")+'</td><td>'+c.n+(E?"":" 次")+'</td><td>'+fR(c.m30)+' ('+c.rate30+(E?"% dn":"%跌")+')</td><td>'+fR(c.m90)+' ('+c.rate90+(E?"% dn":"%跌")+')</td><td>'+fR(c.m180)+'</td></tr>'+
-      '<tr><td>'+(E?"Rally · Left oversold":"大涨·左侧超卖")+'</td><td>'+rl.n+(E?"":" 次")+'</td><td>'+fR(rl.m30)+' ('+rl.rate30+(E?"% up":"%涨")+')</td><td>'+fR(rl.m90)+' ('+rl.rate90+(E?"% up":"%涨")+')</td><td>'+fR(rl.m180)+' ('+rl.rate180+(E?"% up":"%涨")+')</td></tr>'+
-      '<tr><td>'+(E?"Rally · Right reclaim":"大涨·右侧站回")+'</td><td>'+rr.n+(E?"":" 次")+'</td><td>'+fR(rr.m30)+' ('+rr.rate30+(E?"% up":"%涨")+')</td><td>'+fR(rr.m90)+' ('+rr.rate90+(E?"% up":"%涨")+')</td><td>'+fR(rr.m180)+' ('+rr.rate180+(E?"% up":"%涨")+')</td></tr>'+
+      '<tr><td>'+(E?"Crash · Breakdown":"大跌·高位破位")+'</td><td>'+c.n+(E?"":" 次")+'</td><td>'+fR(c.m30)+outcome(c.rate30,c.n,E?"dn":"跌")+'</td><td>'+fR(c.m90)+outcome(c.rate90,c.n,E?"dn":"跌")+'</td><td>'+fR(c.m180)+'</td></tr>'+
+      '<tr><td>'+(E?"Rally · Left oversold":"大涨·左侧超卖")+'</td><td>'+rl.n+(E?"":" 次")+'</td><td>'+fR(rl.m30)+outcome(rl.rate30,rl.n,E?"up":"涨")+'</td><td>'+fR(rl.m90)+outcome(rl.rate90,rl.n,E?"up":"涨")+'</td><td>'+fR(rl.m180)+outcome(rl.rate180,rl.n180,E?"up":"涨")+'</td></tr>'+
+      '<tr><td>'+(E?"Rally · Right reclaim":"大涨·右侧站回")+'</td><td>'+rr.n+(E?"":" 次")+'</td><td>'+fR(rr.m30)+outcome(rr.rate30,rr.n,E?"up":"涨")+'</td><td>'+fR(rr.m90)+outcome(rr.rate90,rr.n,E?"up":"涨")+'</td><td>'+fR(rr.m180)+outcome(rr.rate180,rr.n180,E?"up":"涨")+'</td></tr>'+
       '<tr><td style="color:var(--text-secondary)">'+(E?"Any day baseline":"同期任意一天")+'</td><td style="color:var(--text-secondary)">'+(E?"Base":"基准")+'</td><td>'+fR(bt.base30)+'</td><td>'+fR(bt.base90)+'</td><td>'+fR(bt.base180)+'</td></tr>'+
       '</tbody></table>';
     var rec=activeTab==="crash"?c.recent:rr.recent;
@@ -4699,8 +4747,10 @@
       $("rsSubCb").textContent=m&&m.cb&&m.cb.prem7!=null?((E?"7D avg ":"7日均 ")+fmtPct(m.cb.prem7,3)):waitTxt;
     }
     if($("rsValOi")){
-      $("rsValOi").textContent=m&&m.drv&&m.drv.oi?fmtPct(m.drv.oi.oi7dPct,1):"—";
-      $("rsSubOi").textContent=m&&m.drv&&m.drv.frAnn!=null?((E?"Ann. funding ":"年化费率 ")+fmtPct(m.drv.frAnn,1)):waitTxt;
+      var oiObj=m&&m.drv&&m.drv.oi;
+      $("rsValOi").textContent=oiObj?(oiObj.oi7dPct!=null?fmtPct(oiObj.oi7dPct,1):(oiObj.oiUsd?"$"+(oiObj.oiUsd/1e9).toFixed(2)+"B":"—")):"—";
+      var oiVenue=oiObj&&oiObj.oi7dPct==null&&oiObj.venue?((E?oiObj.venue+" OI · ":oiObj.venue+" 持仓 · ")):"";
+      $("rsSubOi").textContent=m&&m.drv&&m.drv.frAnn!=null?(oiVenue+(E?"Ann. funding ":"年化费率 ")+fmtPct(m.drv.frAnn,1)):waitTxt;
     }
     if($("rsValEtf")){
       $("rsValEtf").textContent=m&&m.etf?fmtUsdM(m.etf.sum5):"—";
@@ -4736,7 +4786,7 @@
       cBox.className="rs-box"+(c.level==="danger"?" is-danger":(c.level==="warn"?" is-warn":""));
       $("rsCrashBadge").className="rs-badge"+(c.level==="danger"?" danger":(c.level==="warn"?" warn":""));
       $("rsCrashBadge").textContent=c.label;
-      $("rsCrashScore").innerHTML=c.cnt+"<small>/2</small>";
+      $("rsCrashScore").innerHTML=(c.cnt==null?"—":c.cnt)+"<small>/2</small>";
       $("rsCrashGate").textContent=c.gateText;
       for(var i=0;i<3;i++){
         $("rsCL"+(i+1)).textContent=c.bars[i].lbl;
@@ -4749,7 +4799,7 @@
       rBox.className="rs-box"+(r.level==="go"?" is-go":(r.level==="ready"?" is-ready":""));
       $("rsRallyBadge").className="rs-badge"+(r.level==="go"?" go":(r.level==="ready"?" ready":""));
       $("rsRallyBadge").textContent=r.label;
-      $("rsRallyScore").innerHTML=r.cnt+"<small>/3</small>";
+      $("rsRallyScore").innerHTML=(r.cnt==null?"—":r.cnt)+"<small>/3</small>";
       $("rsRallyGate").textContent=r.gateText;
       for(var j=0;j<3;j++){
         $("rsRL"+(j+1)).textContent=r.bars[j].lbl;
@@ -4759,9 +4809,7 @@
 
     renderAux(m);
 
-    var d=new Date(m.ts);
-    var hh=String(d.getHours()).padStart(2,"0"),mm=String(d.getMinutes()).padStart(2,"0");
-    if($("rsStatusMeta"))$("rsStatusMeta").textContent=(E?"12Y backtest verified · ":"12年回测已验证 · ")+hh+":"+mm;
+    if($("rsStatusMeta"))$("rsStatusMeta").textContent=m.blocked||((E?"Daily prices through ":"日线截至 ")+m.day);
 
     renderList();
     renderBacktest(st.bt);
@@ -4777,9 +4825,11 @@
     if(hc){hc.className=cCls;hc.textContent=(E?"Crash: ":"大跌：")+c.label}
     if(hr){hr.className=rCls;hr.textContent=(E?"Rally: ":"大涨：")+r.label}
     var homeTxt="";
-    if(c.level==="danger")homeTxt=E?("High-zone breakdown alert triggered (12Y 30d drop win rate "+(c.winRate||83)+"%): PiCycle overheated & broke below 20D SMA."):("高位破位大跌预警已触发（12年回测 30日下跌胜率 "+(c.winRate||83)+"%）：PiCycle 过热并跌破 20 日线，注意防守。");
-    else if(r.level==="go")homeTxt=E?("Right-side rally breakout confirmed (12Y 180d win rate "+(r.winRight||86)+"%): reclaimed 20D SMA after deep-value washout."):("大涨右侧启动已确认（12年回测 180日上涨胜率 "+(r.winRight||86)+"%）：深度低估超卖后重新站上 20 日线，适合按计划加码。");
-    else if(r.level==="ready")homeTxt=E?("Entered left-side oversold zone (AHR999<0.45 & RSI<35, 90d win rate "+(r.winLeft||82)+"%): double regular DCA; release reserve after reclaiming 20D SMA."):("已进入「左侧超卖抄底区」（AHR999<0.45 且 RSI<35，12年 90日上涨胜率 "+(r.winLeft||82)+"%）：按定投加倍执行，站回 20 日线后可释放储备金。");
+    if(st.meta.blocked)homeTxt=st.meta.blocked+(E?". No current signal.":"，暂无法判断当前信号。");
+    else if(c.level==="danger")homeTxt=E?("High-zone breakdown alert triggered (12Y 30d drop win rate "+rateText(c.winRate)+"): PiCycle overheated & broke below 20D SMA."):("高位破位大跌预警已触发（12年回测 30日下跌胜率 "+rateText(c.winRate)+"）：PiCycle 过热并跌破 20 日线，注意防守。");
+    else if(r.level==="go")homeTxt=E?("Right-side rally breakout confirmed (12Y 180d win rate "+rateText(r.winRight)+"): reclaimed 20D SMA after deep-value washout."):("大涨右侧启动已确认（12年回测 180日上涨胜率 "+rateText(r.winRight)+"）：深度低估超卖后重新站上 20 日线，适合按计划加码。");
+    else if(r.level==="ready")homeTxt=E?("Entered left-side oversold zone (AHR999<0.45 & RSI<35, 90d win rate "+rateText(r.winLeft)+"): double regular DCA; release reserve after reclaiming 20D SMA."):("已进入「左侧超卖抄底区」（AHR999<0.45 且 RSI<35，12年 90日上涨胜率 "+rateText(r.winLeft)+"）：按定投加倍执行，站回 20 日线后可释放储备金。");
+    else if(c.level==="warn")homeTxt=c.gateText;
     else homeTxt=E?"Not in overheated zone (no crash alert). Follow regular valuation zones and DCA plan.":"非高位过热（无大跌预警），按常规估值分区与定投节奏平稳执行。";
     if(hm)hm.textContent=homeTxt;
 
@@ -4787,8 +4837,9 @@
     if(dc){dc.className=cCls;dc.textContent=(E?"Crash: ":"大跌：")+c.label}
     if(dr){dr.className=rCls;dr.textContent=(E?"Rally: ":"大涨：")+r.label}
     var dcaTxt="";
-    if(r.level==="go")dcaTxt=E?"Right-side breakout confirmed: reclaimed 20D SMA after deep-value washout; deploy reserve in tranches with DCA.":"右侧启动确认：深度低估洗盘后站回 20 日线，可结合本月定投分批释放储备金。";
-    else if(r.level==="ready")dcaTxt=E?("Left-side oversold zone (90d win "+(r.winLeft||82)+"%): run 2× bottom DCA; keep most reserve until 20D SMA is reclaimed."):("左侧超卖抄底区（90日胜率 "+(r.winLeft||82)+"%）：本月执行底部加倍定投，储备金可留大部等站上 20 日线再集中投入。");
+    if(st.meta.blocked)dcaTxt=st.meta.blocked+(E?". Reserve plan unavailable.":"，暂不生成储备金执行提示。");
+    else if(r.level==="go")dcaTxt=E?"Right-side breakout confirmed: reclaimed 20D SMA after deep-value washout; deploy reserve in tranches with DCA.":"右侧启动确认：深度低估洗盘后站回 20 日线，可结合本月定投分批释放储备金。";
+    else if(r.level==="ready")dcaTxt=E?("Left-side oversold zone (90d win "+rateText(r.winLeft)+"): run 2× bottom DCA; keep most reserve until 20D SMA is reclaimed."):("左侧超卖抄底区（90日胜率 "+rateText(r.winLeft)+"）：本月执行底部加倍定投，储备金可留大部等站上 20 日线再集中投入。");
     else if(c.level==="danger")dcaTxt=E?"High-zone breakdown alert: pause extra buys and hold cash for pullback.":"高位破位大跌预警：建议暂缓额外加仓，保留现金等待回调。";
     else dcaTxt=E?"Execute monthly DCA per current valuation zone discipline.":"按本月估值分区纪律执行定投即可。";
     if(dm)dm.textContent=dcaTxt;
@@ -4834,16 +4885,15 @@
   function run(force){
     if(busy)return;
     var fold=$("resonanceFold"),wantAux=!!(force||(fold&&fold.open));
-    if(!force){
+    if(!force&&!lastState){
       try{
         var raw=localStorage.getItem(CACHE_KEY);
         if(raw){
           var cached=JSON.parse(raw);
-          if(cached&&cached.meta&&Date.now()-cached.meta.ts<CACHE_TTL){
+          if(cached&&cached.meta&&cached.meta.lang===(en()?"en":"zh")&&!cached.meta.blocked&&freshDaily(cached.meta.day)&&currentQuote(cached.meta.cb)&&Date.now()-cached.meta.ts<CACHE_TTL){
             auxLoaded=!!cached.meta.auxLoaded;
             render(cached);
-            if(wantAux&&!auxLoaded)fetchPriceSeries().then(function(ps){if(lastState)lastState.ps=ps;loadAux(false)}).catch(function(){});
-            return;
+            // Refresh in the background so a cache hit still obtains the price series.
           }
         }
       }catch(e){}
@@ -4858,7 +4908,7 @@
       if(wantAux)loadAux(force);
     },function(){
       busy=false;
-      if($("rsStatusMeta"))$("rsStatusMeta").textContent=en()?"Unavailable. Tap Update to retry.":"暂不可用。点按「更新」重试。";
+      render(evaluate({ps:null}));
     });
   }
 
@@ -4878,6 +4928,18 @@
         }
       }
     });
+    function recheck(){
+      if(document.hidden||busy||!lastState||!lastState.ps)return;
+      var quote=currentQuote(lastState.meta.cb);
+      if((quote&&quote.at)!==lastState.meta.quoteAt||(!lastState.meta.blocked&&!freshDaily(lastState.meta.day))){
+        var st=evaluate(Object.assign({},lastState.meta,{ps:lastState.ps}));
+        try{localStorage.setItem(CACHE_KEY,JSON.stringify({crash:st.crash,rally:st.rally,bt:st.bt,meta:st.meta}))}catch(e){}
+        render(st);
+      }
+    }
+    document.addEventListener("ahr:update",recheck);
+    document.addEventListener("visibilitychange",recheck);
+    setInterval(recheck,60000);
     setTimeout(function(){run(false)},800);
   }
 
@@ -4923,7 +4985,7 @@
         var ak=localStorage.getItem("btc_bg_api_key_v1");
         if(ak){data.btc_bg_api_key_v1=ak;total++}
       }
-      return {app:"SatsGarden",v:"28.4.4",exportedAt:new Date().toISOString(),userCount:userCount,count:total,keys:data};
+      return {app:"SatsGarden",v:"28.4.7",exportedAt:new Date().toISOString(),userCount:userCount,count:total,keys:data};
     }
     function setStatus(msg,isErr){
       var el=$("rsBkStatus");
@@ -7502,28 +7564,28 @@
       puell:cs.puell!=null?cs.puell:(bvCache.puell!=null?bvCache.puell:null),
       piHot:false,piVal:null,oldHot:false,oldVal:null,floorNear:false
     };
-    try{if(typeof S==="object"&&S&&S.ahr&&isFinite(+S.ahr.v))out.ahr=+S.ahr.v}catch(e){}
-    if(out.ahr==null)out.ahr=readDomNum("#ahrBig")||readDomNum("#ahrV");
+    try{if(typeof S==="object"&&S&&S.ahr&&S.ahr.v!=null&&S.ahr.v!==""&&isFinite(+S.ahr.v))out.ahr=+S.ahr.v}catch(e){}
+    if(out.ahr==null)out.ahr=readDomNum("#ahrBig")??readDomNum("#ahrV");
 
     try{
       var T=window.__TBM;
-      if(T&&isFinite(+T.score))out.comp=Math.round(+T.score);
-      else if(T&&Array.isArray(T.comp)&&T.comp.length&&isFinite(+T.comp[T.comp.length-1]))out.comp=Math.round(+T.comp[T.comp.length-1]);
+      if(T&&T.score!=null&&T.score!==""&&isFinite(+T.score))out.comp=Math.round(+T.score);
+      else if(T&&Array.isArray(T.comp)&&T.comp.length&&T.comp[T.comp.length-1]!=null&&T.comp[T.comp.length-1]!==""&&isFinite(+T.comp[T.comp.length-1]))out.comp=Math.round(+T.comp[T.comp.length-1]);
     }catch(e){}
     if(out.comp==null){
       var zEl=document.querySelector('[data-fold-live="zones"]');
       if(zEl){var zm=(zEl.textContent||"").match(/(?:综合分|Composite|Score)\D*(\d+)/i);if(zm)out.comp=parseInt(zm[1],10)}
     }
 
-    try{if(typeof S==="object"&&S&&S.raw&&isFinite(+S.raw.fgi))out.fng=Math.round(+S.raw.fgi)}catch(e){}
+    try{if(typeof S==="object"&&S&&S.raw&&S.raw.fgi!=null&&S.raw.fgi!==""&&isFinite(+S.raw.fgi))out.fng=Math.round(+S.raw.fgi)}catch(e){}
     if(out.fng==null){
       var fEl=document.querySelector('[data-fold-live="fund"]');
       if(fEl){var fm=(fEl.textContent||"").match(/(?:恐惧贪婪|Fear\s*&\s*Greed|FGI)\D*(\d+)/i);if(fm)out.fng=parseInt(fm[1],10)}
     }
 
     try{
-      var rs=JSON.parse(localStorage.getItem("sg_resonance_v7")||localStorage.getItem("sg_resonance_v6")||"null");
-      if(rs){
+      var rs=JSON.parse(localStorage.getItem("sg_resonance_v8")||"null");
+      if(rs&&rs.meta&&!rs.meta.blocked&&Date.now()-rs.meta.ts<30*60000){
         if(rs.crash&&rs.crash.bars&&rs.crash.bars[0]){
           var pv=parseFloat(rs.crash.bars[0].lbl);
           if(isFinite(pv))out.piVal=pv;
@@ -7537,7 +7599,7 @@
       try{
         var ps=JSON.parse(localStorage.getItem("btc_bitview_lth_psil_v1")||"null");
         var arr=ps&&ps.data&&(ps.data.value||ps.data.psil);
-        if(Array.isArray(arr)&&arr.length){
+        if(Array.isArray(arr)&&arr.length&&arr[arr.length-1]!=null){
           var maxV=0;for(var k=0;k<arr.length;k++){if(isFinite(+arr[k])&&+arr[k]>maxV)maxV=+arr[k]}
           var last=+arr[arr.length-1];
           if(isFinite(last)){var loss=maxV>1.5?last/100:last;out.lthProfitPct=Math.max(0,Math.min(1,1-loss))*100}
@@ -7553,7 +7615,7 @@
       if(pTile){var pm=parseFloat(pTile.textContent);if(isFinite(pm)&&pm>0)out.puell=pm}
     }
 
-    if(oldSnap&&isFinite(oldSnap.vol3y)){
+    if(oldSnap&&Number.isFinite(oldSnap.vol3y)&&Date.now()-Date.parse(oldSnap.day+"T00:00:00Z")<4*86400000){
       out.oldVal=oldSnap.vol3y;
       out.oldHot=!!oldSnap.hot;
     }
@@ -7668,7 +7730,7 @@
       {id:"b_fng",name:E?"Fear & Greed ≤ 20":"恐惧贪婪 ≤ 20",on:(snap.fng!=null&&snap.fng<=20),val:snap.fng!=null?String(snap.fng):"—",go:{tab:"value",fold:'[data-module="liquidity"]'}}
     ];
 
-    var oldValTxt=snap.oldVal!=null?(snap.oldVal.toLocaleString("en-US")+" BTC ↗"):(E?"Screener ↗":"筛选器 ↗");
+    var oldValTxt=snap.oldVal!=null?(snap.oldVal.toLocaleString("en-US")+" BTC ↗"):"—";
     var topItems=[
       {id:"t_pi",name:E?"PiCycle > 0.88":"PiCycle > 0.88",on:(snap.piHot||(snap.piVal!=null&&snap.piVal>0.88)),val:snap.piVal!=null?snap.piVal.toFixed(2):"—",go:{tab:"value",fold:"#resonanceFold"}},
       {id:"t_lthp",name:E?"LTH Profit ≥ 95%":"LTH 盈利 ≥ 95%",on:(snap.lthProfitPct!=null&&snap.lthProfitPct>=95),val:snap.lthProfitPct!=null?(snap.lthProfitPct.toFixed(1)+"%"):"—",go:{tab:"chain",fold:"#lthProfitPctFold"}},
@@ -7676,13 +7738,16 @@
       {id:"t_old",name:E?"≥3Y Coins > 5K":"老币放量异动",on:!!snap.oldHot,val:oldValTxt,go:{href:"./old-coins.html"}}
     ];
 
-    var botOn=0,topOn=0;
-    botItems.forEach(function(x){if(x.on)botOn++});
-    topItems.forEach(function(x){if(x.on)topOn++});
-
-    var bc=$("tbBotCount"),tc=$("tbTopCount");
-    if(bc){bc.textContent=(E?"Bottom ":"抄底 ")+botOn+"/6";bc.className="tb-cnt"+(botOn>0?" bot-on":"")}
-    if(tc){tc.textContent=(E?"Top ":"逃顶 ")+topOn+"/4";tc.className="tb-cnt"+(topOn>0?" top-on":"")}
+    function showCount(id,kind,title,items){
+      var el=$(id);
+      if(!el)return;
+      var available=items.filter(function(item){return item.val!=="—"});
+      var active=available.filter(function(item){return item.on}).length;
+      el.className="tb-cnt"+(active?" "+kind+"-on":"");
+      el.textContent=title+" "+available.length+"/"+items.length+(E?" available · ":" 可用 · ")+active+(E?" active":" 触发");
+    }
+    showCount("tbBotCount","bot",E?"Bottom":"抄底",botItems);
+    showCount("tbTopCount","top",E?"Top":"逃顶",topItems);
 
     function drawLamps(containerId,items,kind){
       var box=$(containerId);if(!box)return;

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 28.4.5-20261202 · SATS-GARDEN-V28.4.5 -->
+<!-- BUILD: 28.4.7-20261203 · SATS-GARDEN-V28.4.7 -->
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#000000" />
-  <meta name="btc-dca-build" content="28.4.5-20261202" />
+  <meta name="btc-dca-build" content="28.4.7-20261203" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -118,8 +118,60 @@
     @media(max-width:768px){input,select,textarea{font-size:16px}}
     @media(max-width:680px){.chart-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--line2)}.flow-rail{grid-template-columns:1fr}.flow-arrow{height:24px;transform:rotate(90deg)}.inventory{grid-template-columns:1fr 1fr}.inventory-item:last-child{grid-column:1/-1}.data-grid{grid-template-columns:1fr}}
     @media(max-width:430px){.shell{width:min(100% - 30px,760px)}.save-state span{display:none}.hero-row{align-items:flex-start;flex-direction:column}.price-box{text-align:left}.section-head{align-items:flex-start}.section-head>span{max-width:18ch}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.entry{grid-template-columns:38px minmax(0,1fr);gap:10px}.entry-side{grid-column:2;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-5px}.entry-menu{margin:0}.host-banner{align-items:flex-start;flex-direction:column}}
+    .hero{padding:26px 0 19px}.hero-sub{font-size:14px;max-width:none}.account-summary,.more-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .account-summary{border-bottom:1px solid var(--line);margin-top:16px}.account-summary .kpi{padding:8px 6px 12px 0}.account-summary .kpi+.kpi{padding-left:14px}.account-summary .kpi small{font-size:12px}.account-summary .kpi b{font-size:clamp(18px,4.4vw,26px);white-space:normal;overflow-wrap:anywhere}.account-summary .kpi span{font-size:11px}.last-entry{margin:10px 0 0;color:var(--muted);font-size:13px}
+    .hero .action-row .btn,.hero .host-banner .btn,.refresh-link{min-height:44px}.quote-panel{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}.quote-panel .price-box{flex:1 1 115px;text-align:left}.quote-panel .price-box small,.quote-panel .price-box em{font-size:11px}.refresh-link{margin:0;padding:0 8px;font-size:13px}.quote-panel b{font-size:16px}.hero [hidden],.charts-section[hidden]{display:none}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+    #moreOrders[hidden]{display:none}
   </style>
+<script id="dcaLedgerCore">
+// All amounts stay in their original units until the final display conversion.
+function ledgerHistoryKey(row) {
+  return JSON.stringify([row.ts, row.mo, row.t, row.a, row.p, row.b]);
+}
+function calculateLedger(ledger, currentRate, price) {
+  const base = ledger.baseline;
+  const baseRate = base.legacyRate || ledger.settings.fallbackFx || currentRate;
+  const pools = {};
+  for (const coin of ["USDT", "USDC"]) {
+    const qty = coin === "USDT" ? base.usdt : base.usdc;
+    pools[coin] = {qty, cost: qty * baseRate, last: 0};
+  }
+  const alloc = new Map();
+  let btc = base.btc, btcCostCny = base.totalCny, pending = 0;
+  for (const order of [...ledger.orders].sort((a, b) => a.at - b.at)) {
+    const pool = pools[order.coin];
+    if (order.type === "c2c") {
+      const rate = order.stable > 0 ? order.cny / order.stable : pool.last || baseRate;
+      const newInventory = Math.max(0, order.stable + Math.min(0, pool.qty));
+      pool.qty += order.stable;
+      pool.cost = pool.qty > 0 ? pool.cost + newInventory * rate : 0;
+      pool.last = rate;
+      continue;
+    }
+    const available = Math.max(0, pool.qty);
+    const covered = Math.min(available, order.spent);
+    const fallback = pool.last || order.fxAtSync || baseRate;
+    const average = available > 0 ? pool.cost / available : fallback;
+    const cost = covered * average + (order.spent - covered) * fallback;
+    pool.qty -= order.spent;
+    pool.cost = pool.qty > 0 ? Math.max(0, pool.cost - covered * average) : 0;
+    btc += order.btc;
+    btcCostCny += cost;
+    if (!order.cold) pending++;
+    alloc.set(order.id, {cny:cost, rate:order.spent > 0 ? cost / order.spent : average});
+  }
+  price = Number.isFinite(price) && price > 0 ? price : null;
+  const btcCostUsd = btcCostCny / currentRate;
+  const valueUsd = price === null ? null : btc * price;
+  const value = valueUsd === null ? null : valueUsd * currentRate;
+  const pnl = value === null ? null : value - btcCostCny;
+  return {btc, btcCostCny, btcCostUsd, avgCny:btc ? btcCostCny / btc : 0,
+    avgUsd:btc ? btcCostUsd / btc : 0, price, value, valueUsd, pnl,
+    pnlPct:pnl !== null && btcCostCny > 0 ? pnl / btcCostCny * 100 : null,
+    pools, alloc, currentRate, pending};
+}
+</script>
 </head>
 <body>
   <header class="site-header">
@@ -136,15 +188,26 @@
   <main>
     <section class="hero">
       <div class="shell">
-        <p class="eyebrow">V28.4.5 · PERSONAL DCA LEDGER</p>
-        <div class="hero-row">
-          <div><h1 id="heroTitle">个人定投</h1><p class="hero-sub" id="heroSub">把真实路径完整记下来：人民币 C2C 换成 USDT / USDC，再买入 BTC。历史持仓只需填写 BTC 数量与累计人民币投入。</p></div>
-          <div class="price-box"><small>BTC / USD</small><b id="heroPrice">--</b><em id="heroFx">USD/CNY --</em><button class="refresh-link" type="button" onclick="refreshMarket(true)"><span id="priceState">更新价格与汇率</span></button></div>
+        <h1 id="heroTitle">个人定投</h1>
+        <p class="hero-sub" id="heroSub">已有 BTC，可先录入历史持仓。新交易可直接记录换币或买入。</p>
+        <div id="holdingSummary" hidden>
+          <div class="account-summary">
+          <div class="kpi"><small id="kpiBtcLabel">总 BTC</small><b id="kpiBtc">0</b><span id="kpiSats">0 sats</span></div>
+          <div class="kpi"><small id="kpiCostLabel">累计 BTC 成本</small><b id="kpiCost">¥0</b><span id="kpiCostUsd">—</span></div>
+          </div>
+          <p class="last-entry" id="lastEntry"></p>
+        </div>
+        <div class="host-banner" id="hostBanner"><span id="hostText">发现主站既有持仓</span><button class="btn secondary" id="btnImportHost" type="button" onclick="importHostHolding()">作为起始持仓导入</button></div>
+        <div class="action-row"><button class="btn" id="btnRecC2c" type="button" onclick="openSheet('c2c')">记录 C2C 换币</button><button class="btn secondary" id="btnRecBtc" type="button" onclick="openSheet('btc')">记录 BTC 买入</button><button class="btn ghost" id="btnRecBase" type="button" onclick="openSheet('baseline')">设置历史持仓</button></div>
+        <div class="quote-panel">
+          <div class="price-box"><small>BTC / USD</small><b id="heroPrice">—</b><em id="quoteSource"></em></div>
+          <div class="price-box"><small>USD / CNY</small><b id="heroFx">—</b><em id="fxSource"></em></div>
+          <button class="refresh-link" id="refreshQuote" type="button" onclick="refreshMarket(true)"><span id="priceState">刷新行情</span></button>
         </div>
       </div>
     </section>
 
-    <section class="charts-section">
+    <section class="charts-section" id="chartsSection" hidden>
       <div class="shell">
         <div class="section-head"><div><p class="eyebrow">STACK & VALUE</p><h2 id="secStackTitle">积累轨迹</h2></div><span id="chartSource">记录第一笔后生成曲线</span></div>
         <div class="chart-grid">
@@ -154,14 +217,12 @@
             <div class="plot-foot"><span id="qtyStart">尚无起点</span><span id="qtyFootRight">累计持仓</span></div>
           </article>
           <article class="plot-card">
-            <div class="plot-head"><div><small id="valCardLabel">持仓价值曲线</small><b id="valueNow">¥0</b><span class="value-usd" id="valueNowUsd">≈ $0</span></div><span class="plot-delta" id="pnlBadge">--</span></div>
+            <div class="plot-head"><div><small id="valCardLabel">持仓价值曲线</small><b id="valueNow">¥0</b><span class="value-usd" id="valueNowUsd">≈ $0</span></div><span class="plot-delta" id="pnlBadge" hidden>--</span></div>
             <div class="plot" id="valuePlot"><svg viewBox="0 0 520 176" preserveAspectRatio="none" id="valSvg" aria-label="BTC持仓价值曲线"></svg><div class="plot-tip" id="valueTip"></div></div>
             <div class="plot-foot"><span id="valueStart">按每日收盘价估算</span><span>CNY</span></div>
           </article>
         </div>
-        <div class="kpi-grid">
-          <div class="kpi"><small id="kpiBtcLabel">总 BTC</small><b id="kpiBtc">0</b><span id="kpiSats">0 sats</span></div>
-          <div class="kpi"><small id="kpiCostLabel">累计 BTC 成本</small><b id="kpiCost">¥0</b><span id="kpiCostUsd">$0 · 今日汇率</span></div>
+        <div class="kpi-grid more-metrics">
           <div class="kpi"><small id="kpiAvgLabel">平均买入美元成本</small><b id="kpiAvg">--</b><span id="kpiAvgCny">--</span></div>
           <div class="kpi"><small id="kpiPnlLabel">未实现收益</small><b id="kpiPnl">--</b><span id="kpiPnlCny">--</span></div>
         </div>
@@ -176,13 +237,11 @@
           <div class="flow-step"><small>02 · SPOT</small><b id="step2Title">买入 BTC</b><span id="step2Desc">记录 BTC 成交价、稳定币实付与 BTC 实际到账，手续费自然进入成本。</span></div><div class="flow-arrow">→</div>
           <div class="flow-step"><small>03 · SELF CUSTODY</small><b id="step3Title">转入冷钱包</b><span id="step3Desc">单笔标记是否已提币，随时检查还有多少笔停留在交易所。</span></div>
         </div>
-        <div class="action-row"><button class="btn" id="btnRecC2c" type="button" onclick="openSheet('c2c')">记录 C2C 换币</button><button class="btn secondary" id="btnRecBtc" type="button" onclick="openSheet('btc')">记录 BTC 买入</button><button class="btn ghost" id="btnRecBase" type="button" onclick="openSheet('baseline')">设置历史持仓</button></div>
         <div class="inventory">
           <div class="inventory-item" id="usdtBox"><small id="usdtLabel">USDT 可用余额</small><b id="usdtBalance">0.00 USDT</b></div>
           <div class="inventory-item" id="usdcBox"><small id="usdcLabel">USDC 可用余额</small><b id="usdcBalance">0.00 USDC</b></div>
           <div class="inventory-item"><small id="coldLabel">待转冷钱包</small><b id="coldPending">0 笔</b></div>
         </div>
-        <div class="host-banner" id="hostBanner"><span id="hostText">发现主站既有持仓</span><button class="btn secondary" id="btnImportHost" type="button" onclick="importHostHolding()">作为起始持仓导入</button></div>
       </div>
     </section>
 
@@ -190,6 +249,7 @@
       <div class="shell">
         <div class="ledger-toolbar"><div><p class="eyebrow">LEDGER</p><h2 id="secLedgerTitle" style="margin:4px 0 0;font-size:22px;font-weight:650;letter-spacing:-.03em">定投流水</h2></div><div class="segmented" id="filterSeg" aria-label="流水筛选"><button class="on" data-filter="all" onclick="setFilter('all',this)" id="fltAll">全部</button><button data-filter="c2c" onclick="setFilter('c2c',this)">C2C</button><button data-filter="btc" onclick="setFilter('btc',this)">BTC</button></div></div>
         <div class="ledger" id="ledger"></div>
+        <button class="btn ghost" type="button" id="moreOrders" hidden onclick="visibleOrders+=50;renderLedger()"></button>
       </div>
     </section>
 
@@ -240,7 +300,7 @@
 
       <form class="form-panel" id="formBtc" onsubmit="saveBtc(event)">
         <div class="form-grid">
-          <label class="field full"><span id="lblBtcAt">成交时间</span><input id="btcAt" type="datetime-local" required /></label>
+          <label class="field full"><span id="lblBtcAt">成交时间</span><input id="btcAt" type="datetime-local" onchange="previewBtc()" required /></label>
           <label class="field"><span id="lblBtcCoin">支付币种</span><select id="btcCoin" onchange="previewBtc()"><option>USDT</option><option>USDC</option></select></label>
           <label class="field"><span id="lblBtcStrat">定投类型</span><select id="btcStrategy"><option value="base" id="optStratBase">基础定投</option><option value="pull" id="optStratPull">回撤加仓</option><option value="ext" id="optStratExt">极端预备金</option></select></label>
           <label class="field"><span id="lblBtcPrice">BTC 买入价格 <i>USD/BTC</i></span><input id="btcPrice" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="63000" required oninput="previewBtc('price')" /></label>
@@ -270,7 +330,7 @@
 
   <script>
   "use strict";
-  const BUILD="28.4.5-20261202";
+  const BUILD="28.4.7-20261203";
   const KEY="btc_dca_ledger_v1",HOST_KEY="btc_exec_v7",MARKET_KEY="btc_dca_market_v1";
   const BASES=["https://data-api.binance.vision"];
   const $=id=>document.getElementById(id),num=v=>Number.isFinite(+v)?+v:0,en=()=>window.BTC_LANG==="en";
@@ -288,24 +348,39 @@
   function sanitize(x){
     const d=blank(),b=x&&x.baseline||{},s=x&&x.settings||{};
     const legacyRate=Math.max(.01,num(b.legacyRate)||num(b.cnyRate)||num(s.defaultRate)||7.1),hasTotal=Object.prototype.hasOwnProperty.call(b,"totalCny"),legacyTotal=Math.max(0,num(b.btc))*Math.max(0,num(b.avgPrice))*legacyRate;
-    d.baseline={at:/^\d{4}-\d{2}-\d{2}$/.test(String(b.at||""))?String(b.at):d.baseline.at,btc:Math.max(0,num(b.btc)),totalCny:Math.max(0,hasTotal?num(b.totalCny):legacyTotal),usdt:Math.max(0,num(b.usdt)),usdc:Math.max(0,num(b.usdc)),legacyRate};
-    d.orders=(Array.isArray(x&&x.orders)?x.orders:[]).map(safeOrder).filter(Boolean).slice(0,2000);d.settings.fallbackFx=Math.max(.01,num(s.fallbackFx)||num(s.defaultRate)||legacyRate||7.1);d.updatedAt=Math.max(0,num(x&&x.updatedAt));return d;
+    d.baseline={at:/^\d{4}-\d{2}-\d{2}$/.test(String(b.at||""))?String(b.at):d.baseline.at,btc:Math.max(0,num(b.btc)),totalCny:Math.max(0,hasTotal?num(b.totalCny):legacyTotal),usdt:Math.max(0,num(b.usdt)),usdc:Math.max(0,num(b.usdc)),legacyRate,...(Array.isArray(b.legacyBudgetKeys)?{legacyBudgetKeys:b.legacyBudgetKeys.filter(k=>typeof k==="string")}:{})};
+    d.orders=(Array.isArray(x&&x.orders)?x.orders:[]).map(safeOrder).filter(Boolean);d.settings.fallbackFx=Math.max(.01,num(s.fallbackFx)||num(s.defaultRate)||legacyRate||7.1);d.updatedAt=Math.max(0,num(x&&x.updatedAt));return d;
   }
   function load(){
-    try{const own=JSON.parse(localStorage.getItem(KEY)||"null");if(own)return sanitize(own)}catch(_){}
-    try{const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null");if(host&&host.dcaLedger)return sanitize(host.dcaLedger)}catch(_){}
-    return blank();
+    let own, mirror;
+    try{own=JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){}
+    try{mirror=JSON.parse(localStorage.getItem(HOST_KEY)||"null")?.dcaLedger}catch(_){}
+    const latest=[own,mirror].filter(Boolean).sort((a,b)=>num(b.updatedAt)-num(a.updatedAt))[0];
+    return latest?sanitize(latest):blank();
   }
+  let ledgerRevision=state.updatedAt, editingSnapshot=null;
+  function reloadLedger(){state=load();ledgerRevision=state.updatedAt}
   function defaultSavedText(){return en()?"Saved on device":"已保存本机"}
-  function save(message){
-    const msg=message||defaultSavedText();
-    state.updatedAt=Date.now();
+  function save(next, message){
     try{
-      localStorage.setItem(KEY,JSON.stringify(state));
-      syncHost();
-      $("saveText").textContent=msg;
-      setTimeout(()=>{$("saveText").textContent=defaultSavedText()},1800);
-    }catch(_){toast(en()?"Save failed; check browser storage permissions":"保存失败，请检查浏览器存储权限")}
+      const currentRaw=localStorage.getItem(KEY);
+      const disk=JSON.parse(currentRaw||"null");
+      const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null")||{};
+      if(Math.max(num(disk?.updatedAt),num(host.dcaLedger?.updatedAt))>ledgerRevision){
+        reloadLedger();render();toast(en()?"Ledger changed in another tab. Review and retry.":"其他页面已更新账本，请核对后重试");
+        return false;
+      }
+      next.updatedAt=Math.max(Date.now(),ledgerRevision+1);
+      localStorage.setItem(KEY,JSON.stringify(next));
+    }catch(_){
+      const msg=en()?"Save failed. Check device storage and retry.":"保存失败，请检查本机存储后重试";
+      $("saveText").textContent=msg;toast(msg);return false;
+    }
+    state=next;ledgerRevision=next.updatedAt;
+    let msg=message||defaultSavedText();
+    try{syncHost()}catch(_){msg=en()?"Ledger saved. Main page will sync on open.":"账本已保存，主站下次打开时同步"}
+    $("saveText").textContent=msg;
+    render();toast(msg);return true;
   }
   function cryptoId(){try{return crypto.randomUUID()}catch(_){return Date.now().toString(36)+Math.random().toString(36).slice(2)}}
   function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -324,24 +399,34 @@
     let rate=fb>0?fb:(state.baseline.legacyRate||state.settings.fallbackFx||currentFx());state.orders.filter(o=>o.type==="c2c"&&o.coin===coin&&o.at<=at&&o.stable>0).sort((a,b)=>a.at-b.at).forEach(o=>{rate=o.cny/o.stable});return rate;
   }
   function derive(){
-    const b=state.baseline,events=[...state.orders].sort((a,c)=>a.at-c.at),baseRate=b.legacyRate||state.settings.fallbackFx||7.1,pools={USDT:{qty:b.usdt,cost:b.usdt*baseRate,last:0},USDC:{qty:b.usdc,cost:b.usdc*baseRate,last:0}},alloc=new Map();
-    let btc=b.btc,btcCostCny=b.totalCny;
-    events.forEach(o=>{
-      const p=pools[o.coin];if(o.type==="c2c"){const unit=o.stable>0?o.cny/o.stable:(p.last||baseRate),deficit=Math.max(0,-p.qty),available=Math.max(0,o.stable-deficit);p.qty+=o.stable;p.cost+=available*unit;if(p.qty<=0)p.cost=0;p.last=unit;return}
-      const fbUnit=p.last||num(o.fxAtSync)||baseRate||currentFx(),avail=Math.max(0,p.qty),avg=avail>0?p.cost/avail:fbUnit,covered=Math.min(avail,o.spent),cost=covered*avg+Math.max(0,o.spent-covered)*fbUnit;p.qty-=o.spent;p.cost=Math.max(0,p.cost-covered*avg);if(p.qty<=0)p.cost=0;btc+=o.btc;btcCostCny+=cost;alloc.set(o.id,{cny:cost,rate:o.spent>0?cost/o.spent:avg});
-    });
-    const price=market.price||lastBuyPrice(),currentRate=currentFx(),btcCostUsd=currentRate>0?btcCostCny/currentRate:0,valueUsd=btc*price,value=valueUsd*currentRate,pnl=value-btcCostCny,avgCny=btc>0?btcCostCny/btc:0,avgUsd=btc>0?btcCostUsd/btc:0;
-    return{btc,btcCostCny,btcCostUsd,avgCny,avgUsd,value,valueUsd,pnl,pnlPct:btcCostCny>0?pnl/btcCostCny*100:0,pools,alloc,currentRate,price,pending:events.filter(o=>o.type==="btc"&&!o.cold).length};
+    return calculateLedger(state, currentFx(), market.price);
   }
-  function lastBuyPrice(){return state.orders.filter(o=>o.type==="btc"&&o.price>0).sort((a,b)=>b.at-a.at)[0]?.price||0}
   function syncHost(){
-    try{
       const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null")||{},d=derive(),generated=state.orders.filter(o=>o.type==="btc").map(o=>{const a=d.alloc.get(o.id)||{cny:o.spent*latestRate(o.at,o.coin,num(o.fxAtSync))};const dt=new Date(o.at),mo=dt.getFullYear()+"年"+(dt.getMonth()+1)+"月";return{ts:o.at,dt:dt.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}),t:o.strategy,a:Math.round(a.cny*100)/100,p:o.price,b:o.btc,mo,tp:null,cold:o.cold,source:"dca-ledger",dcaLedgerId:o.id}}),old=Array.isArray(host.log)?host.log.filter(x=>x&&x.source!=="dca-ledger"&&!x.dcaLedgerId):[];
-      host.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...(host.hd||{}),d:d.btc,dc:d.avgUsd,dcCny:d.btcCostCny,costSchema:2};host.log=[...generated,...old].sort((a,b)=>(+b.ts||0)-(+a.ts||0)).slice(0,2000);host.fx=d.currentRate||host.fx||7.1;host.dcaLedger=state;localStorage.setItem(HOST_KEY,JSON.stringify(host));
-    }catch(_){}
+      host.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...(host.hd||{}),d:d.btc,dc:d.avgUsd,dcCny:d.btcCostCny,costSchema:2};host.log=[...generated,...old].sort((a,b)=>(+b.ts||0)-(+a.ts||0));host.fx=d.currentRate||host.fx||7.1;host.dcaLedger=state;localStorage.setItem(HOST_KEY,JSON.stringify(host));
   }
-  function hostHolding(){try{const h=JSON.parse(localStorage.getItem(HOST_KEY)||"null"),hd=h&&h.hd;if(hd&&num(hd.d)>0)return{btc:num(hd.d),avg:num(hd.dc),rate:num(h.fx)||7.1}}catch(_){}return null}
-  function importHostHolding(){const h=hostHolding();if(!h)return toast(en()?"No main-site holdings found":"未找到可导入的主站持仓");state.baseline={...state.baseline,at:todayLocal(),btc:h.btc,totalCny:h.btc*h.avg*h.rate,legacyRate:h.rate};save(en()?"Imported main-site holdings":"已导入主站持仓");render();toast(en()?"Imported as baseline holdings":"已作为起始持仓导入")}
+  function hostHolding(){
+    try{
+      const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null"), hd=host?.hd;
+      if(!hd || !(num(hd.d)>0))return null;
+      const rate=num(host.fx)||7.1, btc=num(hd.d);
+      const total=hd.dcCny!=null && Number.isFinite(+hd.dcCny) ? Math.max(0,+hd.dcCny) : btc*num(hd.dc)*rate;
+      const oldRows=Array.isArray(host.log)?host.log.filter(row=>row&&!row.dcaLedgerId&&row.source!=="dca-ledger"):[];
+      return {btc,total,rate,avg:total/(btc*rate),legacyBudgetKeys:oldRows.map(ledgerHistoryKey)};
+    }catch(_){return null}
+  }
+  function initialHolding(){
+    if(state.orders.length || state.baseline.btc || state.baseline.totalCny)return null;
+    return hostHolding();
+  }
+  function baselineFromHost(h){
+    return {...state.baseline,at:todayLocal(),btc:h.btc,totalCny:h.total,legacyRate:h.rate,legacyBudgetKeys:h.legacyBudgetKeys};
+  }
+  function importHostHolding(){
+    const h=initialHolding();
+    if(!h)return toast(en()?"No holdings to import":"没有可导入的主站持仓");
+    save({...state,baseline:baselineFromHost(h)},en()?"Holdings imported":"已导入历史持仓");
+  }
 
   function quantitySeries(){
     const E=en(),b=state.baseline,start=new Date(b.at+"T12:00:00").getTime(),points=[];let held=b.btc;
@@ -353,15 +438,26 @@
   function dedupe(points){const m=new Map();points.sort((a,b)=>a.t-b.t).forEach(p=>m.set(Math.floor(p.t/60000),p));return[...m.values()]}
   function holdingsAt(ts){let held=0,bts=new Date(state.baseline.at+"T12:00:00").getTime();if(ts>=bts)held=state.baseline.btc;state.orders.forEach(o=>{if(o.type==="btc"&&o.at<=ts)held+=o.btc});return held}
   function valueSeries(){
-    const E=en(),qty=quantitySeries();if(!qty.length)return[];const fx=currentFx(),earliest=qty[0].t,history=market.history.filter(x=>x.t>=Math.max(earliest,Date.now()-1100*86400000));
-    let pts=history.map(x=>({t:x.t,v:holdingsAt(x.t+86399999)*x.close*fx,label:E?"Daily close":"每日收盘"})).filter(x=>x.v>0);
-    if(!pts.length){const price=market.price||lastBuyPrice();pts=qty.map(x=>({t:x.t,v:x.v*price*fx,label:E?"Estimated":"估算"})).filter(x=>x.v>0)}
-    const d=derive();if(d.value>0)pts.push({t:Date.now(),v:d.value,label:E?"Current value":"当前市值"});return dedupe(pts);
+    const quantity=quantitySeries();
+    if(!quantity.length)return [];
+    const earliest=quantity[0].t,fx=currentFx();
+    const cutoff=Math.max(earliest,Date.now()-1100*86400000);
+    const points=market.history.filter(x=>x.t+86399999>=cutoff)
+      .map(x=>({t:Math.min(x.t+86399999,Date.now()),v:holdingsAt(Math.min(x.t+86399999,Date.now()))*x.close*fx}))
+      .filter(x=>x.v>0);
+    if(market.price>0&&market.at>0&&market.kind!=="legacy"){
+      const value=holdingsAt(market.at)*market.price*fx;
+      if(value>0)points.push({t:market.at,v:value});
+    }
+    return dedupe(points);
   }
   function plot(id,tipId,points,type){
     const svg=$(id).querySelector("svg"),tip=$(tipId),W=520,H=176,P=14,grid=[.2,.4,.6,.8],color=type==="qty"?"qty":"value";
-    if(!points.length){svg.innerHTML=grid.map(g=>`<line class="grid-line" x1="${P}" y1="${(P+(H-2*P)*g).toFixed(1)}" x2="${W-P}" y2="${(P+(H-2*P)*g).toFixed(1)}"/>`).join("")+`<path class="line-${color}" d="M${P},${H-P} L${W-P},${H-P}" opacity=".22"/>`;tip.classList.remove("on");return}
-    const minT=Math.min(...points.map(p=>p.t)),maxT=Math.max(...points.map(p=>p.t)),maxV=Math.max(...points.map(p=>p.v)),minRaw=Math.min(...points.map(p=>p.v)),minV=type==="qty"?Math.max(0,minRaw-(maxV-minRaw)*.18):Math.max(0,minRaw-(maxV-minRaw)*.16),rangeV=maxV-minV||Math.max(1,maxV*.08),rangeT=maxT-minT||1;
+    if(!points.length){svg.innerHTML=grid.map(g=>`<line class="grid-line" x1="${P}" y1="${(P+(H-2*P)*g).toFixed(1)}" x2="${W-P}" y2="${(P+(H-2*P)*g).toFixed(1)}"/>`).join("")+`<path class="line-${color}" d="M${P},${H-P} L${W-P},${H-P}" opacity="0"/>`;tip.classList.remove("on");return}
+    const minT=points[0].t,maxT=points[points.length-1].t;
+    let maxV=0,minRaw=Infinity;
+    for(const p of points){maxV=Math.max(maxV,p.v);minRaw=Math.min(minRaw,p.v)}
+    const minV=type==="qty"?Math.max(0,minRaw-(maxV-minRaw)*.18):Math.max(0,minRaw-(maxV-minRaw)*.16),rangeV=maxV-minV||Math.max(1,maxV*.08),rangeT=maxT-minT||1;
     const xy=points.map(p=>({...p,x:P+(p.t-minT)/rangeT*(W-2*P),y:H-P-(p.v-minV)/rangeV*(H-2*P)})),line=xy.map((p,i)=>(i?"L":"M")+p.x.toFixed(2)+","+p.y.toFixed(2)).join(" "),area=line+` L${xy[xy.length-1].x.toFixed(2)},${H-P} L${xy[0].x.toFixed(2)},${H-P} Z`,gid=type==="qty"?"qtyFill":"valueFill",fill=type==="qty"?"var(--btc)":"var(--green)";
     svg.innerHTML=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fill}" stop-opacity=".24"/><stop offset="1" stop-color="${fill}" stop-opacity="0"/></linearGradient></defs>${grid.map(g=>`<line class="grid-line" x1="${P}" y1="${(P+(H-2*P)*g).toFixed(1)}" x2="${W-P}" y2="${(P+(H-2*P)*g).toFixed(1)}"/>`).join("")}<path class="area-${color}" d="${area}"/><path class="line-${color}" d="${line}"/>${type==="qty"?xy.filter(p=>p.buy).map(p=>`<circle class="buy-dot" cx="${p.x}" cy="${p.y}" r="3.4"/>`).join(""):""}<line class="cross-line" id="${id}Cross" x1="0" y1="${P}" x2="0" y2="${H-P}" opacity="0"/><circle class="cross-dot" id="${id}Dot" cx="0" cy="0" r="4" opacity="0"/><rect class="plot-hit" x="0" y="0" width="${W}" height="${H}"/>`;
     const hit=svg.querySelector(".plot-hit"),cross=$(id+"Cross"),dot=$(id+"Dot");
@@ -370,25 +466,51 @@
   }
   function renderCharts(){
     const E=en(),d=derive(),q=quantitySeries(),v=valueSeries(),sats=Math.round(d.btc*1e8),newSats=Math.round(state.orders.filter(o=>o.type==="btc").reduce((a,o)=>a+o.btc,0)*1e8);
-    $("qtyNow").textContent=fmtBtc(d.btc,8)+" BTC";$("qtyDelta").textContent="+"+newSats.toLocaleString("en-US")+" sats";$("valueNow").textContent=fmtCny(d.value);$("valueNowUsd").textContent="≈ "+fmtUsd(d.valueUsd);
-    $("pnlBadge").textContent=d.btcCostCny>0?fmtSignedPct(d.pnlPct):"--";$("pnlBadge").classList.toggle("neg",d.pnl<0);
+    const hasRecords=!!(state.orders.length||d.btc||d.btcCostCny||state.baseline.usdt||state.baseline.usdc);
+    $("holdingSummary").hidden=!hasRecords;
+    $("heroSub").hidden=hasRecords;
+    $("chartsSection").hidden=!(d.btc>0||q.length);
+    let latest=null;
+    for(const order of state.orders)if(!latest||order.at>=latest.at)latest=order;
+    let recent=E?"Opening holdings":"历史持仓";
+    if(latest){
+      const amount=latest.type==="btc"?fmtBtc(latest.btc)+" BTC":fmtStable(latest.stable)+" "+latest.coin;
+      const action=latest.type==="btc"?(E?"Buy ":"买入 "):(E?"Conversion ":"换币到账 ");
+      recent=(E?"Latest entry · ":"最近一笔 · ")+dateDayText(latest.at)+" · "+action+amount;
+    }else if(hasRecords){recent+=" · "+state.baseline.at}
+    $("lastEntry").textContent=recent;
+    const hasQuote=market.price>0&&Number.isFinite(d.value);
+    const hasReturn=hasQuote&&d.btcCostCny>0&&Number.isFinite(d.pnlPct);
+    const waiting=E?"Awaiting quote":"等待报价";
+    $("qtyNow").textContent=fmtBtc(d.btc,8)+" BTC";$("qtyDelta").textContent="+"+newSats.toLocaleString("en-US")+" sats";
+    $("valueNow").textContent=hasQuote?fmtCny(d.value):waiting;
+    $("valueNowUsd").textContent=hasQuote?"≈ "+fmtUsd(d.valueUsd)+" · "+quoteLabel(E):"";
+    $("pnlBadge").hidden=!hasReturn;
+    $("pnlBadge").textContent=hasReturn?fmtSignedPct(d.pnlPct):"—";
+    $("pnlBadge").classList.toggle("neg",hasReturn&&d.pnl<0);
     $("qtyStart").textContent=q.length?dateDayText(q[0].t):(E?"No entries yet":"尚无起点");
-    $("valueStart").textContent=market.history.length?(E?"Daily close · dynamic":"每日收盘价 · 动态估算"):(E?"Estimated by spot / buy price":"按买入价 / 当前价估算");
+    const lastClose=market.history[market.history.length-1];
+    $("valueStart").textContent=lastClose?(E?"Daily closes through ":"日线截至 ")+new Date(lastClose.t).toISOString().slice(0,10):(E?"Daily closes unavailable":"暂无历史收盘价");
     $("kpiBtc").textContent=fmtBtc(d.btc,8);$("kpiSats").textContent=sats.toLocaleString("en-US")+" sats";
-    $("kpiCost").textContent=fmtCny(d.btcCostCny);$("kpiCostUsd").textContent=(d.btcCostCny?fmtUsd(d.btcCostUsd):"$0")+(E?" · today FX":" · 今日汇率");
-    $("kpiAvg").textContent=d.btc?fmtUsd(d.avgUsd)+"/BTC":"--";$("kpiAvgCny").textContent=d.btc?fmtCny(d.avgCny)+" / BTC":"--";
-    $("kpiPnl").textContent=d.btcCostCny?fmtSignedPct(d.pnlPct):"--";$("kpiPnl").style.color=d.pnl>=0?"var(--green)":"var(--red)";
-    $("kpiPnlCny").textContent=d.btcCostCny?(d.pnl>=0?"+":"")+fmtCny(d.pnl):(E?"Awaiting cost":"等待成本");
-    $("chartSource").textContent=q.length?(market.history.length?(E?"Qty by ledger · Value by daily closes":"数量按流水 · 价值按日线收盘"):(E?"Qty by ledger · Value estimated locally":"数量按流水 · 价值为本机估算")):(E?"Curve appears after your first entry":"记录第一笔后生成曲线");
+    $("kpiCost").textContent=fmtCny(d.btcCostCny);$("kpiCostUsd").textContent=fmtUsd(d.btcCostUsd)+" · "+fxLabel(E);
+    $("kpiAvg").textContent=d.btc?fmtUsd(d.avgUsd)+"/BTC":"—";$("kpiAvgCny").textContent=d.btc?fmtCny(d.avgCny)+" / BTC":"—";
+    $("kpiPnl").textContent=hasReturn?fmtSignedPct(d.pnlPct):"—";
+    $("kpiPnl").style.color=hasReturn?(d.pnl>=0?"var(--green)":"var(--red)"):"";
+    $("kpiPnlCny").textContent=hasReturn?(d.pnl>=0?"+":"")+fmtCny(d.pnl)+" · "+quoteLabel(E):d.btcCostCny?waiting:(E?"Awaiting cost":"等待成本");
+    $("chartSource").textContent=E?"BTC from ledger · CNY at selected FX":"BTC 按流水 · 市值按当前采用汇率折算";
     plot("qtyPlot","qtyTip",q,"qty");plot("valuePlot","valueTip",v,"value");
   }
   function renderBalances(){const E=en(),d=derive(),u=d.pools.USDT.qty,c=d.pools.USDC.qty;$("usdtBalance").textContent=fmtStable(u)+" USDT";$("usdcBalance").textContent=fmtStable(c)+" USDC";$("usdtBox").classList.toggle("warn",u<-.000001);$("usdcBox").classList.toggle("warn",c<-.000001);$("coldPending").textContent=E?(d.pending+" tx"):(d.pending+" 笔")}
   function strategyName(s){if(en())return s==="pull"?"Dip buy":s==="ext"?"Extreme reserve":"Base DCA";return s==="pull"?"回撤加仓":s==="ext"?"极端预备金":"基础定投"}
   function providerLabel(p){if(!en())return p;if(p==="币安 C2C")return "Binance P2P";if(p==="其他 C2C")return "Other P2P";return p}
+  let visibleOrders=50;
   function renderLedger(){
     const E=en();
     let rows=[...state.orders].sort((a,b)=>b.at-a.at);if(filter!=="all")rows=rows.filter(o=>o.type===filter);const base=state.baseline;
-    const html=rows.map(o=>{
+    const more=$("moreOrders");
+    more.hidden=rows.length<=visibleOrders;
+    more.textContent=E?"Show more ("+rows.length+" entries)":"查看更多（共 "+rows.length+" 笔）";
+    const html=rows.slice(0,visibleOrders).map(o=>{
       if(o.type==="c2c"){
         const rate=o.stable>0?o.cny/o.stable:0;
         return`<div class="entry"><div class="entry-icon c2c">C2C</div><div class="entry-main"><div class="entry-title">${esc(o.coin)} ${E?"received":"到账"} <span class="tag">${esc(providerLabel(o.provider))}</span></div><div class="entry-meta">${esc(dateText(o.at))} · ${rate.toFixed(3)} CNY/${esc(o.coin)}${o.note?" · "+esc(o.note):""}</div></div><div class="entry-side"><b>+${fmtStable(o.stable)} ${esc(o.coin)}</b><span>${fmtCny(-o.cny)}</span><div class="entry-menu"><button onclick="editOrder('${esc(o.id)}')">${E?"Edit":"编辑"}</button><button onclick="deleteOrder('${esc(o.id)}')">${E?"Delete":"删除"}</button></div></div></div>`;
@@ -396,7 +518,7 @@
       return`<div class="entry"><div class="entry-icon btc">₿</div><div class="entry-main"><div class="entry-title">${esc(strategyName(o.strategy))} ${o.cold?`<span class="tag cold">${E?"Cold wallet":"已入冷钱包"}</span>`:`<span class="tag">${E?"On exchange":"待提币"}</span>`}</div><div class="entry-meta">${esc(dateText(o.at))} · ${fmtUsd(o.price)} · ${fmtStable(o.spent)} ${esc(o.coin)}${o.note?" · "+esc(o.note):""}</div></div><div class="entry-side"><b>+${fmtBtc(o.btc,8)} BTC</b><span>${Math.round(o.btc*1e8).toLocaleString("en-US")} sats</span><div class="entry-menu"><button onclick="toggleCold('${esc(o.id)}')">${o.cold?(E?"Unmark":"撤销提币"):(E?"Mark withdrawn":"标记提币")}</button><button onclick="editOrder('${esc(o.id)}')">${E?"Edit":"编辑"}</button><button onclick="deleteOrder('${esc(o.id)}')">${E?"Delete":"删除"}</button></div></div></div>`;
     }).join("");
     const fx=currentFx(),baseUsd=fx>0?base.totalCny/fx:0,baseAvg=base.btc>0?baseUsd/base.btc:0;
-    const baseRow=filter==="all"&&base.btc>0?`<div class="entry"><div class="entry-icon base">BASE</div><div class="entry-main"><div class="entry-title">${E?"Baseline holdings":"历史持仓基线"} <span class="tag">${E?"Total CNY cost":"人民币总成本"}</span></div><div class="entry-meta">${esc(base.at)} · ${E?"Invested ":"累计投入 "}${fmtCny(base.totalCny)} · ${E?"Avg ":"今日折算均价 "}${fmtUsd(baseAvg)}/BTC</div></div><div class="entry-side"><b>${fmtBtc(base.btc,8)} BTC</b><span>${fmtUsd(baseUsd)} · ${E?"today FX":"今日汇率"}</span><div class="entry-menu"><button onclick="openSheet('baseline')">${E?"Edit":"编辑"}</button></div></div></div>`:"";
+    const baseRow=filter==="all"&&base.btc>0?`<div class="entry"><div class="entry-icon base">BASE</div><div class="entry-main"><div class="entry-title">${E?"Baseline holdings":"历史持仓基线"} <span class="tag">${E?"Total CNY cost":"人民币总成本"}</span></div><div class="entry-meta">${esc(base.at)} · ${E?"Invested ":"累计投入 "}${fmtCny(base.totalCny)} · ${E?"Avg ":"折算均价 "}${fmtUsd(baseAvg)}/BTC</div></div><div class="entry-side"><b>${fmtBtc(base.btc,8)} BTC</b><span>${fmtUsd(baseUsd)} · ${fxLabel(E)}</span><div class="entry-menu"><button onclick="openSheet('baseline')">${E?"Edit":"编辑"}</button></div></div></div>`:"";
     $("ledger").innerHTML=html+baseRow||(E?'<div class="empty"><b>No DCA entries yet</b>Record a P2P conversion first, then log your BTC buy; existing holdings can be set as a baseline.</div>':'<div class="empty"><b>还没有定投流水</b>先记录 C2C 换币，再记录 BTC 买入；已有持仓可直接设置为历史基线。</div>');
   }
   function renderHostBanner(){const E=en(),h=hostHolding(),empty=state.baseline.btc===0&&state.orders.length===0;$("hostBanner").classList.toggle("on",!!(h&&empty));if(h)$("hostText").innerHTML=E?`Main-site holdings detected: <b class="num">${fmtBtc(h.btc,8)} BTC</b> · Avg ${fmtUsd(h.avg)}`:`发现主站已有持仓：<b class="num">${fmtBtc(h.btc,8)} BTC</b> · 均价 ${fmtUsd(h.avg)}`}
@@ -411,7 +533,7 @@
     $("saveText").textContent=defaultSavedText();
     const pairs=[
       ["heroTitle","个人定投","Personal DCA"],
-      ["heroSub","把真实路径完整记下来：人民币 C2C 换成 USDT / USDC，再买入 BTC。历史持仓只需填写 BTC 数量与累计人民币投入。","Track your real two-step DCA route: CNY P2P into USDT / USDC, then spot BTC buys. Existing stack only needs BTC amount and cumulative CNY spent."],
+      ["heroSub","已有 BTC，可先录入历史持仓。新交易可直接记录换币或买入。","Enter existing BTC and its cost, or record your first conversion or buy."],
       ["secStackTitle","积累轨迹","Stack & Value"],
       ["qtyCardLabel","BTC 数量曲线","BTC Stack Curve"],
       ["qtyFootRight","累计持仓","Cumulative BTC"],
@@ -498,7 +620,7 @@
     $("navAdd").setAttribute("aria-label",E?"Log a BTC buy":"记录一笔 BTC 买入");
     $("btnCloseSheet").setAttribute("aria-label",E?"Close":"关闭");
     themeLabel();
-    switchMode(currentMode);
+    switchMode(currentMode,false);
   }
 
   function render(){renderCharts();renderBalances();renderLedger();renderHostBanner()}
@@ -521,14 +643,16 @@
     applyStaticI18n();renderMarket();render();persistent();
   }
   function themeLabel(){const t=document.documentElement.dataset.theme||"dark";$("themeText").textContent=en()?(t==="light"?"Dark":"Light"):(t==="light"?"深色":"亮色")}
-  function setFilter(f,btn){filter=f;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("on",x===btn));renderLedger()}
+  function setFilter(f,btn){filter=f;visibleOrders=50;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("on",x===btn));renderLedger()}
   function openSheet(mode,id=""){
-    editingId=id;$("modal").classList.add("on");document.body.style.overflow="hidden";switchMode(mode);if(!id){if(mode==="c2c")resetC2c();if(mode==="btc")resetBtc();if(mode==="baseline")fillBaseline()}setTimeout(()=>$(mode==="c2c"?"c2cCny":mode==="btc"?"btcPrice":"baseBtc").focus(),80);
+    editingId=id;editingSnapshot=id?JSON.stringify(state.orders.find(o=>o.id===id)):null;document.querySelectorAll("[data-mode]").forEach(b=>b.disabled=!!id&&b.dataset.mode!==mode);$("modal").classList.add("on");document.body.style.overflow="hidden";switchMode(mode);setTimeout(()=>$(mode==="c2c"?"c2cCny":mode==="btc"?"btcPrice":"baseBtc").focus(),80);
   }
-  function closeSheet(){editingId="";$("modal").classList.remove("on");document.body.style.overflow=""}
+  function closeSheet(){editingId="";editingSnapshot=null;$("modal").classList.remove("on");document.body.style.overflow=""}
   function modalBackdrop(e){if(e.target===$("modal"))closeSheet()}
-  function switchMode(mode){
+  function switchMode(mode,initialize=true){
+    if(editingId && state.orders.find(o=>o.id===editingId)?.type!==mode)return;
     currentMode=mode;
+    if(initialize && !editingId){if(mode==="c2c")resetC2c();else if(mode==="btc")resetBtc();else fillBaseline()}
     document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x.dataset.mode===mode));
     document.querySelectorAll(".form-panel").forEach(x=>x.classList.remove("on"));
     $(mode==="c2c"?"formC2c":mode==="btc"?"formBtc":"formBaseline").classList.add("on");
@@ -538,23 +662,38 @@
   function resetBtc(){const d=derive();$("btcAt").value=localInput();$("btcCoin").value=d.pools.USDT.qty>0?"USDT":d.pools.USDC.qty>0?"USDC":"USDT";$("btcStrategy").value="base";$("btcPrice").value=market.price?market.price.toFixed(2):"";$("btcSpent").value="";$("btcReceived").value="";$("btcCold").checked=false;$("btcNote").value="";lastBtcEdited="spent";previewBtc()}
   function fillBaseline(){const b=state.baseline;$("baseBtc").value=b.btc||"";$("baseTotalCny").value=b.totalCny||"";previewBaseline()}
   function previewC2c(){const c=num($("c2cCny").value),s=num($("c2cStable").value),coin=$("c2cCoin").value;$("c2cRatePreview").textContent=s>0?(c/s).toFixed(3)+" CNY":"-- CNY";$("c2cAssetPreview").textContent=s>0?fmtStable(s)+" "+coin:"--"}
-  function previewBtc(source){if(source)lastBtcEdited=source;const price=num($("btcPrice").value),spent=num($("btcSpent").value),coin=$("btcCoin").value;if(price>0&&spent>0&&lastBtcEdited!=="received")$("btcReceived").value=(spent/price).toFixed(8);const btc=num($("btcReceived").value),rate=latestRate(inputTs($("btcAt").value),coin);$("btcAddPreview").textContent=btc>0?fmtBtc(btc,8)+" BTC":"-- BTC";$("btcCnyPreview").textContent=spent>0?fmtCny(spent*rate):"--"}
+  function previewBtc(source){if(source)lastBtcEdited=source;const price=num($("btcPrice").value),spent=num($("btcSpent").value),coin=$("btcCoin").value;if(price>0&&spent>0&&lastBtcEdited!=="received")$("btcReceived").value=(spent/price).toFixed(8);const btc=num($("btcReceived").value);
+    const prev=editingId?state.orders.find(o=>o.id===editingId):null;
+    const draft={id:editingId||"preview",type:"btc",coin,at:inputTs($("btcAt").value),btc,spent,fxAtSync:prev?.fxAtSync||currentFx()};
+    const orders=prev?state.orders.map(o=>o.id===prev.id?draft:o):[...state.orders,draft];
+    const h=initialHolding(), baseline=h?baselineFromHost(h):state.baseline;
+    const preview=calculateLedger({...state,orders,baseline},currentFx(),null).alloc.get(draft.id);$("btcAddPreview").textContent=btc>0?fmtBtc(btc,8)+" BTC":"-- BTC";$("btcCnyPreview").textContent=spent>0?fmtCny(preview.cny):"--"}
   function previewBaseline(){
     const E=en(),btc=num($("baseBtc").value),cny=num($("baseTotalCny").value),fx=currentFx(),usd=fx>0?cny/fx:0,avg=btc>0?usd/btc:0;
     $("baseCostUsdPreview").textContent=cny>0&&fx>0?fmtUsd(usd):"--";
     $("baseAvgUsdPreview").textContent=btc>0&&cny>0&&fx>0?fmtUsd(avg)+" / BTC":"-- / BTC";
     $("baseFxPreview").textContent=E
-      ?((market.fx>0?`Today FX: 1 USD = ¥${market.fx.toFixed(4)}${market.fxSource?" · "+market.fxSource:""}`:`FX offline; using 1 USD = ¥${fx.toFixed(2)}`)+". Total CNY spent stays fixed; USD equivalents update with FX.")
-      :((market.fx>0?`今日汇率：1 USD = ¥${market.fx.toFixed(4)}${market.fxSource?" · "+market.fxSource:""}`:`汇率暂不可用，当前按 1 USD = ¥${fx.toFixed(2)} 估算`)+"。人民币总投入保持不变，美元金额与美元均价会随汇率更新。");
+      ?((market.fx>0?`${fxLabel(E)} · 1 USD = ¥${market.fx.toFixed(4)}${market.fxSource?" · "+market.fxSource:""}`:`FX offline; using 1 USD = ¥${fx.toFixed(2)}`)+". Total CNY spent stays fixed; USD equivalents update with FX.")
+      :((market.fx>0?`${fxLabel(E)} · 1 USD = ¥${market.fx.toFixed(4)}${market.fxSource?" · "+market.fxSource:""}`:`汇率暂不可用，当前按 1 USD = ¥${fx.toFixed(2)} 估算`)+"。人民币总投入保持不变，美元金额与美元均价会随汇率更新。");
   }
-  function saveC2c(e){e.preventDefault();const isEdit=!!editingId,o={id:editingId||cryptoId(),type:"c2c",at:inputTs($("c2cAt").value),coin:$("c2cCoin").value,provider:$("c2cProvider").value,cny:num($("c2cCny").value),stable:num($("c2cStable").value),note:$("c2cNote").value.trim()};if(!(o.cny>0&&o.stable>0))return toast(en()?"Enter valid CNY paid and stablecoin received":"请输入有效的人民币实付与稳定币到账");upsert(o);closeSheet();toast(en()?(isEdit?"P2P entry updated":"P2P entry saved"):(isEdit?"C2C 流水已更新":"C2C 流水已保存"))}
-  function saveBtc(e){e.preventDefault();const isEdit=!!editingId,prev=isEdit?state.orders.find(x=>x.id===editingId):null,o={id:editingId||cryptoId(),type:"btc",at:inputTs($("btcAt").value),coin:$("btcCoin").value,strategy:$("btcStrategy").value,price:num($("btcPrice").value),spent:num($("btcSpent").value),btc:num($("btcReceived").value),cold:$("btcCold").checked,note:$("btcNote").value.trim(),fxAtSync:num(prev&&prev.fxAtSync)>0?num(prev.fxAtSync):currentFx()};if(!(o.price>0&&o.spent>0&&o.btc>0))return toast(en()?"Enter valid BTC price, spent amount, and BTC received":"请输入有效的买入价格、实付金额和 BTC 到账");upsert(o);closeSheet();toast(en()?(isEdit?"BTC buy updated":"BTC buy saved"):(isEdit?"BTC 买入已更新":"BTC 买入已保存"))}
-  function saveBaseline(e){e.preventDefault();const btc=Math.max(0,num($("baseBtc").value)),totalCny=Math.max(0,num($("baseTotalCny").value));if(!(btc>0&&totalCny>0))return toast(en()?"Enter baseline BTC and cumulative CNY spent":"请输入历史 BTC 数量与累计人民币总投入");const fx=currentFx();state.baseline={...state.baseline,at:todayLocal(),btc,totalCny,legacyRate:fx};state.settings.fallbackFx=fx;save();closeSheet();render();toast(en()?"Baseline holdings saved":"历史持仓已保存，美元成本已按今日汇率换算")}
-  function upsert(o){const i=state.orders.findIndex(x=>x.id===o.id);if(i>=0)state.orders[i]=o;else state.orders.push(o);save();render()}
+  function saveC2c(e){e.preventDefault();const o={id:editingId||cryptoId(),type:"c2c",at:inputTs($("c2cAt").value),coin:$("c2cCoin").value,provider:$("c2cProvider").value,cny:num($("c2cCny").value),stable:num($("c2cStable").value),note:$("c2cNote").value.trim()};if(!(o.cny>0&&o.stable>0))return toast(en()?"Enter valid CNY paid and stablecoin received":"请输入有效的人民币实付与稳定币到账");if(upsert(o,en()?"P2P entry saved":"C2C 流水已保存"))closeSheet()}
+  function saveBtc(e){e.preventDefault();const isEdit=!!editingId,prev=isEdit?state.orders.find(x=>x.id===editingId):null,o={id:editingId||cryptoId(),type:"btc",at:inputTs($("btcAt").value),coin:$("btcCoin").value,strategy:$("btcStrategy").value,price:num($("btcPrice").value),spent:num($("btcSpent").value),btc:num($("btcReceived").value),cold:$("btcCold").checked,note:$("btcNote").value.trim(),fxAtSync:num(prev&&prev.fxAtSync)>0?num(prev.fxAtSync):currentFx()};if(!(o.price>0&&o.spent>0&&o.btc>0))return toast(en()?"Enter valid BTC price, spent amount, and BTC received":"请输入有效的买入价格、实付金额和 BTC 到账");if(upsert(o,en()?"BTC buy saved":"BTC 买入已保存"))closeSheet()}
+  function saveBaseline(e){e.preventDefault();const btc=Math.max(0,num($("baseBtc").value)),totalCny=Math.max(0,num($("baseTotalCny").value));if(!(btc>0&&totalCny>0))return toast(en()?"Enter baseline BTC and cumulative CNY spent":"请输入历史 BTC 数量与累计人民币总投入");const fx=currentFx();
+    const baseline={...state.baseline,at:state.baseline.btc>0?state.baseline.at:todayLocal(),btc,totalCny,legacyRate:state.baseline.btc>0?state.baseline.legacyRate:fx};
+    if(save({...state,baseline,settings:{...state.settings,fallbackFx:fx}},en()?"Baseline saved":"历史持仓已保存"))closeSheet();
+  }
+  function upsert(o,message){
+    const old=state.orders.find(row=>row.id===o.id);
+    if(editingId && (!old || old.type!==o.type || JSON.stringify(old)!==editingSnapshot)){toast(en()?"Reopen the original entry":"请重新打开原流水");return false}
+    const h=initialHolding();
+    const baseline=h?baselineFromHost(h):state.baseline;
+    const orders=old?state.orders.map(row=>row.id===o.id?o:row):[...state.orders,o];
+    return save({...state,baseline,orders},message);
+  }
   function editOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;openSheet(o.type,id);if(o.type==="c2c"){$("c2cAt").value=localInput(o.at);$("c2cCoin").value=o.coin;$("c2cProvider").value=o.provider;$("c2cCny").value=o.cny;$("c2cStable").value=o.stable;$("c2cNote").value=o.note;previewC2c()}else{$("btcAt").value=localInput(o.at);$("btcCoin").value=o.coin;$("btcStrategy").value=o.strategy;$("btcPrice").value=o.price;$("btcSpent").value=o.spent;$("btcReceived").value=o.btc;$("btcCold").checked=o.cold;$("btcNote").value=o.note;lastBtcEdited="received";previewBtc("received")}}
-  function deleteOrder(id){const o=state.orders.find(x=>x.id===id);if(!o||!confirm(en()?`Delete this ${o.type==="c2c"?"P2P":"BTC"} entry?`:`确认删除这笔${o.type==="c2c"?" C2C":" BTC"}流水？`))return;state.orders=state.orders.filter(x=>x.id!==id);save();render();toast(en()?"Entry deleted":"流水已删除")}
-  function toggleCold(id){const o=state.orders.find(x=>x.id===id&&x.type==="btc");if(!o)return;o.cold=!o.cold;save();render();toast(en()?(o.cold?"Marked withdrawn to cold wallet":"Marked on exchange"):(o.cold?"已标记提至冷钱包":"已恢复为待提币"))}
-  function clearLedger(){if(!confirm(en()?"Clear the entire DCA ledger? Baseline, P2P, and BTC entries will be removed.":"确认清空个人定投账本？历史持仓、C2C 与 BTC 流水都会删除。此操作不可撤销。"))return;state=blank();save();render();toast(en()?"Ledger cleared":"账本已清空")}
+  function deleteOrder(id){const o=state.orders.find(x=>x.id===id);if(!o||!confirm(en()?`Delete this ${o.type==="c2c"?"P2P":"BTC"} entry?`:`确认删除这笔${o.type==="c2c"?" C2C":" BTC"}流水？`))return;save({...state,orders:state.orders.filter(x=>x.id!==id)},en()?"Entry deleted":"流水已删除")}
+  function toggleCold(id){const o=state.orders.find(x=>x.id===id&&x.type==="btc");if(!o)return;save({...state,orders:state.orders.map(row=>row.id===id?{...row,cold:!row.cold}:row)},en()?"Withdrawal status saved":"提币状态已保存")}
+  function clearLedger(){if(!state.orders.length&&!state.baseline.btc&&!state.baseline.totalCny&&!state.baseline.usdt&&!state.baseline.usdc)return toast(en()?"Ledger is empty":"账本为空");if(!confirm(en()?"Clear the entire DCA ledger? Baseline, P2P, and BTC entries will be removed.":"确认清空个人定投账本？历史持仓、C2C 与 BTC 流水都会删除。此操作不可撤销。"))return;save(blank(),en()?"Ledger cleared":"账本已清空")}
 
   function download(name,text,type){const blob=new Blob([text],{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
   function exportJson(){
@@ -587,7 +726,7 @@
       const p=JSON.parse(await file.text()),extracted=extractImportedLedger(p);
       if(!extracted)throw new Error("invalid");
       if(!confirm(en()?"Import backup and overwrite current DCA ledger?":"导入备份将覆盖当前个人定投账本，是否继续？"))return;
-      state=sanitize(extracted);save(en()?"Backup imported":"备份已导入");render();toast(en()?"Backup restored":"备份导入成功");
+      save(sanitize(extracted),en()?"Backup restored":"备份导入成功");
     }catch(_){toast(en()?"Invalid backup file":"备份文件无效或未包含定投账本")}finally{input.value=""}
   }
   function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),2300)}
@@ -601,13 +740,29 @@
     }finally{clearTimeout(tm)}
   }
   async function first(path){let err;for(const b of BASES)try{return await fetchJson(b+path)}catch(e){err=e}throw err||new Error()}
+  function optionalNumber(x){
+    if(x==null||x==="")return null;
+    return Number.isFinite(Number(x))?Number(x):null;
+  }
   async function fetchSpotPrice(force=false){
-    try{const t=await first("/api/v3/ticker/24hr?symbol=BTCUSDT");if(num(t.lastPrice)>0)return{price:num(t.lastPrice),change:num(t.priceChangePercent)}}catch(_){}
-    try{const j=await fetchJson("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT",6000),t=j&&j.data&&j.data[0],p=num(t&&t.last),o=num(t&&t.open24h);if(p>0)return{price:p,change:o>0?(p/o-1)*100:0}}catch(_){}
-    try{const t=await fetchJson("https://api.exchange.coinbase.com/products/BTC-USD/stats",6000),p=num(t&&t.last),o=num(t&&t.open);if(p>0)return{price:p,change:o>0?(p/o-1)*100:0}}catch(_){}
+    try{
+      const t=await first("/api/v3/ticker/24hr?symbol=BTCUSDT");
+      if(num(t.lastPrice)>0)return {price:num(t.lastPrice),change:optionalNumber(t.priceChangePercent),kind:"spot",source:"Binance",at:num(t.closeTime)||Date.now()};
+    }catch(_){}
+    try{
+      const j=await fetchJson("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT",6000),t=j&&j.data&&j.data[0],p=num(t&&t.last),open=num(t&&t.open24h);
+      if(p>0)return {price:p,change:open>0?(p/open-1)*100:null,kind:"spot",source:"OKX",at:num(t.ts)||Date.now()};
+    }catch(_){}
+    try{
+      const t=await fetchJson("https://api.exchange.coinbase.com/products/BTC-USD/stats",6000),p=num(t&&t.last),open=num(t&&t.open);
+      if(p>0)return {price:p,change:open>0?(p/open-1)*100:null,kind:"spot",source:"Coinbase",at:Date.now()};
+    }catch(_){}
     const core=await fetchJson("./data/v28/core.json",5000,force);
-    const cp=num(core&&core.latest&&core.latest.price);
-    if(cp>0)return{price:cp,change:0};
+    const latest=core&&core.latest,day=String(latest&&latest.day||""),price=num(latest&&latest.price);
+    const at=Date.parse(day+"T00:00:00Z");
+    if(price>0&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(at)&&at<=Date.now()){
+      return {price,change:null,kind:"daily",source:"Bitview",at:Math.min(at+86399999,Date.now()),day};
+    }
     throw new Error("spot");
   }
   async function fetchDailyHistory(earliestMs,force=false){
@@ -637,29 +792,67 @@
       async()=>{const j=await fetchJson("https://api.frankfurter.app/latest?from=USD&to=CNY");return{rate:num(j&&j.rates&&j.rates.CNY),source:"Frankfurter"}}
     ];let err;for(const source of sources)try{const x=await source();if(x.rate>5&&x.rate<10)return x}catch(e){err=e}throw err||new Error();
   }
+  let quoteRequest=0,readingMarket=false,quoteCached=true;
   async function refreshMarket(force=false){
-    const E=en();
-    $("priceState").textContent=E?"Syncing…":"同步中…";let priceOk=false,fxOk=false;
-    const [tickerResult,fxResult]=await Promise.allSettled([fetchSpotPrice(force),fetchFx()]);
-    if(tickerResult.status==="fulfilled"){const t=tickerResult.value;market={...market,price:t.price,change:t.change,at:Date.now()};priceOk=true}
-    if(fxResult.status==="fulfilled"){const x=fxResult.value;market={...market,fx:x.rate,fxAt:Date.now(),fxSource:x.source};state.settings.fallbackFx=x.rate;fxOk=true}
-    try{const q=quantitySeries(),earliest=q.length?q[0].t:Date.now()-365*86400000,start=Math.max(earliest,Date.now()-1100*86400000),h=await fetchDailyHistory(start,force);if(h&&h.length)market.history=h}catch(_){}
-    try{localStorage.setItem(MARKET_KEY,JSON.stringify(market));if(fxOk)localStorage.setItem(KEY,JSON.stringify(state))}catch(_){}
-    $("priceState").textContent=E
-      ?(priceOk&&fxOk?"Price & FX synced":priceOk?"Price synced · FX cached":fxOk?"FX synced · Price cached":market.price||market.fx?"Using cache":"Unavailable")
-      :(priceOk&&fxOk?"价格与汇率已同步":priceOk?"价格已同步 · 汇率缓存":fxOk?"汇率已同步 · 价格缓存":market.price||market.fx?"使用缓存":"暂不可用");
-    renderMarket();render();if($("modal").classList.contains("on")&&$("formBaseline").classList.contains("on"))previewBaseline();
-    if(force&&!priceOk&&!fxOk)toast(E?"Price & FX unavailable; keeping cached values":"价格与汇率暂不可用，已保留本机缓存");
+    const request=++quoteRequest;readingMarket=true;renderMarket();
+    const [ticker,fx]=await Promise.allSettled([fetchSpotPrice(force),fetchFx()]);
+    if(request!==quoteRequest)return;
+    // Keep a newer cached quote when fallback data belongs to an earlier day.
+    quoteCached=true;
+    if(ticker.status==="fulfilled"){
+      const next=ticker.value;
+      const olderDay=next.kind==="daily"&&market.kind==="spot"&&market.at>=Date.parse(next.day+"T00:00:00Z");
+      if(!market.price||market.kind==="legacy"||(!olderDay&&next.at>=market.at)){
+        market={...market,...next};quoteCached=false;
+      }
+    }
+    if(fx.status==="fulfilled"){
+      const next=fx.value;
+      market={...market,fx:next.rate,fxAt:Date.now(),fxSource:next.source};
+    }
+    readingMarket=false;renderMarket();render();
+    if($("modal").classList.contains("on")&&$("formBaseline").classList.contains("on"))previewBaseline();
+    try{localStorage.setItem(MARKET_KEY,JSON.stringify(market))}catch(_){}
+    if(force&&ticker.status==="rejected"&&fx.status==="rejected")toast(en()?"Price and FX unavailable":"价格与汇率暂不可用");
+    try{
+      const quantity=quantitySeries(),earliest=quantity.length?quantity[0].t:Date.now()-365*86400000;
+      const rows=await fetchDailyHistory(Math.max(earliest,Date.now()-1100*86400000),force);
+      if(request!==quoteRequest||!rows.length)return;
+      market.history=rows;renderCharts();
+      try{localStorage.setItem(MARKET_KEY,JSON.stringify(market))}catch(_){}
+    }catch(_){}
   }
-  function loadMarket(){try{const x=JSON.parse(localStorage.getItem(MARKET_KEY)||"null");if(x)market={price:Math.max(0,num(x.price)),change:num(x.change),at:Math.max(0,num(x.at)),history:Array.isArray(x.history)?x.history:[],fx:Math.max(0,num(x.fx)),fxAt:Math.max(0,num(x.fxAt)),fxSource:String(x.fxSource||"")}}catch(_){}renderMarket()}
+  function loadMarket(){
+    try{
+      const x=JSON.parse(localStorage.getItem(MARKET_KEY)||"null");
+      if(x)market={
+        price:Math.max(0,num(x.price)),change:optionalNumber(x.change),at:Math.max(0,num(x.at)),
+        kind:["spot","daily"].includes(x.kind)?x.kind:"legacy",day:String(x.day||""),source:String(x.source||""),
+        history:(Array.isArray(x.history)?x.history:[]).filter(row=>row&&Number.isFinite(row.t)&&row.t>0&&row.close>0),
+        fx:Math.max(0,num(x.fx)),fxAt:Math.max(0,num(x.fxAt)),fxSource:String(x.fxSource||"")
+      };
+    }catch(_){}
+    quoteCached=true;renderMarket();
+  }
+  function quoteLabel(E){
+    if(!(market.price>0))return E?"Awaiting quote":"等待报价";
+    if(market.kind==="daily")return (E?"Daily close · ":"日线收盘 · ")+market.day;
+    if(!market.at||market.kind!=="spot")return E?"Legacy cache · data date unknown":"旧缓存 · 数据日期未知";
+    const type=quoteCached||Date.now()-market.at>15*60000?(E?"Cached quote":"缓存报价"):(E?"Spot":"现货");
+    return type+" · "+market.source+" · "+dateText(market.at);
+  }
+  function fxLabel(E){
+    if(!market.fx||!market.fxAt)return E?"Estimated FX":"估算汇率";
+    return (E?"FX retrieved ":"汇率获取于 ")+dateDayText(market.fxAt);
+  }
   function renderMarket(){
     const E=en();
-    $("heroPrice").textContent=market.price?fmtUsd(market.price):"--";
-    $("heroFx").textContent="USD/CNY "+(market.fx?market.fx.toFixed(4):currentFx().toFixed(2)+(market.fx?"":(E?" · est.":" · 估算")));
-    if(market.at&&Date.now()-market.at>60000&&($("priceState").textContent==="更新价格与汇率"||$("priceState").textContent==="Update price & FX")){
-      const m=Math.floor((Date.now()-market.at)/60000);
-      $("priceState").textContent=E?(m+"m ago"):(m+" 分钟前");
-    }
+    $("heroPrice").textContent=market.price?fmtUsd(market.price):"—";
+    $("quoteSource").textContent=quoteLabel(E);
+    $("heroFx").textContent=currentFx().toFixed(4);
+    $("fxSource").textContent=fxLabel(E);
+    $("priceState").textContent=readingMarket?(E?"Refreshing…":"刷新中…"):(E?"Refresh quotes":"刷新行情");
+    $("refreshQuote").setAttribute("aria-busy",String(readingMarket));
   }
   async function persistent(){
     const E=en();
@@ -679,9 +872,9 @@
   window.addEventListener("storage",e=>{
     if(e.key==="btc_theme_v1"&&(e.newValue==="light"||e.newValue==="dark")){syncThemeMeta(e.newValue);renderCharts()}
     if(e.key==="btc_lang_v1"&&(e.newValue==="zh"||e.newValue==="en")){window.BTC_LANG=e.newValue;document.documentElement.lang=e.newValue==="en"?"en":"zh-CN";applyStaticI18n();renderMarket();render();persistent()}
-    if(e.key===KEY||e.key===HOST_KEY){state=load();render()}
+    if(e.key===KEY||e.key===HOST_KEY){reloadLedger();render()}
   });
-  window.addEventListener("pageshow",e=>{if(e.persisted){state=load();loadMarket();render()}});
+  window.addEventListener("pageshow",e=>{if(e.persisted){reloadLedger();loadMarket();render()}});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("on"))closeSheet()});
   applyStaticI18n();loadMarket();render();persistent();refreshMarket(false);
   if("serviceWorker" in navigator&&location.protocol==="https:")setTimeout(()=>navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{}),2500);

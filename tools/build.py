@@ -50,6 +50,18 @@ def split(src, out):
         if precache: assets.append(fn)
         else: optional.append(fn)
         return fn
+    # Keep the standalone ledger in sync with the canonical calculator in the main source.
+    core_pattern = r'<script id="dcaLedgerCore">.*?</script>'
+    core = re.search(core_pattern, s, re.S)
+    ledger_page = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(src))), 'dca.html')
+    if core and os.path.isfile(ledger_page):
+        with open(ledger_page, encoding='utf-8') as f:
+            ledger_html = f.read()
+        ledger_html, count = re.subn(core_pattern, lambda _: core.group(), ledger_html, flags=re.S)
+        if count != 1:
+            raise ValueError("Expected one shared calculator in dca.html")
+        with open(os.path.join(out, 'dca.html'), 'w', encoding='utf-8') as f:
+            f.write(ledger_html)
     # 1. 样式：<head> 内全部 <style> 按顺序合并为一个文件
     head_end = s.index('</head>')
     styles = list(re.finditer(r'<style[^>]*>(.*?)</style>\s*', s[:head_end], re.S))

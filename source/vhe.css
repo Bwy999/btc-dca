@@ -519,6 +519,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* 标题 24–28px */
 .hero-title {
+  margin-top: 4px;
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -591,7 +592,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 44px;
   font-weight: 600;
   color: var(--ink2);
 }
@@ -662,11 +663,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .pos-bar {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--fill);
-  border: 1px solid var(--hair);
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;

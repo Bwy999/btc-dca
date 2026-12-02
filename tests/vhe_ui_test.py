@@ -125,6 +125,10 @@ async def run_suite(root_dir):
             ov_dom = await pg.evaluate("""() => ({
                 verdict: document.getElementById('verdictTitle').textContent.trim(),
                 deltaLabel: document.getElementById('heroDeltaLabel').textContent.trim(),
+                researchVerdict: document.getElementById('researchVerdictTitle').textContent.trim(),
+                researchOnly: document.getElementById('researchPanel').contains(document.getElementById('oosWinRateVal'))
+                    && !document.getElementById('overviewPanel').innerText.includes('样本外'),
+                endCardsVisible: document.getElementById('kpiGrid').getBoundingClientRect().bottom <= innerHeight,
                 rulePill: document.getElementById('ruleScopePill').textContent.trim(),
                 oosPill: document.getElementById('oosScopePill').textContent.trim(),
                 sats: document.getElementById('heroSatsVal').textContent.trim(),
@@ -142,14 +146,16 @@ async def run_suite(root_dir):
             })""")
             check("默认 2021-11-01 概览大数字、标题与基准对比精确匹配 VHE_BACKTEST_RESULTS.json",
                   ov_dom["sats"] == exp_sats
-                  and ov_dom["deltaLabel"] == "相比纯持有，多/少了多少 BTC 等价资产"
-                  and f"{b2021['baselineEqBTC']:.6f} BTC" == ov_dom["baseEq"]
-                  and f"{b2021['eqBTC']:.6f} BTC" == ov_dom["vheEq"]
+                  and ov_dom["deltaLabel"] == "期末持币相差"
+                  and f"{b2021['baselineEqBTC']:.8f} BTC" == ov_dom["baseEq"]
+                  and f"{b2021['eqBTC']:.8f} BTC" == ov_dom["vheEq"]
                   and f"{abs(b2021['netDiffEqBTC']):.8f} BTC" in ov_dom["btcSub"]
-                  and f"实际持币 {b2021['heldBTC']:.6f} BTC" in ov_dom["fineLine"],
+                  and "手续费与滑点" in ov_dom["fineLine"]
+                  and ov_dom["endCardsVisible"],
                   str(ov_dom))
             check("默认 10% 规则与预注册 5% 候选区分清晰且 OOS 跑赢率/中位超额精确匹配",
-                  ov_dom["verdict"] == "尚未证明增币优势"
+                  ov_dom["verdict"] == "本次波段落后于纯持有"
+                  and ov_dom["researchVerdict"] == "尚未证明增币优势" and ov_dom["researchOnly"]
                   and "未验证" in ov_dom["rulePill"]
                   and "未通过" in ov_dom["oosPill"]
                   and ov_dom["oosWin"] == exp_win
@@ -206,7 +212,7 @@ async def run_suite(root_dir):
                 await pg.click("#btnApplyParams")
                 await pg.wait_for_timeout(60)
                 got_eq = await pg.evaluate("() => document.getElementById('cmpVheEqVal').textContent.trim()")
-                if got_eq != f"{row_ref['eqBTC']:.6f} BTC":
+                if got_eq != f"{row_ref['eqBTC']:.8f} BTC":
                     all_starts_match = False
             check("5 个周期快捷起点逐项核对均与 docs/VHE_BACKTEST_RESULTS.json 完全一致且未应用标记正常", all_starts_match)
 
@@ -233,7 +239,7 @@ async def run_suite(root_dir):
             await pg.wait_for_timeout(50)
             zero_state = await pg.evaluate("() => ({ t: document.getElementById('verdictTitle').textContent, s: document.getElementById('heroSatsVal').textContent })")
             check("0% 波段显示「持有基准」而非波段获利证据",
-                  zero_state["t"] == "持有基准" and zero_state["s"] == "0 聪", str(zero_state))
+                  zero_state["t"] == "本次波段与纯持有持平" and zero_state["s"] == "0 聪", str(zero_state))
 
             # 2021-11-01 10% + 90天超时（单窗 +0.83%，但不得显示实盘推荐或已验证）
             await pg.fill("#inpTradeRatio", "10")
@@ -247,7 +253,7 @@ async def run_suite(root_dir):
                 sats: document.getElementById('heroSatsVal').textContent.trim()
             })""")
             check("单一窗口正超额（+247,761 聪）标注「当前规则尚未验证」，不给绿色实盘推荐",
-                  pos_win["t"] == "当前规则尚未验证" and "单窗领先" in pos_win["rule"] and pos_win["sats"] == "+247,761 聪",
+                  pos_win["t"] == "本次波段跑赢纯持有" and "单窗领先" in pos_win["rule"] and pos_win["sats"] == "+247,761 聪",
                   str(pos_win))
 
             # 语言与主题切换不重复跑回测，且英文模式无中文残留
@@ -300,7 +306,7 @@ async def run_suite(root_dir):
             b5_ref = next(x for x in ref_data["batch1LumpSum2021"] if x["id"] == "vhe_5pct_stop20")
             rapid_eq = await pg.evaluate("() => document.getElementById('cmpVheEqVal').textContent.trim()")
             check("快速重复切换后最终展示结果严格对应最后一次参数且无旧任务覆盖",
-                  rapid_eq == f"{b5_ref['eqBTC']:.6f} BTC", rapid_eq)
+                  rapid_eq == f"{b5_ref['eqBTC']:.8f} BTC", rapid_eq)
 
             # 7. 真实账本只读隔离验证（btc_dca_ledger_v1=0.525 + btc_exec_v7 现货 l=0.20，镜像 d=0.525 不重复计入 -> 0.725 BTC，且两键字节级不变）
             ledger_seed = json.dumps({"v": 2, "baseline": {"btc": 0.42}, "orders": [{"id": "1", "type": "btc", "btc": 0.105}]})
@@ -318,7 +324,7 @@ async def run_suite(root_dir):
                 baseEq: document.getElementById('cmpBaseEqVal').textContent.trim()
             })""")
             check("只读导入本机持仓（0.725 BTC，不重复计入镜像）后真实账本键字节级 100% 未改动",
-                  after_store["l"] == ledger_seed and after_store["e"] == exec_seed and after_store["baseEq"] == "0.725000 BTC",
+                  after_store["l"] == ledger_seed and after_store["e"] == exec_seed and after_store["baseEq"] == "0.72500000 BTC",
                   str(after_store))
 
             # 8. 广告拦截器选择器扫描（概览 + 策略研究全展开）
@@ -351,7 +357,7 @@ async def run_suite(root_dir):
                 verdict: document.getElementById('verdictTitle').textContent.trim()
             })""")
             check("样本外后台计算期间显示「待验证 / 正在验证」，不误报为 0% 或未通过",
-                  pending_dom["badge"] == "待验证" and pending_dom["win"] == "待验证" and "正在验证" in pending_dom["verdict"],
+                  pending_dom["badge"] == "待验证" and pending_dom["win"] == "待验证" and pending_dom["verdict"] == "本次波段落后于纯持有",
                   str(pending_dom))
             await pg_edge.close()
             await ctx_edge.close()
@@ -404,7 +410,7 @@ async def run_suite(root_dir):
             await pg_pass.goto(f"{base_url}/vhe.html", wait_until="load")
             await pg_pass.wait_for_function("() => window.VHEUI && window.VHEUI.getStateSnapshot().oosStatus === 'ready'", timeout=5000)
             mismatch_dom = await pg_pass.evaluate("""() => ({
-                vt: document.getElementById('verdictTitle').textContent.trim(),
+                vt: document.getElementById('researchVerdictTitle').textContent.trim(),
                 rp: document.getElementById('ruleScopePill').textContent.trim(),
                 op: document.getElementById('oosScopePill').textContent.trim()
             })""")
@@ -419,14 +425,13 @@ async def run_suite(root_dir):
             }""")
             await pg_pass.wait_for_timeout(80)
             matched_dom = await pg_pass.evaluate("""() => ({
-                vt: document.getElementById('verdictTitle').textContent.trim(),
+                vt: document.getElementById('researchVerdictTitle').textContent.trim(),
                 next: document.getElementById('nextStepText').textContent.trim()
             })""")
             check("匹配通过门槛的预注册候选时显示「满足初步研究门槛，仅模拟观察」且仍声明不生成实盘指令",
                   matched_dom["vt"] == "满足初步研究门槛，仅模拟观察" and "不生成实盘买卖指令" in matched_dom["next"],
                   str(matched_dom))
             await ctx_pass.close()
-            await ctx_edge.close()
 
             # 10. 多视口（390 / 402 / 430 / 768 / 1440px）中英文零横向溢出回归
             overflow_issues = []

@@ -1086,6 +1086,9 @@
     $("verdictDesc").textContent = isEn()
       ? "Reading and verifying historical daily closes."
       : "正在读取并校验历史日线，请稍候。";
+    $("overviewPosText").textContent = "";
+    $("researchVerdictTitle").textContent = $("verdictTitle").textContent;
+    $("researchVerdictDesc").textContent = $("verdictDesc").textContent;
     $("ruleScopePill").className = "scope-chip";
     $("ruleScopePill").textContent = isEn() ? "Current Rule: Calculating" : "当前规则：正在计算";
     $("oosScopePill").className = "scope-chip";
@@ -1133,6 +1136,9 @@
       : (isEn() ? "Backtest Cannot Run" : "当前回测无法完成");
     $("verdictDesc").textContent = reasonMsg;
 
+    $("overviewPosText").textContent = "";
+    $("researchVerdictTitle").textContent = $("verdictTitle").textContent;
+    $("researchVerdictDesc").textContent = reasonMsg;
     $("heroDeltaLabel").textContent = isEn() ? "Net BTC Equivalent vs Baseline" : "相比持有基准，BTC 等价资产净变化";
     $("heroSatsVal").textContent = "--";
     $("heroSatsVal").className = "focus-sats num";
@@ -1340,72 +1346,47 @@
     var cfg = bt.config;
     var baseShort = translateBaselineLabel(cfg, true);
 
-    // 1. 最大视觉焦点：净增减聪 + BTC 精确小数 + 百分比
     var diffBtc = m.netDiffEqBTC;
-    $("heroDeltaLabel").textContent = isEn()
-      ? ("vs " + baseShort + ", More/Less BTC Equivalent")
-      : ("相比" + baseShort + "，多/少了多少 BTC 等价资产");
-
+    var deltaSats = Math.round(diffBtc * 1e8);
+    var bandPctStr = Number((cfg.tradeRatio * 100).toFixed(1));
+    var hasCash = m.totalCashUSD > 0.005 || m.baselineCashUSD > 0.005;
+    var isLocalSnap = cfg.positionSource === "local_snapshot";
+    var initial = Number(cfg.initialBTC.toFixed(8));
+    var fund = cfg.contributionMode === "none"
+      ? (isEn() ? "No added funds" : "无后续入金")
+      : ((isEn() ? "Monthly deposit " : "每月入金 ") + fmtUsd(cfg.monthlyUSD, 2));
+    $("overviewPosText").textContent = (isLocalSnap
+      ? (isEn() ? "Local starting balance " : "本机持仓模拟 · 起点 ")
+      : (isEn() ? "Example starting balance " : "示例本金 ")) + initial + " BTC · " + fund;
+    $("verdictTitle").textContent = isEn()
+      ? ("Swing trading " + (deltaSats > 0 ? "finished ahead of " : deltaSats < 0 ? "finished behind " : "matched ") + baseShort)
+      : ("本次波段" + (deltaSats > 0 ? "跑赢" + baseShort : deltaSats < 0 ? "落后于" + baseShort : "与" + baseShort + "持平"));
+    $("verdictDesc").textContent = m.startDay + " — " + m.endDay;
+    $("heroDeltaLabel").textContent = hasCash
+      ? (isEn() ? "Ending difference, cash converted to BTC" : "期末相差（含现金折算）")
+      : (isEn() ? "Difference in ending BTC" : "期末持币相差");
     var satsEl = $("heroSatsVal");
     satsEl.textContent = fmtSatsSigned(diffBtc);
-    satsEl.className = "focus-sats num " + (diffBtc > 1e-10 ? "up" : (diffBtc < -1e-10 ? "dn" : ""));
+    satsEl.className = "focus-sats num " + (deltaSats > 0 ? "up" : deltaSats < 0 ? "dn" : "");
+    $("heroBtcPctVal").textContent = fmtSignedNum(diffBtc, 8, " BTC") + " · " + fmtPct(m.netDiffEqPct, 2, true);
 
-    $("heroBtcPctVal").textContent = isEn()
-      ? (fmtSignedNum(diffBtc, 8, " BTC") + " (" + fmtPct(m.netDiffEqPct, 2, true) + " eqBTC · " + m.startDay + " → " + m.endDay + ")")
-      : (fmtSignedNum(diffBtc, 8, " BTC") + "（" + fmtPct(m.netDiffEqPct, 2, true) + " 等价资产 · " + m.startDay + " → " + m.endDay + "）");
-
-    // 2. 左右对比：同一口径与同一期末日期
-    var bandPctStr = Number((cfg.tradeRatio * 100).toFixed(1));
-    $("cmpBaseLabel").textContent = isEn()
-      ? (baseShort + " (" + m.endDay + ")")
-      : (baseShort + "（" + m.endDay + "）");
-    $("cmpBaseEqVal").textContent = m.baselineEqBTC.toFixed(6) + " BTC";
-    $("cmpBaseSub").textContent = isEn()
-      ? ("Held " + m.baselineHeldBTC.toFixed(6) + (m.baselineCashUSD > 0.005 ? (" · Cash " + fmtUsd(m.baselineCashUSD, 0)) : ""))
-      : ("实际持币 " + m.baselineHeldBTC.toFixed(6) + (m.baselineCashUSD > 0.005 ? (" · 留存现金 " + fmtUsd(m.baselineCashUSD, 0)) : ""));
-
-    $("cmpVheLabel").textContent = isEn()
-      ? ("Swing Band (" + bandPctStr + "% cap)")
-      : ("波段策略（" + bandPctStr + "% 仓）");
-    var vheEqEl = $("cmpVheEqVal");
-    vheEqEl.textContent = m.eqBTC.toFixed(6) + " BTC";
-    vheEqEl.className = "num " + (diffBtc > 1e-10 ? "up" : (diffBtc < -1e-10 ? "dn" : ""));
-    $("cmpVheSub").textContent = isEn()
-      ? ("Held " + m.heldBTC.toFixed(6) + " · DD " + MINUS + (m.maxEqBtcDrawdown * 100).toFixed(2) + "%")
-      : ("实际持币 " + m.heldBTC.toFixed(6) + " · 回撤 " + MINUS + (m.maxEqBtcDrawdown * 100).toFixed(2) + "%");
-
-    // 3. 下方细行：严格区分实际持币、总现金、待回购现金与外部留存现金
-    var fineParts = isEn()
-      ? [
-          "Actual Held " + m.heldBTC.toFixed(6) + " BTC",
-          "Total Cash " + fmtUsd(m.totalCashUSD, 2),
-          "Pending Buyback " + fmtUsd(m.pendingBuybackCashUSD, 2)
-        ]
-      : [
-          "实际持币 " + m.heldBTC.toFixed(6) + " BTC",
-          "总现金 " + fmtUsd(m.totalCashUSD, 2),
-          "待回购现金 " + fmtUsd(m.pendingBuybackCashUSD, 2)
-        ];
-    if (m.externalReserveCashUSD > 0.005) {
-      fineParts.push((isEn() ? "External Reserve " : "外部留存现金 ") + fmtUsd(m.externalReserveCashUSD, 2));
+    $("cmpBaseLabel").textContent = (isEn() ? "Ending · " : "期末 · ") + baseShort;
+    $("cmpVheLabel").textContent = isEn() ? ("Ending · " + bandPctStr + "% swing") : ("期末 · " + bandPctStr + "% 波段仓");
+    $("cmpBaseEqVal").textContent = m.baselineEqBTC.toFixed(8) + " BTC";
+    $("cmpVheEqVal").textContent = m.eqBTC.toFixed(8) + " BTC";
+    $("cmpVheEqVal").className = "num";
+    function composition(held, cash) {
+      if (cash <= 0.005) return isEn() ? "All held in BTC" : "全部为 BTC";
+      return (isEn() ? "Held " : "实持 ") + held.toFixed(8) + " BTC · " +
+        (isEn() ? "cash " : "现金 ") + fmtUsd(cash, 2);
     }
-    fineParts.push((isEn() ? "Fees " : "累计费用 ") + fmtUsd(m.totalFeesUSD + m.totalSlippageUSD, 2));
-    $("overviewHoldingsLine").textContent = fineParts.join(" · ");
-
-    // 4. 示例仓位 / 本机只读数量说明
-    var isLocalSnap = cfg.positionSource === "local_snapshot";
-    $("btnOverviewResetExample").hidden = !isLocalSnap && Math.abs(cfg.initialBTC - 0.3) < 1e-8 && cfg.contributionMode === "none";
-    if (isLocalSnap) {
-      $("overviewPosText").textContent = isEn()
-        ? ("Using read-only local quantity: " + cfg.initialBTC + " BTC (real DCA ledger untouched).")
-        : ("当前使用只读导入的本机数量：" + cfg.initialBTC + " BTC（真实定投账本未作任何修改）。");
-    } else {
-      var cfNoteZh = cfg.contributionMode === "none" ? "无外部现金流" : ("每月外部入金 " + fmtUsd(cfg.monthlyUSD, 0));
-      var cfNoteEn = cfg.contributionMode === "none" ? "no external cashflows" : ("monthly inflow " + fmtUsd(cfg.monthlyUSD, 0));
-      $("overviewPosText").textContent = isEn()
-        ? ("Showing " + cfg.initialBTC.toFixed(2) + " BTC example position, " + cfNoteEn + " (not your real holdings).")
-        : ("当前显示 " + cfg.initialBTC.toFixed(2) + " BTC 示例仓位，" + cfNoteZh + "（不代表你的真实持仓）。");
-    }
+    $("cmpBaseSub").textContent = composition(m.baselineHeldBTC, m.baselineCashUSD);
+    $("cmpVheSub").textContent = composition(m.heldBTC, m.totalCashUSD);
+    $("overviewHoldingsLine").textContent = (isEn() ? "Pending buybacks " : "待回购现金 ") +
+      fmtUsd(m.pendingBuybackCashUSD, 2) + " · " + (isEn() ? "Reserved cash " : "留存现金 ") +
+      fmtUsd(m.externalReserveCashUSD, 2) + " · " + (isEn() ? "Fees and slippage " : "手续费与滑点 ") +
+      fmtUsd(m.totalFeesUSD + m.totalSlippageUSD, 2);
+    $("btnOverviewResetExample").hidden = !isLocalSnap && Math.abs(cfg.initialBTC - 0.3) < 1e-8;
 
     // 5. 概览图例（仅两条等价曲线）
     $("ovLegBase").textContent = baseShort;
@@ -1430,19 +1411,22 @@
     var matched = oos ? matchPreRegisteredCandidate(cfg, oos) : false;
     var candName = oos ? getCandidateDisplayName(oos.trainSelectedCandidateId) : "--";
 
+    $("verdictDesc").textContent = m.startDay + " — " + m.endDay +
+      (state.isFormDirty ? (isEn() ? " · Last applied settings" : " · 显示上次已应用参数") : "");
+
     // A. 更新主结论与两个作用域徽章
     if (cfg.tradeRatio === 0) {
       $("ruleScopePill").className = "scope-chip";
       $("ruleScopePill").textContent = isEn() ? "Current Rule: 0% Hold Baseline" : "当前规则：0% 持有基准";
-      $("verdictTitle").textContent = isEn() ? "Hold / DCA Baseline" : "持有基准";
-      $("verdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
+      $("researchVerdictTitle").textContent = isEn() ? "Hold / DCA Baseline" : "持有基准";
+      $("researchVerdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
         ? ("0% swing band selected; outcome equals " + baseShort + " and is not evidence of swing trading gains. Historical simulation, not a live signal.")
         : ("当前波段比例为 0%，结果与" + baseShort + "完全一致，不是波段增币证据。历史模拟，不是今日交易信号。"));
     } else if (oosStatus === "pending" || !oos) {
       $("ruleScopePill").className = "scope-chip";
       $("ruleScopePill").textContent = isEn() ? "Current Rule: Window Computed" : "当前规则：单窗已算出";
-      $("verdictTitle").textContent = isEn() ? "Verifying Out-of-Sample Evidence…" : "正在验证样本外证据…";
-      $("verdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
+      $("researchVerdictTitle").textContent = isEn() ? "Verifying Out-of-Sample Evidence…" : "正在验证样本外证据…";
+      $("researchVerdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
         ? "Single-window comparison is ready; checking pre-registered out-of-sample rolling gates in the background."
         : "当前窗口对比已算出；正在后台验证预注册样本外滚动表现，未完成前不预判结论。");
     } else if (!oos.researchGatePassed) {
@@ -1451,8 +1435,8 @@
         // 单一窗口领先，但样本外研究未通过 / 当前规则未验证 —— 严禁给绿色实盘推荐！
         $("ruleScopePill").className = "scope-chip warn";
         $("ruleScopePill").textContent = isEn() ? "Current Rule: Unverified (1-Win Ahead)" : "当前规则：未验证（单窗领先）";
-        $("verdictTitle").textContent = isEn() ? "Current Rule Unverified" : "当前规则尚未验证";
-        $("verdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
+        $("researchVerdictTitle").textContent = isEn() ? "Current Rule Unverified" : "当前规则尚未验证";
+        $("researchVerdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
           ? ("Ahead of " + baseShort + " in this single window, but single-window gains do not prove persistent edge; pre-registered OOS gate did not pass.")
           : ("当前规则在本区间单窗领先" + baseShort + "，但单一历史窗口领先不代表持续优势；预注册候选未通过样本外研究门槛。"));
       } else {
@@ -1460,8 +1444,8 @@
         $("ruleScopePill").textContent = matched
           ? (isEn() ? "Current Rule: Pre-Reg Candidate (Failed OOS)" : "当前规则：匹配预注册候选（未过门槛）")
           : (isEn() ? "Current Rule: Unverified" : "当前规则：未验证");
-        $("verdictTitle").textContent = isEn() ? "BTC Alpha Not Proven" : "尚未证明增币优势";
-        $("verdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
+        $("researchVerdictTitle").textContent = isEn() ? "BTC Alpha Not Proven" : "尚未证明增币优势";
+        $("researchVerdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
           ? ("Pre-registered candidate failed the out-of-sample gate, and current rule trailed " + baseShort + " in this window. Historical simulation only.")
           : ("预注册候选未通过研究门槛；当前规则在本区间亦落后" + baseShort + "。历史模拟，不是今日交易信号。"));
       }
@@ -1470,15 +1454,15 @@
       if (matched) {
         $("ruleScopePill").className = "scope-chip ok";
         $("ruleScopePill").textContent = isEn() ? "Current Rule: Matches Pre-Reg (Scoped)" : "当前规则：匹配预注册候选（仅指定区间）";
-        $("verdictTitle").textContent = isEn() ? "Preliminary Gate Met · Sim Watch Only" : "满足初步研究门槛，仅模拟观察";
-        $("verdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
+        $("researchVerdictTitle").textContent = isEn() ? "Preliminary Gate Met · Sim Watch Only" : "满足初步研究门槛，仅模拟观察";
+        $("researchVerdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
           ? ("Verified only over pre-registered OOS range (" + oos.oosRange.start + " → " + oos.oosRange.end + ") under modeled fees; not a live trading permit.")
           : ("仅在预注册样本外区间（" + oos.oosRange.start + " → " + oos.oosRange.end + "）与指定费率条件下满足初步门槛，不代表可实盘使用。"));
       } else {
         $("ruleScopePill").className = "scope-chip warn";
         $("ruleScopePill").textContent = isEn() ? "Current Rule: Unverified" : "当前规则：未验证";
-        $("verdictTitle").textContent = isEn() ? "Current Rule Unverified" : "当前规则尚未验证";
-        $("verdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
+        $("researchVerdictTitle").textContent = isEn() ? "Current Rule Unverified" : "当前规则尚未验证";
+        $("researchVerdictDesc").textContent = (isEn() ? dirtyPrefixEn : dirtyPrefixZh) + (isEn()
           ? ("Pre-registered candidate (" + candName + ") passed preliminary OOS checks, which does not validate your custom parameters.")
           : ("预注册固定候选（" + candName + "）虽通过初步检验，但不能证明当前自定义参数有效。历史模拟，不是买卖信号。"));
       }
