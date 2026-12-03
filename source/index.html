@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 28.4.10-20261203 · SATS-GARDEN-V28.4.10 -->
+<!-- BUILD: 28.4.12-20261203 · SATS-GARDEN-V28.4.12 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="28.4.10-20261203" />
+  <meta name="btc-dca-build" content="28.4.12-20261203" />
   <link rel="preconnect" href="https://bitview.space" crossorigin />
   <link rel="preconnect" href="https://data-api.binance.vision" crossorigin />
   <link rel="dns-prefetch" href="https://www.okx.com" />
@@ -395,7 +395,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="28.4.10-20261203";const BUILD_LABEL="V28.4.10";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
+<script>const BUILD_ID="28.4.12-20261203";const BUILD_LABEL="V28.4.12";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -5181,7 +5181,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <details class="health health-center" id="healthPanel">
     <summary><span>数据健康中心</span><span id="healthSummary">等待检查</span></summary>
-    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V28.4.10</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
+    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V28.4.12</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
       <div class="health-hero">
         <div class="health-score-ring" id="healthScoreRing" role="img" aria-label="数据健康度等待检查"><b class="num" id="healthScore">--</b><small>HEALTH</small></div>
         <div class="health-hero-copy">
@@ -6508,6 +6508,7 @@ function calculateLedger(ledger, currentRate, price) {
         <a href="#whaleSupplySec" data-section="whaleSupplySec" data-tab-owner="chain" data-keywords="大户 鲸鱼 持币 总量 10k 100k"><b>大户</b><small>持币总量</small></a>
         <a href="#lthPlRatioSec" data-section="lthPlRatioSec" data-tab-owner="chain" data-keywords="LTH 已实现 利润 亏损 盈亏比 365"><b>盈亏比</b><small>LTH 365D</small></a>
         <a href="#lthProfitPctSec" data-section="lthProfitPctSec" data-tab-owner="chain" data-keywords="LTH 盈利 百分比 浮亏 58%"><b>盈利比</b><small>LTH 盈利%</small></a>
+        <a href="#accumFlowSec" data-section="accumFlowSec" data-tab-owner="chain" data-keywords="屯币 吸收 累积 地址 净流入 非流动性 锁定筹码"><b>屯币流</b><small>30日净流入</small></a>
         <a href="#lthCdd" data-section="lthCdd" data-tab-owner="chain" data-keywords="币龄 销毁 CDD 老币 派发"><b>币龄</b><small>CDD 销毁</small></a>
         <a href="#etfX" data-section="etfX" data-tab-owner="value" data-keywords="ETF 资金流 净流入 IBIT FBTC 贝莱德"><b>ETF</b><small>现货资金流</small></a>
         <a href="#personal" data-section="personal" data-keywords="我的 定投 记录 持仓"><b>记录</b><small>个人定投</small></a>
@@ -13084,7 +13085,7 @@ const TAB_DEFS=[
   {id:"mine",label:"我的",secs:["mineIntro","homePlan","backupCard","coststate","personal","twentyone","custody"]}
 ];
 const SEC_TAB={};TAB_DEFS.forEach(t=>t.secs.forEach(id=>SEC_TAB[id]=t.id));
-SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.homeResonanceBar="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.tbFilterBar="value";SEC_TAB.tbEvidenceBoard="value";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
+SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.homeResonanceBar="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.tbFilterBar="value";SEC_TAB.tbEvidenceBoard="value";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
 let ACTIVE_TAB=TAB_DEFS[0].id;
 let sectionNavRefresh=null;
 let NAV_DOCK_JUMP_UNTIL=0;
@@ -16010,6 +16011,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       html+='<div class="ct-row"><span>'+a+(b!==a?" – "+b:"")+'</span><span class="'+(p.t==="b"?"t-b":"t-t")+'">'+(p.t==="b"?(en?"Bottom":"底部区"):p.t==="T"?(en?"Top · strong":"顶部区 · 强"):(en?"Top":"顶部区"))+'</span><span>'+pt(fw(p.start,3))+'</span><span>'+pt(fw(p.start,6))+'</span></div>'});
     $("ctHistory").innerHTML=html;
     var f=$("ctFresh");if(f){f.textContent=(en?"Data date · ":"数据日 · ")+v.r.m;f.className="fresh-badge good"}
+    var rbtn=$("ctRefreshBtn");if(rbtn&&!loading)rbtn.textContent=en?"Update":"更新";
     try{gauges(v,en)}catch(e){}
     // V27.9：底部确认——近 24 个月里 LTH_PSIL 冲上过 42%，之后回落 8 个百分点以上（2015-10、2019-05、2023-01、2026-08 都是这样确认的）
     try{var cf=$("ctConfirm");if(!cf){var dt=$("ctDetail");if(dt){cf=document.createElement("p");cf.id="ctConfirm";cf.className="ct-confirm";dt.insertAdjacentElement("afterend",cf)}}
@@ -17256,7 +17258,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
   "use strict";
   // V27.12：美国现货比特币 ETF 每日净流入 / 流出，单独列出 IBIT（贝莱德）与 FBTC（富达）。
   // 数据：TFTC「The Commoner Bitcoin ETF Tracker」公开文件（CC BY 4.0，需署名），每个交易日收盘后更新一次。
-  var URL_LOCAL="./data/etf-flows.json",URL_ALL="https://www.tftc.io/bitcoin-etf-flows/data.json",KEY="btc_etf_flows_v1",TTL=3*3600*1000;
+  var URL_LOCAL="./data/etf-flows.json",URL_ALL="https://www.tftc.io/bitcoin-etf-flows/data.json",KEY="btc_etf_flows_v1",TTL=60*60*1000;
   var D=null,sel="t",gran="d",range=91,hover=-1,map=null,loading=false,failed=false;
   function $(id){return document.getElementById(id)}
   function en(){return window.BTC_LANG==="en"}
@@ -17268,13 +17270,28 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     (j.days||[]).forEach(function(x){if(!x||!x.date||typeof x.netFlowUsd!=="number")return;var e=x.perEtfUsd||{},num=function(v){return typeof v==="number"?Math.round(v):null};
       o.d.push(x.date);o.t.push(Math.round(x.netFlowUsd));o.i.push(num(e.IBIT));o.f.push(num(e.FBTC));o.p.push(+x.btcCloseUsd||0);if(x.totalNetAssetsUsd>0)o.aum=Math.round(x.totalNetAssetsUsd)});
     return o}
-  function load(){
+  function load(force){
     var c=null;try{c=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-    if(ok(c)){D=c;if(Date.now()-c.ts<TTL)return Promise.resolve()}
+    if(!force&&ok(c)){D=c;if(Date.now()-c.ts<TTL)return Promise.resolve()}
     if(loading)return Promise.resolve();loading=true;
     var ctl=("AbortController" in window)?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort()},25000);
-    var getSrc=function(u){var p=(u===URL_LOCAL&&window.__sgV28)?window.__sgV28.json(URL_LOCAL,false,8000):fetch(u,{cache:"no-cache",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});return p.then(function(j){var o=j&&pack(j);if(!ok(o))throw new Error("shape");return o})};return getSrc(URL_LOCAL).catch(function(){return getSrc(URL_ALL)}).then(function(o){D=o;failed=false;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}})
-      .catch(function(){failed=!D}).then(function(){clearTimeout(tm);loading=false});
+    var isLag=function(o){var ld=o&&o.d&&o.d[o.d.length-1];return !ld||(Date.now()-Date.parse(ld+"T00:00:00Z"))>30*3600*1000};
+    var getSrc=function(u){var p=(!force&&u===URL_LOCAL&&window.__sgV28)?window.__sgV28.json(URL_LOCAL,false,8000):fetch(u,{cache:force?"reload":"no-cache",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});return p.then(function(j){var o=j&&pack(j);if(!ok(o))throw new Error("shape");return o})};
+    var req=force
+      ? getSrc(URL_ALL).catch(function(){return getSrc(URL_LOCAL)}).then(function(o){D=o;failed=false;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}})
+      : getSrc(URL_LOCAL).then(function(o){
+          D=o;failed=false;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+          if(isLag(o)){
+            render();
+            return getSrc(URL_ALL).then(function(up){
+              var d0=o.d[o.d.length-1]||"",d1=up.d[up.d.length-1]||"";
+              if(d1>d0||(d1===d0&&up.d.length>=o.d.length)){D=up;try{localStorage.setItem(KEY,JSON.stringify(up))}catch(e){}}
+            }).catch(function(){});
+          }
+        },function(){
+          return getSrc(URL_ALL).then(function(o){D=o;failed=false;try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}});
+        });
+    return req.catch(function(){failed=!D}).then(function(){clearTimeout(tm);loading=false});
   }
   // V27.12.1：按日 / 按周 / 按月。每个柱子是一个「桶」：一天、一周（周一起）或一个自然月
   function bkey(date,g){return g==="m"?date.slice(0,7):g==="w"?"w"+Math.floor((Date.parse(date+"T00:00:00Z")/864e5+3)/7):date}
@@ -17326,14 +17343,14 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       +(skTxt?'<div class="etf-streak '+cls(sk)+'">'+skTxt+'</div>':'')+tabs+'<span class="stx-live" id="etfLive"></span>'
       +'<div class="stx-chart"><canvas id="etfCv" aria-label="ETF 每日净流入流出与 BTC 价格"></canvas></div>'
       +'<div class="stx-foot"><span>'+(E?"Cumulative net inflow ":"上市以来累计净流入 ")+'<b>'+m$(cum)+'</b>'+(D.aum?(E?" · AUM ":" · 总规模 ")+'<b>'+m$(D.aum)+'</b>':'')+'</span>'
-      +'<a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">'+(E?"Data: TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0)":"数据：TFTC · The Commoner Bitcoin ETF Tracker（CC BY 4.0）")+'</a></div>';
+      +'<span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">'+(E?"Data: TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0)":"数据：TFTC · The Commoner Bitcoin ETF Tracker（CC BY 4.0）")+'</a><button type="button" class="ws-btn" data-etf-refresh="1">'+(loading?(E?"Updating…":"更新中…"):(E?"Update":"更新"))+'</button></span></div>';
     draw();
   }
   function init(){
     var box=$("etfX");if(!box)return;
     box.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-etf-sel]");if(t){sel=t.dataset.etfSel;hover=-1;render();return}
       var g=e.target.closest&&e.target.closest("[data-etf-gran]");if(g){gran=g.dataset.etfGran;if(gran==="m"&&range&&range<183)range=365;hover=-1;render();return}
-      var b=e.target.closest&&e.target.closest("[data-etf-range]");if(b){range=+b.dataset.etfRange;hover=-1;render()}});
+      var b=e.target.closest&&e.target.closest("[data-etf-range]");if(b){range=+b.dataset.etfRange;hover=-1;render();return}var rf=e.target.closest&&e.target.closest("[data-etf-refresh]");if(rf){rf.disabled=true;rf.textContent=en()?"Updating…":"更新中…";load(true).then(render)}});
     var pick=function(ev){if(!ev.target||ev.target.id!=="etfCv"||!map)return;var r=ev.target.getBoundingClientRect(),x=ev.clientX-r.left;hover=Math.max(0,Math.min(map.cnt-1,Math.floor((x-map.padL)/map.bw)));draw()};
     box.addEventListener("pointermove",pick);box.addEventListener("pointerdown",pick);box.addEventListener("pointerleave",function(){hover=-1;if(D)draw()});
     var started=false,go=function(){if(started)return;started=true;render();load().then(render)};(window.__warm=window.__warm||{}).etf=go;
