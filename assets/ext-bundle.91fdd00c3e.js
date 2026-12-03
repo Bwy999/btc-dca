@@ -2213,7 +2213,7 @@
   //   估值利润：MVRV、NUPL、LTH NUPL、Reserve Risk、获利筹码占比、PSIL（取反）
   //   短期情绪：STH NUPL；矿工：Puell；老币行为：1 年以上老币月度重新流通；趋势：Pi Cycle（111 日均线 ÷ 350 日均线×2）
   //  底部区：综合分 ≤ 25。顶部区：Reserve Risk 分位 ≥ 75；若 Pi Cycle 或老币放量也 ≥ 75，记为「强」。
-  var KEY="btc_bitview_topbottom_v2",TTL=12*3600*1000,W=48,MIN=24,inited=false,M=null;
+  var KEY="btc_bitview_topbottom_v2",TTL=4*3600*1000,W=48,MIN=24,inited=false,M=null,loading=false;
   // V26.4：GitHub 每天预先下载的月度序列（data/monthly.json）；缺失、超过 48 小时或缺组时回到直接请求 Bitview
   if(!window.monthlyRaw){var _mp=null;window.monthlyRaw=function(ser){
     if(!_mp)_mp=fetch("data/monthly.json?d="+new Date().toISOString().slice(0,10),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
@@ -2256,25 +2256,53 @@
     var psil=M[i]&&M[i].psil,deep=psil!=null&&psil>=42;
     return{score:score,fam:fam,rr:rr,pi:pi,rev:rev,eRR:eRR,eLTH:eLTH,eDIV:eDIV,cnt:cnt,psil:psil,deep:deep,bottom:score<=25.0001||deep,top:top&&!deep,strong:strong,r:M[i]};
   }
-  async function fetchCols(ser,start){
-    var url=bitviewBulkUrl(ser,start).replace("index=day1","index=month1"),raw=(start==="2012-01-01"&&window.monthlyRaw?await window.monthlyRaw(ser):null)||await tryFetch(url,15000),out={};
+  function fmtClock(ts){
+    try{var d=new Date(ts||Date.now());return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}catch(e){return ""}
+  }
+  function setFoot(msg){var el=$("ctFootStatus");if(el)el.textContent=msg}
+  async function fetchCols(ser,start,force){
+    var url=bitviewBulkUrl(ser,start).replace("index=day1","index=month1");
+    var raw=null;
+    if(!force&&start==="2012-01-01"&&window.monthlyRaw){raw=await window.monthlyRaw(ser)}
+    if(!raw){
+      raw=force?await fetch(url,{cache:"reload"}).then(function(r){if(!r.ok)throw new Error("http");return r.json()}):await tryFetch(url,15000);
+    }
+    var out={};
     var cols=ser.map(function(n,i){return pickSeries(raw,n,i)});if(!cols.every(Array.isArray))throw new Error("bad");
     for(var i=0;i<cols[0].length;i++){var m=String(cols[0][i]).slice(0,7);if(!/^\d{4}-\d{2}$/.test(m))continue;var o={};ser.forEach(function(n,k){if(k)o[n]=num(cols[k][i])});out[m]=o}
     return out;
   }
-  async function load(){
+  async function load(force){
+    if(loading)return;
+    var btn=$("ctRefreshBtn"),en=E();
     var c=null;try{c=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-    if(c&&c.rows&&c.rows.length){M=c.rows;prep();render()}
-    if(c&&Date.now()-c.ts<TTL)return;
+    if(!force&&c&&c.rows&&c.rows.length){
+      M=c.rows;prep();render();
+      var lastM=M[M.length-1]&&M[M.length-1].m||"";
+      setFoot((en?"Data · ":"数据日 ")+lastM+(c.ts?((en?" · synced ":" · 同步于 ")+fmtClock(c.ts)):""));
+    }
+    if(!force&&c&&Date.now()-c.ts<TTL)return;
+    loading=true;
+    if(btn){btn.disabled=true;btn.textContent=en?"Updating…":"更新中…"}
+    if(force)setFoot(en?"Fetching latest Bitview monthly data…":"正在直连 Bitview 拉取最新月度数据…");
     try{
-      var A=await fetchCols(SER_A,"2012-01-01"),B=await fetchCols(SER_B,"2012-01-01").catch(function(){return {}}),C=await fetchCols(SER_C,"2012-01-01").catch(function(){return {}});
+      var A=await fetchCols(SER_A,"2012-01-01",!!force),B=await fetchCols(SER_B,"2012-01-01",!!force).catch(function(){return {}}),C=await fetchCols(SER_C,"2012-01-01",!!force).catch(function(){return {}});
       var rows=Object.keys(A).sort().map(function(m){var a=A[m],b=B[m]||{};
         return{m:m,nupl:a.lth_nupl,psil:a.lth_supply_in_loss_share,rev:a.utxos_over_1y_old_transfer_volume_sum_1m,price:a.price,mnupl:a.nupl,snupl:a.sth_nupl,sip:a.supply_in_profit_share,
           rrl:a.reserve_risk>0?Math.log10(a.reserve_risk):null,mvrv:b.mvrv,lth:(C[m]||{}).lth_supply_delta_1m,puell:b.puell_multiple,pi:b.price_sma_111d>0&&b.price_sma_350d_x2>0?b.price_sma_111d/b.price_sma_350d_x2:null}}).filter(function(r){return r.price>0&&r.nupl!=null});
       if(rows.length<36)throw new Error("short");
-      M=rows;prep();try{localStorage.setItem(KEY,JSON.stringify({ts:Date.now(),rows:rows}))}catch(e){}
+      var nowTs=Date.now();
+      M=rows;prep();try{localStorage.setItem(KEY,JSON.stringify({ts:nowTs,rows:rows}))}catch(e){}
       render();
-    }catch(e){if(!M){$("ctHeadline").textContent=E()?"Unavailable":"暂不可用";$("ctDetail").textContent=E()?"Bitview monthly history could not be loaded; it will retry.":"Bitview 月度历史暂时无法读取，稍后自动重试。";var f=$("ctFresh");f.textContent=E()?"Unavailable":"暂不可用";f.className="fresh-badge warn"}}
+      var lm=rows[rows.length-1]&&rows[rows.length-1].m||"";
+      setFoot((E()?"Data · ":"数据日 ")+lm+(E()?" · updated ":" · 已于 ")+fmtClock(nowTs)+(E()?"":" 更新"));
+    }catch(e){
+      if(force)setFoot(E()?"Update failed — tap Update to retry":"更新超时，请稍后重试");
+      if(!M){$("ctHeadline").textContent=E()?"Unavailable":"暂不可用";$("ctDetail").textContent=E()?"Bitview monthly history could not be loaded; it will retry.":"Bitview 月度历史暂时无法读取，稍后自动重试。";var f=$("ctFresh");f.textContent=E()?"Unavailable":"暂不可用";f.className="fresh-badge warn"}
+    }finally{
+      loading=false;
+      if(btn){btn.disabled=false;btn.textContent=E()?"Update":"更新"}
+    }
   }
   // V26.4：底部仪表 = 100 − 综合分（≥ 75 即综合分 ≤ 25，进入底部区）；顶部仪表 = Reserve Risk 4 年分位（≥ 75 进入顶部区）
   function gauge(el,val,on,note,pill,sig){
@@ -2373,8 +2401,17 @@
     try{var H=[];for(var q=0;q<n;q++){var ev2=evalAt(q);H.push({m:M[q].m,price:M[q].price,zone:ev2?(ev2.bottom?"b":ev2.top?"t":"n"):null,prompt:false})}
       evs.forEach(function(e){if(H[e.k])H[e.k].prompt=true});window.__TBHist=H;document.dispatchEvent(new CustomEvent("tb:hist"))}catch(e){}
   }
-  function init(){if(inited)return;inited=true;load()}
+  function init(){
+    if(inited)return;inited=true;
+    var rb=$("ctRefreshBtn");
+    if(rb){
+      rb.textContent=E()?"Update":"更新";
+      rb.addEventListener("click",function(){load(true)});
+    }
+    load(false);
+  }
   window.__tbmInit=init;
+  window.__tbmRefresh=function(){load(true)};
   if(typeof lazySection==="function")lazySection("cycleThermo",init);else init();
   setTimeout(init,2500);  // 首页「今日结论」需要这份结果
   document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.target.querySelector&&e.target.querySelector("#cycleThermo"))init()},true);
@@ -7818,4 +7855,468 @@
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
   else init();
+})();
+
+;/*EXT_SEP*/
+
+(function(){
+  if(window.__sgAccumFlowInit)return;
+  window.__sgAccumFlowInit=true;
+  var SRC_CFG={
+    immobile:{th:40000,thLbl:"40K",zh:"锁定筹码",en:"Immobile",srcZh:"Bitview 日线（非活跃锁定筹码 immobile_supply 30 日差值）",srcEn:"Bitview daily (immobile_supply 30D change)"},
+    lth:{th:150000,thLbl:"150K",zh:"LTH 净变",en:"LTH Net",srcZh:"Bitview 日线（长期持有者 lth_supply_delta_1m）",srcEn:"Bitview daily (lth_supply_delta_1m)"},
+    illiquid:{th:100000,thLbl:"100K",zh:"非流动性",en:"Illiquid",srcZh:"BGeometrics 日线（非流动性供应量 illiquidSupply 30 日差值）",srcEn:"BGeometrics daily (illiquidSupply 30D change)"}
+  };
+  var ILLIQ_LS_KEY="sg_illiquid_bg_v1",ILLIQ_LS_TTL=12*3600*1000;
+  var S={src:"immobile",range:"1095",bvRows:[],illiqRows:[],view:[],hover:-1,loading:false,req:0};
+
+  function $(id){return document.getElementById(id)}
+  function en(){return window.BTC_LANG==="en"}
+  function fmtBtcK(v){
+    if(v==null||!isFinite(v))return "—";
+    var sign=v>0?"+":(v<0?"−":""),a=Math.abs(v);
+    if(a>=1e6)return sign+(a/1e6).toFixed(2)+"M BTC";
+    if(a>=1e3)return sign+(a/1e3).toFixed(1)+"K BTC";
+    return sign+Math.round(a)+" BTC";
+  }
+  function fmtAxisK(v){
+    if(Math.abs(v)<1)return "0";
+    var sign=v>0?"+":"−",a=Math.abs(v);
+    if(a>=1e6)return sign+(a/1e6).toFixed(1)+"M";
+    if(a>=1e3)return sign+Math.round(a/1e3)+"K";
+    return sign+Math.round(a);
+  }
+  function fmtPriceAxis(v){
+    if(v>=1e6)return "$"+(v/1e6).toFixed(1)+"M";
+    if(v>=1e3)return "$"+Math.round(v/1e3)+"k";
+    return "$"+Math.round(v);
+  }
+  function bucketColor(v,th,dark){
+    if(v>=th)return dark?"#059669":"#065f46";
+    if(v>=0)return dark?"#34d399":"#6ee7b7";
+    if(v>-th)return dark?"#f87171":"#fca5a5";
+    return dark?"#dc2626":"#b91c1c";
+  }
+  function bucketInfo(v,th,E){
+    if(v>=th)return {t:E?"Strong Inflow":"强力吸筹",c:"#059669",dot:"bot"};
+    if(v>=0)return {t:E?"Net Inflow":"温和流入",c:"#10b981",dot:""};
+    if(v>-th)return {t:E?"Net Outflow":"温和流出",c:"#f87171",dot:""};
+    return {t:E?"Strong Outflow":"加速派发",c:"#dc2626",dot:"top"};
+  }
+
+  function fetchBitview(force){
+    if(!force&&S.bvRows.length)return Promise.resolve(S.bvRows);
+    var url="https://bitview.space/api/series/bulk?index=day1&series=date,price,immobile_supply,lth_supply_delta_1m&start=2015-01-01";
+    return fetch(url,force?{cache:"reload"}:undefined).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(arr){
+      if(!Array.isArray(arr)||arr.length<4)throw 0;
+      var dCol=arr[0],pCol=arr[1],iCol=arr[2],lCol=arr[3];
+      var dates=(dCol&&dCol.data)||[];
+      var dOff=(dCol&&typeof dCol.start==="number")?dCol.start:0;
+      var pOff=(pCol&&typeof pCol.start==="number")?pCol.start:dOff;
+      var iOff=(iCol&&typeof iCol.start==="number")?iCol.start:dOff;
+      var lOff=(lCol&&typeof lCol.start==="number")?lCol.start:dOff;
+      var pArr=(pCol&&pCol.data)||[],iArr=(iCol&&iCol.data)||[],lArr=(lCol&&lCol.data)||[];
+      var out=[],immHist=[];
+      for(var i=0;i<dates.length;i++){
+        var abs=dOff+i;
+        var p=pArr[abs-pOff],im=iArr[abs-iOff],ld=lArr[abs-lOff];
+        if(!dates[i]||!(typeof p==="number"&&p>0))continue;
+        var imVal=(typeof im==="number"&&isFinite(im))?im:null;
+        immHist.push(imVal);
+        var imDelta=null;
+        if(imVal!=null&&immHist.length>30&&immHist[immHist.length-31]!=null){
+          imDelta=imVal-immHist[immHist.length-31];
+        }
+        out.push({
+          d:String(dates[i]).slice(0,10),
+          p:p,
+          imm:imDelta,
+          lth:(typeof ld==="number"&&isFinite(ld))?ld:null
+        });
+      }
+      if(out.length<60)throw 0;
+      S.bvRows=out;
+      return out;
+    });
+  }
+
+  function fetchIlliquid(force){
+    if(!force&&S.illiqRows.length)return Promise.resolve(S.illiqRows);
+    function parsePairs(pairs){
+      var priceMap={};
+      S.bvRows.forEach(function(r){priceMap[r.d]=r.p});
+      var out=[];
+      for(var i=30;i<pairs.length;i++){
+        var d=pairs[i][0],v=pairs[i][1],prev=pairs[i-30][1];
+        var p=priceMap[d];
+        if(d&&typeof v==="number"&&typeof prev==="number"&&p>0){
+          out.push({d:d,p:p,v:v-prev});
+        }
+      }
+      if(out.length<30)throw 0;
+      S.illiqRows=out;
+      return out;
+    }
+    function tryStatic(){
+      return fetch("./data/illiquid.json",force?{cache:"reload"}:undefined).then(function(r){
+        if(!r.ok||(r.headers.get("content-type")||"").toLowerCase().indexOf("text/html")>=0)throw 0;
+        return r.json();
+      }).then(function(j){
+        if(!j||j.v!==1||!Array.isArray(j.rows)||j.rows.length<60)throw 0;
+        return parsePairs(j.rows);
+      });
+    }
+    function tryDirect(){
+      if(!force){
+        try{
+          var c=JSON.parse(localStorage.getItem(ILLIQ_LS_KEY)||"null");
+          if(c&&c.ts&&Date.now()-c.ts<ILLIQ_LS_TTL&&Array.isArray(c.rows)&&c.rows.length>=60){
+            return Promise.resolve(parsePairs(c.rows));
+          }
+        }catch(e){}
+      }
+      return fetch("https://bitcoin-data.com/v1/illiquid-supply").then(function(r){
+        if(!r.ok)throw 0;
+        return r.json();
+      }).then(function(arr){
+        if(!Array.isArray(arr)||arr.length<60)throw 0;
+        var pairs=[];
+        for(var i=0;i<arr.length;i++){
+          var it=arr[i];
+          if(it&&it.d&&it.illiquidSupply!=null){
+            var fv=parseFloat(it.illiquidSupply);
+            if(isFinite(fv)&&fv>0)pairs.push([String(it.d).slice(0,10),fv]);
+          }
+        }
+        pairs.sort(function(a,b){return a[0]<b[0]?-1:(a[0]>b[0]?1:0)});
+        try{localStorage.setItem(ILLIQ_LS_KEY,JSON.stringify({ts:Date.now(),rows:pairs}))}catch(e){}
+        return parsePairs(pairs);
+      });
+    }
+    return fetchBitview(false).then(function(){
+      return tryStatic().catch(tryDirect);
+    });
+  }
+
+  function buildView(){
+    var srcList=[];
+    if(S.src==="illiquid"){
+      srcList=S.illiqRows;
+    }else{
+      var k=S.src==="lth"?"lth":"imm";
+      for(var i=0;i<S.bvRows.length;i++){
+        var r=S.bvRows[i];
+        if(r[k]!=null&&isFinite(r[k]))srcList.push({d:r.d,p:r.p,v:r[k]});
+      }
+    }
+    var n=S.range==="all"?srcList.length:(parseInt(S.range,10)||1095);
+    S.view=srcList.length>n?srcList.slice(srcList.length-n):srcList.slice();
+  }
+
+  function updateMeta(){
+    var E=en(),cfg=SRC_CFG[S.src]||SRC_CFG.immobile;
+    if($("afNowL"))$("afNowL").textContent=E?"30D Net Change":"30 日净变动";
+    if($("afZoneL"))$("afZoneL").textContent=E?"Flow Regime":"当前区间";
+    if($("afRankL"))$("afRankL").textContent=E?"Range Percentile":"历史位置";
+    if($("afLegStrongIn"))$("afLegStrongIn").textContent=(E?"Inflow >":"净流入 >")+cfg.thLbl;
+    if($("afLegIn"))$("afLegIn").textContent=E?"Inflow":"净流入";
+    if($("afLegOut"))$("afLegOut").textContent=E?"Outflow":"净流出";
+    if($("afLegStrongOut"))$("afLegStrongOut").textContent=(E?"Outflow >":"净流出 >")+cfg.thLbl;
+    if($("afFsBtn"))$("afFsBtn").textContent=E?"Fullscreen":"全屏";
+    if($("afFsClose"))$("afFsClose").textContent=E?"Exit ✕":"退出全屏 ✕";
+    if($("afRefreshBtn"))$("afRefreshBtn").textContent=E?"Update":"更新";
+    var sSeg=$("afSrcSeg");
+    if(sSeg)sSeg.querySelectorAll("button").forEach(function(b){
+      var k=b.getAttribute("data-src");
+      if(SRC_CFG[k])b.textContent=E?SRC_CFG[k].en:SRC_CFG[k].zh;
+    });
+    var rSeg=$("afRangeSeg");
+    if(rSeg)rSeg.querySelectorAll("button").forEach(function(b){
+      var r=b.getAttribute("data-r");
+      b.textContent=E?({all:"All","1825":"5Y","1095":"3Y","365":"1Y"}[r]||r):({all:"全部","1825":"5年","1095":"3年","365":"1年"}[r]||r);
+    });
+    if($("afStatus"))$("afStatus").textContent=(E?"Source: ":"数据：")+(E?cfg.srcEn:cfg.srcZh);
+
+    if(!S.view.length)return;
+    var last=S.view[S.view.length-1],bi=bucketInfo(last.v,cfg.th,E);
+    var below=0;
+    for(var i=0;i<S.view.length;i++){if(S.view[i].v<=last.v)below++}
+    var pct=Math.round((below/S.view.length)*100);
+
+    if($("afNowV")){$("afNowV").textContent=fmtBtcK(last.v);$("afNowV").style.color=bi.c}
+    if($("afNowS"))$("afNowS").textContent=last.d;
+    if($("afZoneV")){$("afZoneV").textContent=bi.t;$("afZoneV").style.color=bi.c}
+    if($("afZoneS"))$("afZoneS").textContent=(E?"±"+cfg.thLbl+" BTC strong band":"±"+cfg.thLbl+" BTC 强档线");
+    if($("afRankV"))$("afRankV").textContent="P"+pct;
+    if($("afRankS"))$("afRankS").textContent=E?("Higher than "+pct+"% days"):("高于区间 "+pct+"% 交易日");
+    if($("afLatestVal"))$("afLatestVal").textContent=(E?"Latest ":"最新 ")+last.d+" · "+fmtBtcK(last.v)+" ("+bi.t+")";
+
+    var live=document.querySelector('[data-fold-live="accumFlow"]');
+    if(live){
+      live.textContent=(E?(cfg.en+" 30D "):cfg.zh+" 30日 ")+fmtBtcK(last.v)+" · "+bi.t;
+      live.classList.add("live");
+    }
+    var sumB=document.querySelector('#accumFlowFold > summary b');
+    if(sumB){
+      var dot=sumB.querySelector(".fold-sig-dot");
+      if(!dot){dot=document.createElement("i");dot.className="fold-sig-dot";sumB.insertBefore(dot,sumB.firstChild)}
+      dot.className="fold-sig-dot"+(bi.dot?(" "+bi.dot):"");
+    }
+  }
+
+  function draw(){
+    var cvs=$("afCanvas");
+    if(!cvs||!S.view.length)return;
+    var W=cvs.clientWidth||cvs.offsetWidth,H=cvs.clientHeight||cvs.offsetHeight;
+    if(W<40||H<80)return;
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    cvs.width=Math.round(W*dpr);cvs.height=Math.round(H*dpr);
+    var ctx=cvs.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+
+    var dark=document.documentElement.dataset.theme==="dark";
+    var gridCol=dark?"rgba(255,255,255,.07)":"rgba(15,23,42,.07)";
+    var axisCol=dark?"rgba(255,255,255,.48)":"rgba(15,23,42,.52)";
+    var zeroCol=dark?"rgba(255,255,255,.22)":"rgba(15,23,42,.22)";
+    var cfg=SRC_CFG[S.src]||SRC_CFG.immobile;
+
+    var padL=48,padR=14,padT=14,padB=22,gap=16;
+    var cw=W-padL-padR,totalH=H-padT-padB-gap;
+    var topH=Math.round(totalH*0.62),botH=totalH-topH;
+    var topY0=padT,botY0=padT+topH+gap;
+
+    var minP=Infinity,maxP=-Infinity,maxAbs=cfg.th*1.15;
+    for(var i=0;i<S.view.length;i++){
+      var r=S.view[i];
+      if(r.p<minP)minP=r.p;
+      if(r.p>maxP)maxP=r.p;
+      var av=Math.abs(r.v);
+      if(av>maxAbs)maxAbs=av;
+    }
+    var logMin=Math.log(Math.max(1,minP*0.88)),logMax=Math.log(Math.max(2,maxP*1.12));
+    var yMax=maxAbs*1.14;
+
+    var n=S.view.length;
+    function xAt(i){return padL+(n>1?(i/(n-1))*cw:cw*0.5)}
+    function yPrice(p){return topY0+topH-((Math.log(Math.max(1,p))-logMin)/(logMax-logMin))*topH}
+    function yFlow(v){return botY0+botH*0.5-(v/yMax)*(botH*0.48)}
+
+    // 1. Top panel grid (log price ticks)
+    ctx.font="10px -apple-system,BlinkMacSystemFont,sans-serif";
+    ctx.textAlign="right";ctx.textBaseline="middle";
+    var cands=[500,1000,2000,3000,5000,7000,10000,15000,20000,30000,50000,70000,100000,150000,200000,300000];
+    var lastLabelY=9999;
+    cands.forEach(function(tk){
+      if(tk<minP*0.9||tk>maxP*1.08)return;
+      var y=yPrice(tk);
+      if(Math.abs(y-lastLabelY)<20)return;
+      lastLabelY=y;
+      ctx.strokeStyle=gridCol;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+cw,y);ctx.stroke();
+      ctx.fillStyle=axisCol;ctx.fillText(fmtPriceAxis(tk),padL-6,y);
+    });
+
+    // 2. Top panel: BTC Price line colored by 30D net flow (pixel decimation if dense)
+    var step=Math.max(1,Math.floor(n/Math.max(260,cw*1.4)));
+    ctx.lineWidth=1.8;ctx.lineJoin="round";ctx.lineCap="round";
+    for(var i=step;i<n;i+=step){
+      var prev=S.view[i-step],cur=S.view[i];
+      ctx.strokeStyle=bucketColor(cur.v,cfg.th,dark);
+      ctx.beginPath();
+      ctx.moveTo(xAt(i-step),yPrice(prev.p));
+      ctx.lineTo(xAt(i),yPrice(cur.p));
+      ctx.stroke();
+    }
+    if((n-1)%step!==0&&n>1){
+      var p0=S.view[n-1-((n-1)%step)],p1=S.view[n-1];
+      ctx.strokeStyle=bucketColor(p1.v,cfg.th,dark);
+      ctx.beginPath();
+      ctx.moveTo(xAt(n-1-((n-1)%step)),yPrice(p0.p));
+      ctx.lineTo(xAt(n-1),yPrice(p1.p));
+      ctx.stroke();
+    }
+
+    // 3. Bottom panel: 30D change zero-axis area chart
+    var y0=yFlow(0);
+    // Horizontal grid for +half, 0, -half
+    var niceTick=Math.pow(10,Math.floor(Math.log10(yMax*0.65)));
+    var tStep=niceTick;
+    if(yMax*0.65/niceTick>=5)tStep=niceTick*5;
+    else if(yMax*0.65/niceTick>=2)tStep=niceTick*2;
+    [tStep,0,-tStep].forEach(function(tk){
+      var y=yFlow(tk);
+      if(y<botY0-2||y>botY0+botH+2)return;
+      ctx.strokeStyle=tk===0?zeroCol:gridCol;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+cw,y);ctx.stroke();
+      ctx.fillStyle=axisCol;ctx.fillText(fmtAxisK(tk),padL-6,y);
+    });
+
+    // Positive (green) & negative (red) clipped area fills
+    function fillSide(isPos){
+      ctx.save();
+      ctx.beginPath();
+      if(isPos)ctx.rect(padL,botY0,cw,y0-botY0);
+      else ctx.rect(padL,y0,cw,botY0+botH-y0);
+      ctx.clip();
+
+      ctx.beginPath();
+      ctx.moveTo(xAt(0),y0);
+      for(var i=0;i<n;i+=step)ctx.lineTo(xAt(i),yFlow(S.view[i].v));
+      if((n-1)%step!==0)ctx.lineTo(xAt(n-1),yFlow(S.view[n-1].v));
+      ctx.lineTo(xAt(n-1),y0);
+      ctx.closePath();
+      ctx.fillStyle=isPos?(dark?"rgba(16,185,129,.32)":"rgba(16,185,129,.26)"):(dark?"rgba(239,68,68,.32)":"rgba(220,38,38,.24)");
+      ctx.fill();
+
+      ctx.beginPath();
+      for(var i=0;i<n;i+=step){
+        var x=xAt(i),y=yFlow(S.view[i].v);
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      if((n-1)%step!==0)ctx.lineTo(xAt(n-1),yFlow(S.view[n-1].v));
+      ctx.strokeStyle=isPos?(dark?"#10b981":"#047857"):(dark?"#ef4444":"#b91c1c");
+      ctx.lineWidth=1.2;ctx.stroke();
+      ctx.restore();
+    }
+    fillSide(true);
+    fillSide(false);
+
+    // Latest value badge on right end of bottom panel
+    var last=S.view[n-1],lx=xAt(n-1),ly=yFlow(last.v);
+    ctx.beginPath();ctx.arc(lx,ly,3,0,Math.PI*2);
+    ctx.fillStyle=last.v>=0?"#059669":"#dc2626";ctx.fill();
+    var tag=fmtBtcK(last.v);
+    ctx.font="600 10px -apple-system,BlinkMacSystemFont,sans-serif";
+    var tw=ctx.measureText(tag).width+10;
+    var bx=Math.max(padL+4,Math.min(padL+cw-tw-2,lx-tw-6));
+    var by=Math.max(botY0+2,Math.min(botY0+botH-18,ly-8));
+    ctx.fillStyle=dark?"rgba(15,23,42,.86)":"rgba(255,255,255,.9)";
+    ctx.strokeStyle=last.v>=0?"rgba(16,185,129,.55)":"rgba(220,38,38,.55)";
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,16,5):ctx.rect(bx,by,tw,16);ctx.fill();ctx.stroke();
+    ctx.fillStyle=last.v>=0?(dark?"#34d399":"#065f46"):(dark?"#f87171":"#b91c1c");
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(tag,bx+tw/2,by+8.5);
+
+    // 4. Shared X-axis date ticks
+    ctx.font="10px -apple-system,BlinkMacSystemFont,sans-serif";
+    ctx.fillStyle=axisCol;ctx.textAlign="center";ctx.textBaseline="top";
+    var xCount=W<420?4:6;
+    for(var k=0;k<xCount;k++){
+      var idx=Math.round((k/(xCount-1))*(n-1));
+      var ds=S.view[idx].d;
+      var lbl=(S.range==="365")?ds.slice(2,7):ds.slice(0,7);
+      var xx=xAt(idx);
+      if(k===0)xx=Math.max(xx,padL+20);
+      if(k===xCount-1)xx=Math.min(xx,padL+cw-20);
+      ctx.fillText(lbl,xx,botY0+botH+6);
+    }
+
+    // 5. Crosshair on hover
+    if(S.hover>=0&&S.hover<n){
+      var hr=S.view[S.hover],hx=xAt(S.hover);
+      ctx.save();
+      ctx.strokeStyle=dark?"rgba(255,255,255,.32)":"rgba(15,23,42,.28)";
+      ctx.lineWidth=1;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(hx,topY0);ctx.lineTo(hx,botY0+botH);ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();ctx.arc(hx,yPrice(hr.p),4.5,0,Math.PI*2);
+      ctx.fillStyle=bucketColor(hr.v,cfg.th,dark);ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.stroke();
+      ctx.beginPath();ctx.arc(hx,yFlow(hr.v),4,0,Math.PI*2);
+      ctx.fillStyle=hr.v>=0?"#10b981":"#ef4444";ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.stroke();
+    }
+  }
+
+  function updateTip(idx){
+    var tip=$("afTip"),stage=$("afStage");
+    if(!tip||!stage)return;
+    if(idx<0||!S.view[idx]){tip.classList.remove("show");return}
+    var r=S.view[idx],E=en(),cfg=SRC_CFG[S.src]||SRC_CFG.immobile,bi=bucketInfo(r.v,cfg.th,E);
+    tip.innerHTML=
+      '<div class="ws-tip-d">'+r.d+' · '+bi.t+'</div>'+
+      '<div class="ws-tip-row"><span><i class="ws-dot" style="background:'+bi.c+'"></i>'+(E?'30D Change:':'30日净变动:')+'</span><b style="color:'+bi.c+'">'+fmtBtcK(r.v)+'</b></div>'+
+      '<div class="ws-tip-row"><span><i class="ws-dot" style="background:#848b99"></i>BTC Price:</span><b>$'+Math.round(r.p).toLocaleString("en-US")+'</b></div>';
+    tip.classList.add("show");
+    var w=stage.offsetWidth,relX=(S.view.length>1?(idx/(S.view.length-1)):0.5);
+    tip.style.left=(relX>0.55?"12px":Math.max(12,w-215)+"px");
+  }
+
+  function refresh(force){
+    if(S.loading)return;
+    S.loading=true;
+    var seq=++S.req;
+    if($("afStatus"))$("afStatus").textContent=en()?"Fetching 30D accumulation flow…":"正在拉取 30 日屯币净流入数据…";
+    var job=(S.src==="illiquid")?fetchIlliquid(force):fetchBitview(force);
+    job.then(function(){
+      if(seq!==S.req)return;
+      S.loading=false;
+      buildView();updateMeta();draw();updateTip(-1);
+    },function(){
+      if(seq!==S.req)return;
+      S.loading=false;
+      if($("afStatus"))$("afStatus").textContent=en()?"Data source timeout — tap Update or switch metric":"数据源暂时不可用，请点按更新或切换口径";
+    });
+  }
+
+  function bind(){
+    var sSeg=$("afSrcSeg"),rSeg=$("afRangeSeg"),fold=$("accumFlowFold"),cvs=$("afCanvas"),rb=$("afRefreshBtn");
+    var fsb=$("afFsBtn"),fsc=$("afFsClose"),stg=$("afStage");
+    var setFs=window.__sgMakeFs?window.__sgMakeFs(stg,draw):function(on){if(stg)stg.classList.toggle("is-fs",!!on);setTimeout(draw,40)};
+    if(fsb)fsb.addEventListener("click",function(){setFs(true)});
+    if(fsc)fsc.addEventListener("click",function(){setFs(false)});
+    if(sSeg)sSeg.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        var ns=b.getAttribute("data-src")||"immobile";
+        if(ns===S.src&&S.view.length)return;
+        S.src=ns;S.hover=-1;
+        sSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("active",x===b)});
+        if((ns==="illiquid"&&!S.illiqRows.length)||(ns!=="illiquid"&&!S.bvRows.length)){
+          refresh(false);
+        }else{
+          buildView();updateMeta();draw();updateTip(-1);
+        }
+      });
+    });
+    if(rSeg)rSeg.querySelectorAll("button").forEach(function(b){
+      b.addEventListener("click",function(){
+        S.range=b.getAttribute("data-r")||"1095";S.hover=-1;
+        rSeg.querySelectorAll("button").forEach(function(x){x.classList.toggle("active",x===b)});
+        buildView();updateMeta();draw();updateTip(-1);
+      });
+    });
+    if(rb)rb.addEventListener("click",function(){refresh(true)});
+    if(fold)fold.addEventListener("toggle",function(){
+      if(fold.open){
+        if(!S.bvRows.length)refresh(false);
+        else setTimeout(draw,30);
+      }else{
+        setFs(false);
+      }
+    });
+    if(cvs){
+      var rafM=0,lastX=0;
+      function flushMove(){
+        rafM=0;if(!S.view.length)return;
+        var rect=cvs.getBoundingClientRect(),padL=48,padR=14,cw=rect.width-padL-padR;
+        if(cw<=0)return;
+        var rx=Math.max(0,Math.min(1,(lastX-rect.left-padL)/cw));
+        var idx=Math.round(rx*(S.view.length-1));
+        if(idx!==S.hover){S.hover=idx;draw();updateTip(idx)}
+      }
+      function onMove(clientX){lastX=clientX;if(!rafM)rafM=requestAnimationFrame(flushMove)}
+      cvs.addEventListener("mousemove",function(e){onMove(e.clientX)});
+      cvs.addEventListener("touchmove",function(e){if(e.touches&&e.touches[0])onMove(e.touches[0].clientX)},{passive:true});
+      cvs.addEventListener("mouseleave",function(){S.hover=-1;draw();updateTip(-1)});
+      cvs.addEventListener("touchend",function(){S.hover=-1;draw();updateTip(-1)});
+    }
+    var rafR=0;
+    window.addEventListener("resize",function(){if(!cvs||!cvs.offsetWidth||rafR)return;rafR=requestAnimationFrame(function(){rafR=0;draw()})});
+    window.addEventListener("themechange",function(){updateMeta();draw()});
+    updateMeta();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);
+  else bind();
 })();
