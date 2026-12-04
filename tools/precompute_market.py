@@ -14,7 +14,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-SPAN = 1100
+SPAN = 2600
 UA = {"User-Agent": "sats-garden-market/1.0", "Accept": "application/json"}
 
 
@@ -36,6 +36,21 @@ def llama(sid):
             out[day(x["date"])] = float(v)
     if len(out) < 300:
         raise ValueError("llama short")
+    return out
+
+
+def llama_all():
+    """全球全部稳定币每日流通总市值（美元计价，汇总 totalCirculatingUSD 全部锚定币种）。"""
+    out = {}
+    for x in get("https://stablecoins.llama.fi/stablecoincharts/all"):
+        if not x.get("date"):
+            continue
+        usd_map = x.get("totalCirculatingUSD") or {}
+        tot = sum(float(v) for v in usd_map.values() if isinstance(v, (int, float)) and v > 0)
+        if tot > 0:
+            out[day(x["date"])] = tot
+    if len(out) < 300:
+        raise ValueError("llama all short")
     return out
 
 
@@ -65,6 +80,17 @@ def btc_prices():
 
 def stablecoins(prev_path=None):
     src = "llama"
+    all_map = {}
+    try:
+        all_map = llama_all()
+    except Exception as e:
+        print("  DefiLlama 全球稳定币总市值读取失败：", e)
+        if prev_path and os.path.exists(prev_path):
+            try:
+                old = json.load(open(prev_path, encoding="utf-8"))
+                all_map = {str(d): float(v) for d, v in zip(old.get("days") or [], old.get("a") or []) if v and float(v) > 0}
+            except Exception:
+                all_map = {}
     try:
         u, c = llama(1), llama(2)
     except Exception as e:
@@ -85,12 +111,8 @@ def stablecoins(prev_path=None):
         except Exception:
             p = {}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    days = sorted(d for d in u if d in c and d < today)[-SPAN:]
-    last = 0.0
-    prices = []
-    for d in days:
-        last = p.get(d, last)
-        prices.append(round(last, 2))
+    days = sorted(d for d in u if d in c and d >= "2020-01-01" and d < today)[-SPAN:]
+    prices = [round(p[d], 2) if d in p and p[d] > 0 else 0 for d in days]
     drv = None
     try:
         oj = get("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume?ccy=BTC&period=1D", timeout=20)
@@ -103,6 +125,8 @@ def stablecoins(prev_path=None):
     out_obj = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "ts": int(time.time() * 1000), "src": src, "days": days,
                "u": [round(u[d]) for d in days], "c": [round(c[d]) for d in days], "p": prices}
+    if all_map:
+        out_obj["a"] = [round(all_map[d]) if d in all_map else 0 for d in days]
     if drv:
         out_obj["drv"] = drv
     return out_obj

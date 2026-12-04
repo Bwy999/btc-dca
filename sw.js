@@ -6,13 +6,13 @@ const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.01aaa68f7c.css",
+  "./assets/app.1d31674dda.css",
   "./assets/seed-cycle.5a6f45f52a.js",
   "./assets/app.86e36d57bb.js",
   "./assets/insight.651e4596d8.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.ac93542479.js", "./assets/ext-bundle.75dd616457.js", "./assets/vhe.020d28fe59.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.c7d8b63938.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.ac93542479.js", "./assets/ext-bundle.513adb8f65.js", "./assets/vhe.020d28fe59.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.c7d8b63938.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",
