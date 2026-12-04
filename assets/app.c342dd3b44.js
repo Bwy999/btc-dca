@@ -3064,7 +3064,7 @@ function initCostBasisPrice(){
   if("ResizeObserver"in window){
     costBasisResizeObserver=new ResizeObserver(()=>requestAnimationFrame(drawCostBasisChart));
     costBasisResizeObserver.observe($("costBasisChartShell"));
-  }else window.addEventListener("resize",drawCostBasisChart,{passive:true});
+  }else window.addEventListener("resize",window.__sgRaf?window.__sgRaf(drawCostBasisChart):drawCostBasisChart,{passive:true});
   refreshCostBasisPrice(false);
 }
 
@@ -6217,7 +6217,7 @@ function heroRedraw(){
     try{renderFgiChart()}catch(e){}
   },120);
 }
-window.addEventListener("resize",heroRedraw);
+window.addEventListener("resize",window.__sgRaf?window.__sgRaf(heroRedraw):heroRedraw,{passive:true});
 window.addEventListener("orientationchange",heroRedraw);
 function renderStableAlert(){
   const el=$("stableAlert"),alerts=stableDailyAlerts();
@@ -6520,13 +6520,13 @@ try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e
 const TAB_KEY="btc_active_tab_v1";
 const TAB_DEFS=[
   {id:"now",label:"行情",secs:["today","homeResonanceBar","ahr","tributeEntry","homeLadder","homeFoot"]},
-  {id:"value",label:"分析",secs:["analysisIntro","tbFilterBar","tbEvidenceBoard","cycleZones","resonanceSec","todayCard","cycleDrawdown","valuation","decision","powerlaw","floor","bottomsSec","radar","liquidity","oldCoinsEntry","ma","healthPanel"]},
+  {id:"value",label:"分析",secs:["analysisIntro","cycleZones","resonanceSec","todayCard","cycleDrawdown","valuation","decision","powerlaw","floor","bottomsSec","radar","liquidity","oldCoinsEntry","ma","healthPanel"]},
   {id:"chain",label:"链上",secs:["chainIntro","costbasis","capitalized","lthpsil","lthchips","lthpulse","holders","distribution","lossdepth","mining","market"]},
   {id:"dca",label:"定投",secs:["dcaIntro","sigPlan","dcaResonanceSync","dcalab","vheEntry"]},
   {id:"mine",label:"我的",secs:["mineIntro","homePlan","backupCard","coststate","personal","twentyone","custody"]}
 ];
 const SEC_TAB={};TAB_DEFS.forEach(t=>t.secs.forEach(id=>SEC_TAB[id]=t.id));
-SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.homeResonanceBar="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.tbFilterBar="value";SEC_TAB.tbEvidenceBoard="value";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
+SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.homeResonanceBar="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
 let ACTIVE_TAB=TAB_DEFS[0].id;
 let sectionNavRefresh=null;
 let NAV_DOCK_JUMP_UNTIL=0;
@@ -6879,7 +6879,7 @@ function initSectionNav(){
     if(!raf)raf=requestAnimationFrame(update);
   },{passive:true});
 
-  window.addEventListener("resize",update,{passive:true});
+  window.addEventListener("resize",window.__sgRaf?window.__sgRaf(update):update,{passive:true});
   sectionNavRefresh=()=>{current="";update()};
   update();
 }
