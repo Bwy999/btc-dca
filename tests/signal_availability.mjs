@@ -6,7 +6,7 @@ const main=fs.readFileSync('index.html','utf8');
 const ext=fs.readFileSync(main.match(/window\.EXT_SRC="([^"]+)"/)[1],'utf8');
 const start=ext.indexOf('var CACHE_KEY="sg_resonance_');
 assert.ok(start>0);
-const module=ext.slice(start,ext.indexOf('  function renderBacktest(bt)',start));
+const endIdx=ext.indexOf('function renderBacktest(bt)',start);assert.ok(endIdx>start);const module=ext.slice(start,endIdx);
 const ctx=vm.createContext({window:{},staleLimit:()=>300000, S:{price:0},HEALTH:{}});
 vm.runInContext(module,ctx);
 const run=code=>vm.runInContext(code,ctx);

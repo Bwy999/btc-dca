@@ -10,7 +10,7 @@
 
 只使用 Python 标准库。
 """
-import hashlib, os, re, sys, shutil
+import hashlib, os, re, sys, shutil, subprocess, tempfile
 
 def h(data): return hashlib.sha256(data.encode('utf-8')).hexdigest()[:10]
 
@@ -38,6 +38,25 @@ def minify_css(css):
     flush()
     return "".join(out).strip() + "\n"
 
+
+def minify_js(code):
+    """V28.4.17：安全压缩 JS——优先使用本机 terser（仅压缩不混淆全局名，保留 CYCLE_SEED / EXT_SEP 标记）；
+    若环境无 terser 则回退为保守去空行与行首缩进，保证 100% 语法安全与 join 可逆。"""
+    terser = shutil.which("terser")
+    if terser:
+        try:
+            r = subprocess.run(
+                [terser, "--compress", "dead_code=true,drop_debugger=true,if_return=false", "--comments", "/CYCLE_SEED|EXT_SEP/"],
+                input=code, text=True, capture_output=True, timeout=60
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                out = r.stdout
+                out = out.replace("/*CYCLE_SEED*/", "\n/*CYCLE_SEED*/\n")
+                out = out.replace("/*EXT_SEP*/", "\n;/*EXT_SEP*/\n")
+                return out
+        except Exception:
+            pass
+    return "\n".join(l.strip() for l in code.splitlines() if l.strip()) + "\n"
 
 def split(src, out):
     s = open(src, encoding='utf-8').read()
@@ -102,7 +121,7 @@ def split(src, out):
                 seed_fn = emit('seed-cycle', 'js', seed.group(0).strip() + '\n')
                 code = code[:seed.start()] + '\n/*CYCLE_SEED*/\n' + code[seed.end():]  # 记下原位置，join 时放回
                 tags += f'<script defer src="{seed_fn}" data-inline="seed"></script>\n'
-            tags += f'<script defer src="{emit("app", "js", code)}" data-inline="app"></script>'
+            tags += f'<script defer src="{emit("app", "js", minify_js(code))}" data-inline="app"></script>'
         elif code.lstrip().startswith('window.I18N_EN='):
             # V26.4 / V28.0.3：英文对照表只在英文模式下下载；英文模式同步预加载并立即拉取扩展包，消除串行白屏等待
             i18n_fn = emit("i18n-en", "js", code, precache=False)
@@ -112,7 +131,7 @@ def split(src, out):
             )
         elif 'window.BTCInsight={' in code:
             # 保持 BTCInsight 独立成文件，便于 tests/reliability_test.mjs 单独沙箱加载
-            tags = f'<script defer src="{emit("insight", "js", code)}" data-inline="ext"></script>'
+            tags = f'<script defer src="{emit("insight", "js", minify_js(code))}" data-inline="ext"></script>'
         else:
             # V27.12.3：合并其余扩展脚本为单个文件，减少移动端请求与 SW 预缓存开销
             ext_codes.append(code)
@@ -120,7 +139,7 @@ def split(src, out):
             tags = ''
         pieces.append((body_start + m.start(), body_start + m.end(), tags))
     if ext_codes and ext_slot is not None:
-        ext_fn = emit("ext-bundle", "js", "\n;/*EXT_SEP*/\n".join(ext_codes), precache=False)
+        ext_fn = emit("ext-bundle", "js", "\n;/*EXT_SEP*/\n".join(minify_js(c) for c in ext_codes), precache=False)
         a, b, _ = pieces[ext_slot]
         ext_loader = (
             f'<script data-inline="ext">window.EXT_SRC="{ext_fn}";'
@@ -153,8 +172,8 @@ def split(src, out):
     vhe_wrk_p = os.path.join(src_dir, 'vhe-worker.js')
     if all(os.path.exists(p) for p in (vhe_tpl, vhe_css_p, vhe_eng_p, vhe_ui_p)):
         vhe_css_fn = emit('vhe', 'css', minify_css(open(vhe_css_p, encoding='utf-8').read()), precache=False)
-        vhe_eng_fn = emit('vhe-engine', 'js', open(vhe_eng_p, encoding='utf-8').read(), precache=False)
-        vhe_ui_fn = emit('vhe-ui', 'js', open(vhe_ui_p, encoding='utf-8').read(), precache=False)
+        vhe_eng_fn = emit('vhe-engine', 'js', minify_js(open(vhe_eng_p, encoding='utf-8').read()), precache=False)
+        vhe_ui_fn = emit('vhe-ui', 'js', minify_js(open(vhe_ui_p, encoding='utf-8').read()), precache=False)
         vhe_wrk_fn = emit('vhe-worker', 'js', open(vhe_wrk_p, encoding='utf-8').read(), precache=False) if os.path.exists(vhe_wrk_p) else ''
         vh = open(vhe_tpl, encoding='utf-8').read()
         vh = vh.replace('__VHE_CSS__', './' + vhe_css_fn)

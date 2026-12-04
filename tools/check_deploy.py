@@ -152,6 +152,13 @@ def main():
         except Exception as e:
             fails.append(f"{p} 不是有效 JSON：{e}")
 
+    # 6b. README.md 版本徽章与构建号同步
+    if exists("README.md") and vals.get("BUILD_ID"):
+        rm = re.search(r"V(\d+\.\d+\.\d+)", read("README.md"))
+        bm = re.match(r"(\d+\.\d+\.\d+)", str(vals.get("BUILD_ID")))
+        if rm and bm and rm.group(1) != bm.group(1):
+            fails.append(f"README.md 版本徽章 V{rm.group(1)} 与构建号 V{bm.group(1)} 不一致")
+
     # 7. 完整账本
     if not exists("dca.html"):
         (fails if require_ledger else notes).append("dca.html 不在此目录" + ("" if require_ledger else "（请保留服务器上已有的 dca.html）"))

@@ -56,6 +56,8 @@ def checks(root):
         for name, script in (("VHE 脚本语法", "tests/syntax_check.py"), ("VHE Safari 兼容", "tests/safari_compat.py")):
             if os.path.exists(os.path.join(root, script)):
                 todo.append((name, ["python3", script, "source/vhe.html"]))
+    if os.path.exists(os.path.join(root, "tests/policy_lint.py")):
+        todo.append(("规范门禁", ["python3", "tests/policy_lint.py", "."]))
     if os.path.exists(os.path.join(root, "tests/static_test.py")):
         todo.append(("静态检查", ["python3", "tests/static_test.py", "."]))
     node_bin = shutil.which("node")
