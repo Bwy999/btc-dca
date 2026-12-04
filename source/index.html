@@ -17769,18 +17769,23 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     }
     return out;
   }
-  function parseLlamaSingle(arr){
-    if(!Array.isArray(arr))throw new Error("bad llama single");
+  function parseLlamaSingle(raw){
+    var arr=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.tokens)?raw.tokens:null);
+    if(!arr)throw new Error("bad llama single");
     var out={};
     for(var i=0;i<arr.length;i++){
       var x=arr[i];if(!x||!x.date)continue;
-      var v=+(x.totalCirculatingUSD&&x.totalCirculatingUSD.peggedUSD);
+      var c=x.totalCirculatingUSD||x.totalCirculating||x.circulating||{};
+      var v=+c.peggedUSD;
       if(v>0)out[new Date(+x.date*1000).toISOString().slice(0,10)]=v;
     }
     return out;
   }
-  async function loadSiteBtcMap(){
+  async function loadSiteBtcMap(pre){
     var m={};
+    if(pre&&Array.isArray(pre.days)&&Array.isArray(pre.p)){
+      for(var k=0;k<Math.min(pre.days.length,pre.p.length);k++)if(pre.days[k]&&pre.p[k]>0)m[pre.days[k]]=+pre.p[k];
+    }
     if(window.S&&Array.isArray(window.S.bvRows)){
       window.S.bvRows.forEach(function(r){if(r&&r.d&&r.p>0)m[r.d]=+r.p});
     }
@@ -17803,6 +17808,20 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     }
     return m;
   }
+  function buildAlignedDataset(mAll,mUc,mP,ts,srcLabel){
+    var cut=utcToday(),days=[],a=[],uc=[],p=[];
+    var keySet={};
+    if(mAll)Object.keys(mAll).forEach(function(d){if(d>="2020-01-01"&&d<cut&&mAll[d]>0&&mP[d]>0)keySet[d]=1});
+    if(mUc)Object.keys(mUc).forEach(function(d){if(d>="2020-01-01"&&d<cut&&mUc[d]>0&&mP[d]>0)keySet[d]=1});
+    Object.keys(keySet).sort().forEach(function(d){
+      days.push(d);
+      a.push(mAll&&mAll[d]>0?mAll[d]:0);
+      uc.push(mUc&&mUc[d]>0?mUc[d]:0);
+      p.push(mP[d]);
+    });
+    if(days.length<60)return null;
+    return {ts:ts||Date.now(),src:srcLabel||"DefiLlama",days:days,a:a,uc:uc,p:p};
+  }
   async function loadData(force){
     if(state.loading)return;
     var cached=readCache();
@@ -17813,44 +17832,63 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     state.loading=true;
     var _s=$("slsSubline");if(_s)_s.textContent="SLS · 更新中…";
     try{
-      // 1. Try VPS / GitHub Actions precomputed data/stablecoins.json first
+      // 1. Read VPS / GitHub Actions precomputed data/stablecoins.json first (same-origin, zero CORS issues)
       var pre=null;
       try{
         pre=window.__sgV28?await window.__sgV28.json("./data/stablecoins.json",!!force,7000):await fetch("./data/stablecoins.json",{cache:force?"reload":"default"}).then(function(r){return r.ok?r.json():null});
       }catch(e){pre=null}
-      if(!force&&pre&&Array.isArray(pre.days)&&Array.isArray(pre.a)&&Array.isArray(pre.u)&&Array.isArray(pre.c)&&Array.isArray(pre.p)&&pre.days.length>=365&&Date.now()-(+pre.ts||0)<36*3600*1000){
-        var today=utcToday(),days=[],a=[],uc=[],p=[];
+      var hasPreBase=pre&&Array.isArray(pre.days)&&Array.isArray(pre.u)&&Array.isArray(pre.c)&&Array.isArray(pre.p)&&pre.days.length>=60;
+      var hasPreAll=hasPreBase&&Array.isArray(pre.a)&&pre.a.length===pre.days.length&&pre.a.some(function(v){return +v>0});
+      var preFresh=hasPreBase&&(Date.now()-(+pre.ts||0)<36*3600*1000);
+
+      // Fast path: precomputed file already has BOTH global 'a' and USDT+USDC
+      if(!force&&preFresh&&hasPreAll){
+        var mAll0={},mUc0={},mP0={};
         for(var i=0;i<pre.days.length;i++){
-          var d=pre.days[i],av=+pre.a[i],uv=+pre.u[i],cv=+pre.c[i],pv=+pre.p[i];
-          if(d>="2020-01-01"&&d<today&&av>0&&uv>0&&cv>0&&pv>0){
-            days.push(d);a.push(av);uc.push(uv+cv);p.push(pv);
-          }
+          var d=pre.days[i];
+          if(+pre.a[i]>0)mAll0[d]=+pre.a[i];
+          if(+pre.u[i]>0&&+pre.c[i]>0)mUc0[d]=+pre.u[i]+(+pre.c[i]);
+          if(+pre.p[i]>0)mP0[d]=+pre.p[i];
         }
-        if(days.length>=120){
-          state.data={ts:+pre.ts||Date.now(),src:"预计算同步（DefiLlama）",days:days,a:a,uc:uc,p:p};
-          state.stale=false;state.staleReason="";seriesCache={};
-          writeCache(state.data,state.data.ts);
-          state.loading=false;render();return;
+        var ds0=buildAlignedDataset(mAll0,mUc0,mP0,+pre.ts,"预计算同步（DefiLlama）");
+        if(ds0){
+          state.data=ds0;state.stale=false;state.staleReason="";seriesCache={};
+          writeCache(ds0,ds0.ts);state.loading=false;render();return;
         }
       }
-      // 2. Fallback or forced refresh: direct DefiLlama official APIs + site BTC history
-      var res=await Promise.all([
-        getJson("https://stablecoins.llama.fi/stablecoincharts/all",22000),
-        getJson("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=1",22000),
-        getJson("https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=2",22000),
-        loadSiteBtcMap()
-      ]);
-      var mAll=parseLlamaAll(res[0]),mU=parseLlamaSingle(res[1]),mC=parseLlamaSingle(res[2]),mP=res[3];
-      var cut=utcToday(),days2=[],a2=[],uc2=[],p2=[];
-      Object.keys(mAll).sort().forEach(function(d){
-        if(d>="2020-01-01"&&d<cut&&mAll[d]>0&&mU[d]>0&&mC[d]>0&&mP[d]>0){
-          days2.push(d);a2.push(mAll[d]);uc2.push(mU[d]+mC[d]);p2.push(mP[d]);
+
+      // 2. Live DefiLlama (only CORS-safe endpoints with single ACAO:*) + site BTC prices
+      // Note: /stablecoincharts/all?stablecoin=1 returns duplicate "ACAO: *,*" rejected by Safari; use /stablecoin/1 & /stablecoin/2 instead!
+      var mUcPre={};
+      if(hasPreBase){
+        for(var j=0;j<pre.days.length;j++){
+          if(+pre.u[j]>0&&+pre.c[j]>0)mUcPre[pre.days[j]]=+pre.u[j]+(+pre.c[j]);
         }
-      });
-      if(days2.length<120)throw new Error("aligned history too short");
-      state.data={ts:Date.now(),src:"DefiLlama 实时接口",days:days2,a:a2,uc:uc2,p:p2};
-      state.stale=false;state.staleReason="";seriesCache={};
-      writeCache(state.data,state.data.ts);
+      }
+      var res=await Promise.all([
+        getJson("https://stablecoins.llama.fi/stablecoincharts/all",20000).then(parseLlamaAll).catch(function(){return null}),
+        (!force&&hasPreBase&&Object.keys(mUcPre).length>=60)?Promise.resolve(null):getJson("https://stablecoins.llama.fi/stablecoin/1",22000).then(parseLlamaSingle).catch(function(){return null}),
+        (!force&&hasPreBase&&Object.keys(mUcPre).length>=60)?Promise.resolve(null):getJson("https://stablecoins.llama.fi/stablecoin/2",22000).then(parseLlamaSingle).catch(function(){return null}),
+        loadSiteBtcMap(pre)
+      ]);
+      var mAll=res[0],mU=res[1],mC=res[2],mP=res[3]||{};
+      var mUc=null;
+      if(mU&&mC){
+        mUc={};Object.keys(mU).forEach(function(d){if(mC[d]>0)mUc[d]=mU[d]+mC[d]});
+      }else if(Object.keys(mUcPre).length>=60){
+        mUc=mUcPre;
+      }
+      var ds=buildAlignedDataset(mAll,mUc,mP,Date.now(),mAll?"DefiLlama + 本站日线":"本站同步（USDT+USDC）");
+      if(!ds)throw new Error("no valid aligned dataset");
+      // If global total unavailable right now, auto-switch active tab to USDT+USDC so card displays cleanly
+      var hasAll=ds.a.some(function(v){return v>0});
+      if(!hasAll&&state.scope==="all"){
+        state.scope="usdt_usdc";
+        var scSeg=$("slsScopeSeg");
+        if(scSeg)scSeg.querySelectorAll("button").forEach(function(x){var on=x.getAttribute("data-scope")==="usdt_usdc";x.classList.toggle("active",on);x.setAttribute("aria-selected",on?"true":"false")});
+      }
+      state.data=ds;state.stale=false;state.staleReason="";seriesCache={};
+      writeCache(ds,ds.ts);
     }catch(err){
       if(state.data||cached){
         if(!state.data)state.data=cached.data;
@@ -17870,8 +17908,13 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     if(!state.data)return null;
     var k=scope+"_"+win+"_"+MIN_DELTA_USD;
     if(seriesCache[k])return seriesCache[k];
-    var scArr=scope==="usdt_usdc"?state.data.uc:state.data.a;
-    var st=computeWindowSeries({days:state.data.days,sc:scArr,p:state.data.p},win,MIN_DELTA_USD);
+    var rawSc=scope==="usdt_usdc"?state.data.uc:state.data.a;
+    var d2=[],s2=[],p2=[];
+    for(var i=0;i<state.data.days.length;i++){
+      if(rawSc[i]>0&&state.data.p[i]>0){d2.push(state.data.days[i]);s2.push(rawSc[i]);p2.push(state.data.p[i])}
+    }
+    if(d2.length<=win)return null;
+    var st=computeWindowSeries({days:d2,sc:s2,p:p2},win,MIN_DELTA_USD);
     seriesCache[k]=st;
     return st;
   }
