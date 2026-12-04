@@ -21,6 +21,12 @@ REPO = os.getcwd()
 SKIP_TOP = {".git", "data", ".github"}
 # 仅保留压缩包未内置的传统 favicon 文件；包内自带的 PWA 图标（btc-logo.png、apple-touch-icon.png）正常随版本更新
 KEEP_IF_EXISTS = {"favicon.ico", "favicon.png"}
+# 明确废弃且需随上线从仓库自动删除的旧文件（仅当新压缩包中不包含该路径时才会删除）
+DEPRECATED_FILES = (
+    "docs/V28-plan.md",
+    "docs/VHE_TEST_REPORT.md",
+    "docs/VHE.md",
+)
 
 
 def log(msg):
@@ -115,12 +121,34 @@ def prune_stale_assets(keep_assets):
     return pruned
 
 
+def prune_deprecated_files(new_root=None, repo_dir=None):
+    base = os.path.realpath(repo_dir or REPO)
+    removed = []
+    for rel in DEPRECATED_FILES:
+        norm = os.path.normpath(rel).replace("\\", "/")
+        top = norm.split("/", 1)[0]
+        if top in SKIP_TOP or norm in KEEP_IF_EXISTS or norm.startswith(".."):
+            continue
+        if new_root and os.path.exists(os.path.join(new_root, norm)):
+            continue
+        target = os.path.realpath(os.path.join(base, norm))
+        if not target.startswith(base + os.sep):
+            continue
+        if os.path.isfile(target):
+            os.remove(target)
+            removed.append(norm)
+    if removed:
+        log("🧹 已自动删除废弃旧文件：" + "、".join(f"`{r}`" for r in removed))
+    return removed
+
+
 def main():
     zips = [z for z in glob.glob("**/*.zip", recursive=True) if not z.startswith(("data/", ".git/"))]
     if not zips:
         pruned = prune_stale_assets(referenced_assets(REPO))
-        if not pruned:
-            log("没有找到压缩包，且没有需要清理的历史静态资源。")
+        removed = prune_deprecated_files()
+        if not pruned and not removed:
+            log("没有找到压缩包，且没有需要清理的历史静态资源或废弃旧文件。")
         return 0
     z = max(zips, key=lambda p: subprocess.run(["git", "log", "-1", "--format=%ct", "--", p], capture_output=True, text=True).stdout.strip() or "0")
     log(f"## 一键上线：`{z}`")
@@ -169,6 +197,7 @@ def main():
                 continue
             shutil.copy2(src, dst)
     prune_stale_assets(prev_assets | new_assets)
+    prune_deprecated_files(root)
     for p in zips:
         os.remove(p)
     # 清理以前上线时留下的乱码文件名（它们能还原成正确中文名、且正确名的文件已经存在）

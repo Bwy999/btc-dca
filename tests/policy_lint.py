@@ -33,10 +33,10 @@ def extract_ver(rel, pat):
     m = re.search(pat, open(p, encoding="utf-8").read())
     return m.group(1) if m else None
 
-v_idx = extract_ver("index.html", r'name="btc-dca-build"\s+content="(\d+\.\d+\.\d+)')
-v_src = extract_ver("source/index.html", r'name="btc-dca-build"\s+content="(\d+\.\d+\.\d+)')
-v_sw = extract_ver("sw.js", r'SW_BUILD\s*=\s*"(\d+\.\d+\.\d+)')
-v_readme = extract_ver("README.md", r'V(\d+\.\d+\.\d+)')
+v_idx = extract_ver("index.html", r'name="btc-dca-build"\s+content="(\d+\.\d+(?:\.\d+)?)')
+v_src = extract_ver("source/index.html", r'name="btc-dca-build"\s+content="(\d+\.\d+(?:\.\d+)?)')
+v_sw = extract_ver("sw.js", r'SW_BUILD\s*=\s*"(\d+\.\d+(?:\.\d+)?)')
+v_readme = extract_ver("README.md", r'V(\d+\.\d+(?:\.\d+)?)')
 vers = {"index.html": v_idx, "source/index.html": v_src, "sw.js": v_sw, "README.md": v_readme}
 uniq = {v for v in vers.values() if v}
 if len(uniq) != 1:
@@ -51,6 +51,8 @@ if os.path.isfile(src_html_p):
         before = html[max(0, m.start()-40):m.start()]
         if "</summary>" not in before:
             errors.append(f"[按钮位置违规] fold-refresh-btn 未紧跟在 </summary> 后: {m.group(0)[:80]}")
+    if re.search(r'class="(?:ws-btn|rs-btn)"[^>]*>\s*(?:更新|Update)', html):
+        errors.append("[按钮位置违规] 存在位于底部的 ws-btn/rs-btn 更新按钮（必须统一放至右上角）")  # bottom_ws_refresh
     if 'id="ctRefreshBtn"' in html:
         errors.append("[按钮重复] 顶底评分仍存在底部重复按钮 #ctRefreshBtn")
 
@@ -72,6 +74,10 @@ if os.path.isfile(src_html_p):
             for bad, good in BANNED:
                 if bad in text:
                     warnings.append(f"[文案规范] <{tag}> 含禁用词「{bad}」(应改为「{good}」): {text[:50]}")
+
+    # 消融实验固化规则：Bitview / BRK 长期持有者分界为 150 天（155 天仅适用于注明 BGeometrics 来源）
+    if re.search(r'Bitview[^。；\n]{0,20}155\s*天', ui_html, re.I):
+        errors.append("[数据口径] source/index.html 将 Bitview 长期/短期分界写成了 155 天（应为 150 天）")
 
     # Check stale docs that contradict live 5-tab architecture
     v28_plan = os.path.join(ROOT, "docs/V28-plan.md")

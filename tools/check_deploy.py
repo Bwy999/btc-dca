@@ -51,7 +51,7 @@ def main():
         "VHE 实验室页": re.search(r'<meta name="vhe-build" content="([^"]+)"', vhe_html),
     }
     if exists("ahr999.html"):
-        ids["AHR999 专页"] = re.search(r"(\d+\.\d+\.\d+-\d{8})", read("ahr999.html"))
+        ids["AHR999 专页"] = re.search(r"(\d+\.\d+(?:\.\d+)?-\d{8})", read("ahr999.html"))
     if exists("old-coins.html"):
         ids["老币异动页"] = re.search(r'<meta name="old-coins-build" content="([^"]+)"', read("old-coins.html"))
     if exists("dca.html"):
@@ -154,8 +154,8 @@ def main():
 
     # 6b. README.md 版本徽章与构建号同步
     if exists("README.md") and vals.get("BUILD_ID"):
-        rm = re.search(r"V(\d+\.\d+\.\d+)", read("README.md"))
-        bm = re.match(r"(\d+\.\d+\.\d+)", str(vals.get("BUILD_ID")))
+        rm = re.search(r"V(\d+\.\d+(?:\.\d+)?)", read("README.md"))
+        bm = re.match(r"(\d+\.\d+(?:\.\d+)?)", str(vals.get("BUILD_ID")))
         if rm and bm and rm.group(1) != bm.group(1):
             fails.append(f"README.md 版本徽章 V{rm.group(1)} 与构建号 V{bm.group(1)} 不一致")
 
