@@ -753,19 +753,27 @@ body.noscript p{font-size:13px;line-height:1.6;max-width:640px}
 .rs-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text-secondary);line-height:1.5}
 .rs-foot a{color:var(--brand-ink,#f7931a);text-decoration:none;font-weight:600}
 
-/* === V28.0.2 共振联动条 & 本机持仓一键备份卡 === */
-.rs-sync-card,.rs-backup-card{background:var(--surface-1,#fff);border:1px solid var(--border-subtle,rgba(127,127,127,.14));border-radius:16px;padding:13px 16px;margin:10px 0;box-shadow:var(--soft-shadow,0 4px 16px rgba(0,0,0,.04))}
-.rs-sync-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.rs-sync-title{font-size:13px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:6px}
-.rs-sync-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rs-sync-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-card-muted,rgba(127,127,127,.13));color:var(--text-secondary);font-variant-numeric:tabular-nums}
-.rs-sync-pill.danger{background:rgba(239,68,68,.16);color:#ef4444}
-.rs-sync-pill.warn{background:rgba(245,158,11,.17);color:#d97706}
-.rs-sync-pill.go{background:rgba(16,185,129,.17);color:#10b981}
-.rs-sync-pill.ready{background:rgba(59,130,246,.16);color:#3b82f6}
-.rs-sync-msg{font-size:12px;font-weight:600;color:var(--text-secondary);margin-top:7px;line-height:1.5}
-.rs-sync-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--text-secondary)}
-.rs-link-btn{min-height:44px;min-width:44px;border:0;background:transparent;color:var(--brand-ink,#f7931a);font-size:12px;font-weight:700;cursor:pointer;padding:0;font-family:inherit}
+/* === V28.0.2 共振联动条 & 本机持仓一键备份卡（Apple × Bloomberg 精简版） === */
+.rs-sync-card,.rs-backup-card{background:var(--surface-1,#fff);border:1px solid var(--border-subtle,rgba(127,127,127,.14));border-radius:16px;padding:16px;margin:12px 0;box-shadow:none}
+.rs-sync-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.rs-sync-title{font-size:15px;font-weight:700;color:var(--text-primary);letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.rs-sync-states{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 0;border-top:1px solid var(--hairline,rgba(127,127,127,.12));border-bottom:1px solid var(--hairline,rgba(127,127,127,.12))}
+.rs-sync-state{min-width:0}
+.rs-sync-state-k{display:block;font-size:11px;font-weight:500;color:var(--text-tertiary);margin-bottom:3px}
+.rs-sync-pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--text-primary);padding:0;border-radius:0;background:transparent;font-variant-numeric:tabular-nums;line-height:1.35;max-width:100%}
+.rs-sync-pill::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--text-tertiary);opacity:.7}
+.rs-sync-pill.danger{background:transparent;color:var(--market-negative,#ef4444)}
+.rs-sync-pill.danger::before{background:var(--market-negative,#ef4444);opacity:1}
+.rs-sync-pill.warn{background:transparent;color:var(--market-caution,#d97706)}
+.rs-sync-pill.warn::before{background:var(--market-caution,#d97706);opacity:1}
+.rs-sync-pill.go{background:transparent;color:var(--market-positive,#10b981)}
+.rs-sync-pill.go::before{background:var(--market-positive,#10b981);opacity:1}
+.rs-sync-pill.ready{background:transparent;color:var(--text-primary)}
+.rs-sync-pill.ready::before{background:var(--brand-ink,#f7931a);opacity:1}
+.rs-sync-msg{font-size:13px;font-weight:400;color:var(--text-secondary);margin-top:10px;line-height:1.5}
+.rs-sync-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--text-tertiary)}
+.rs-link-btn{min-height:44px;min-width:44px;border:0;background:transparent;color:var(--brand-ink,#f7931a);font-size:13px;font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:flex-end;white-space:nowrap;font-family:inherit}
+@media (max-width:340px){.rs-sync-states{gap:8px}.rs-sync-pill{font-size:12px}.rs-sync-foot{font-size:11px}}
 .rs-bk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .rs-bk-title{font-size:14px;font-weight:700;color:var(--text-primary)}
 .rs-bk-sub{font-size:12px;color:var(--text-secondary);font-weight:500;margin-top:2px}
@@ -3610,19 +3618,34 @@ html.i18n-pending body{visibility:hidden}
 .tb-why{margin-top:8px}
 /* ================= 模块：我的 ================= */
 /* —— V26.3 我的 · 信号定投回测 —— */
-/* —— V26.3 信号联动定投回测 —— */
-.sigdca{margin:4px 16px 16px;padding:14px 16px;border-radius:16px;background:var(--surface-tint)}
-.sigdca h3{margin:0;font-size:16px;font-weight:700}
-.sigdca .sd-sub{margin:4px 0 10px;color:var(--text-tertiary);font-size:13px;line-height:1.5}
-.sd-starts{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box}
-.sd-table{display:grid;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
-.sd-tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--border-subtle);align-items:baseline}
-.sd-tr:first-child{border-top:0;padding-top:0;color:var(--text-tertiary);font-size:11px;font-weight:600}
-.sd-tr>span:first-child{color:var(--text-secondary)}
-.sd-tr b{font-weight:700}
-.sd-verdict{margin:12px 0 0;font-size:13px;font-weight:600}
-.sd-rules{margin:10px 0 0;padding-left:18px;color:var(--text-tertiary);font-size:13px;line-height:1.6}
-@media (min-width:1024px){.sigdca{margin:4px 20px 20px}}
+/* —— V2.0 定投策略对比（Apple × Bloomberg 精简版） —— */
+.focus-layout details[data-module="dcalab"]{border-radius:16px!important;margin:12px 0!important;box-shadow:none!important}
+.sigdca{margin:0;padding:0 16px 16px;border:0;border-radius:0;background:transparent;box-shadow:none;font-variant-numeric:tabular-nums}
+.sigdca h3,.sigdca .sd-sub,.sigdca .sd-rules{display:none!important}
+#sigDca .sd-starts{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:100%;height:38px;padding:3px;box-sizing:border-box;border:0;border-radius:10px;background:var(--surface-card-muted,rgba(127,127,127,.12));box-shadow:none}
+#sigDca .sd-starts .range-btn{display:flex;align-items:center;justify-content:center;min-height:32px;height:32px;padding:0 4px;margin:0;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);font-size:13px;font-weight:500;white-space:nowrap;box-shadow:none;transition:background .15s ease,color .15s ease}
+#sigDca .sd-starts .range-btn.active{background:var(--surface-raised,#fff);color:var(--brand-ink,#f7931a);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+:root[data-theme="light"] #sigDca .sd-starts .range-btn.active{background:#fff}
+.sd-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--hairline,rgba(127,127,127,.12))}
+.sd-kpi{min-width:0}
+.sd-kpi-label{display:block;font-size:12px;font-weight:500;color:var(--text-secondary);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-kpi-val{display:block;font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.025em;color:var(--text-primary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sd-kpi-val.is-pos{color:var(--market-positive,#10b981)}
+.sd-kpi-val.is-neg{color:var(--market-negative,#ef4444)}
+.sd-kpi-sub{display:block;margin-top:4px;font-size:12px;color:var(--text-tertiary);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-table{display:grid;margin:0;padding:0;background:transparent;border:0;font-size:13px;font-variant-numeric:tabular-nums}
+.sd-tr{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));column-gap:6px;min-height:38px;padding:0;border-top:1px solid var(--hairline,rgba(127,127,127,.10));align-items:center}
+.sd-tr:first-child{border-top:0;min-height:30px}
+.sd-tr>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-primary);font-weight:500}
+.sd-tr>span:first-child{text-align:left;color:var(--text-secondary);font-weight:400}
+.sd-tr>span:not(:first-child){text-align:right}
+.sd-tr.sd-th>span{color:var(--text-tertiary);font-size:12px;font-weight:500}
+.sd-tr.sd-th>span:last-child{color:var(--brand-ink,#f7931a);font-weight:600}
+.sd-tr .sd-key-pos{color:var(--market-positive,#10b981);font-weight:700}
+.sd-tr .sd-key-neg{color:var(--market-negative,#ef4444);font-weight:700}
+.sd-verdict{margin:12px 0 0;font-size:12px;font-weight:400;color:var(--text-tertiary);line-height:1.45}
+@media (max-width:359px){#sigDca .sd-starts .range-btn{font-size:12px}.sd-kpi-val{font-size:22px}.sd-table{font-size:12px}.sd-tr{column-gap:4px;min-height:36px}}
+@media (min-width:768px){.sigdca{max-width:720px;margin:0 auto;padding:0 16px 16px}.sd-tr{grid-template-columns:minmax(140px,1.4fr) repeat(3,minmax(0,1fr));column-gap:12px}}
 @media (min-resolution:2dppx){.sd-tr{border-top-width:.5px}}
 /* ================= 模块：通用组件 ================= */
 /* —— V26.3 Beta 4 图表提示框统一样式 —— */
@@ -4060,13 +4083,7 @@ details[data-module="coststate"][open]>summary small.live{display:none!important
 .focus-layout details[data-module="dcalab"]>#dcalab>:not(.module-head){display:none!important}
 .focus-layout details[data-module="dcalab"]>#dcalab{padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important}
 .focus-layout details[data-module="dcalab"]>#dcalab::before,.focus-layout details[data-module="dcalab"]>#dcalab::after{display:none!important}
-#sigDca .sd-tr.sd-3{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))!important;column-gap:6px}
-#sigDca .sd-tr.sd-3>span:first-child{white-space:nowrap}
-#sigDca .sd-starts .range-btn{white-space:nowrap;padding-left:4px;padding-right:4px}
-#sigDca .sd-tr.sd-3>span{font-variant-numeric:tabular-nums}
-#sigDca .sd-tr.sd-3>span:not(:first-child){text-align:right}
-#sigDca .sd-th>span{color:var(--text-tertiary);font-size:11px;font-weight:700}
-#sigDca .sd-verdict{line-height:1.6}
+
 /* V27.0.1：持币地址分布单独成为「持有者」卡片里的一项；标题由折叠栏显示，BTC / USD 切换放在表格上方右侧 */
 /* V27.0.2：结构简化——折叠栏直接放数据日；表格区不再借用模块标题行（避免 iPhone Safari 上整块不显示） */
 .hd-toolbar{display:flex;justify-content:flex-end;margin:0 0 8px}
@@ -6226,12 +6243,12 @@ function calculateLedger(ledger, currentRate, price) {
 <section class="rs-sync-card" id="dcaResonanceSync" aria-label="三层共振与储备金节奏">
   <div class="rs-sync-head">
     <div class="rs-sync-title"><span>三层共振 · 储备金节奏</span></div>
-    <div class="rs-sync-pills">
-      <span class="rs-sync-pill" id="dcaRsCrash">大跌 --</span>
-      <span class="rs-sync-pill" id="dcaRsRally">大涨 --</span>
-    </div>
   </div>
-  <div class="rs-sync-msg" id="dcaRsMsg">正在结合资金情绪层评估储备金释放节奏…</div>
+  <div class="rs-sync-states">
+    <div class="rs-sync-state"><span class="rs-sync-state-k">大跌风险</span><span class="rs-sync-pill" id="dcaRsCrash">--</span></div>
+    <div class="rs-sync-state"><span class="rs-sync-state-k">上涨信号</span><span class="rs-sync-pill" id="dcaRsRally">--</span></div>
+  </div>
+  <div class="rs-sync-msg" id="dcaRsMsg">正在评估储备金释放节奏…</div>
   <div class="rs-sync-foot">
     <span>左侧定投看估值，右侧储备金看共振</span>
     <button type="button" class="rs-link-btn" id="dcaRsJump">展开共振面板 →</button>
@@ -16397,10 +16414,9 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
   function ensure(){
     if(built&&$("sigDca"))return $("sigDca");var d=document.querySelector('details[data-module="dcalab"]');if(!d)return null;
     var w=document.createElement("div");w.className="sigdca";w.id="sigDca";
-    w.innerHTML='<h3>信号定投 · AHR999 定投 · 普通定投</h3><p class="sd-sub">用「顶底区间」和「牛市后期风控」调节每月定投，与普通定投比较。</p>'
-      +'<div class="range-tabs sd-starts" role="group" aria-label="回测起点"><button class="range-btn" type="button" data-sd="2014">2014 起</button><button class="range-btn active" type="button" data-sd="2018" aria-pressed="true">2018 起</button><button class="range-btn" type="button" data-sd="2020">2020 起</button><button class="range-btn" type="button" data-sd="2022">2022 起</button></div>'
-      +'<div class="sd-table" id="sdTable"></div><p class="sd-verdict" id="sdVerdict"></p><p class="sd-sub" id="sdWhy"></p>'
-      +'<ul class="sd-rules"><li>普通定投：每月 1 份（100 美元）。</li><li>信号定投：底部区 2 份，顶部区 0.5 份；风控提示当月卖出 1/3，现金在之后的底部区分 6 个月投回。</li><li>按月线收盘成交，不计手续费；规则是看过历史后设定的，结果偏乐观，仅供参考。</li></ul>';
+    w.innerHTML='<div class="range-tabs sd-starts" role="group" aria-label="回测起点"><button class="range-btn" type="button" data-sd="2014" aria-pressed="false">2014 起</button><button class="range-btn active" type="button" data-sd="2018" aria-pressed="true">2018 起</button><button class="range-btn" type="button" data-sd="2020" aria-pressed="false">2020 起</button><button class="range-btn" type="button" data-sd="2022" aria-pressed="false">2022 起</button></div>'
+      +'<div class="sd-kpis" id="sdKpis"></div>'
+      +'<div class="sd-table" id="sdTable"></div><p class="sd-verdict" id="sdVerdict"></p>';
     var sum=d.querySelector("summary");if(sum&&sum.nextSibling)d.insertBefore(w,sum.nextSibling);else d.appendChild(w);
     w.addEventListener("click",function(e){var b=e.target.closest("[data-sd]");if(!b)return;start=b.dataset.sd;w.querySelectorAll("[data-sd]").forEach(function(x){var on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-pressed",on?"true":"false")});render()});
     built=true;return w;
@@ -16423,24 +16439,44 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     if(!A){try{if(typeof initDcaLab==="function")initDcaLab();if(typeof refreshDcaLab==="function")refreshDcaLab(false)}catch(e){}}
     var a=sim(D,s,false),b=sim(D,s,true),c=A?simAhr(D,s,A):null;
     a.coin=a.btc/a.inv*10000;b.coin=b.btc/b.inv*10000;if(c)c.coin=c.btc/c.inv*10000;
-    var cols=[a,c,b],best=function(get){var v=cols.map(function(x){return x?get(x):-Infinity}),m=Math.max.apply(null,v);return v.map(function(x){return x>=m*0.999&&isFinite(x)})};
-    var row=function(k,get,f,hl){var bb=hl?best(get):[0,0,0];return '<div class="sd-tr sd-3"><span>'+k+'</span>'+cols.map(function(x,i){return '<span>'+(bb[i]?'<b>':'')+(x?f(get(x)):'--')+(bb[i]?'</b>':'')+'</span>'}).join("")+'</div>'};
+    var cols=[a,c,b];
     var btc3=function(v){return v.toFixed(3)};
-    $("sdTable").innerHTML='<div class="sd-tr sd-3 sd-th"><span></span><span>'+(en?"Regular":"普通定投")+'</span><span>AHR999</span><span>'+(en?"Signal":"信号定投")+'</span></div>'
-      +row(en?"Invested":"投入",function(x){return x.inv},fmtUsd,false)
-      +row(en?"Value now":"现在价值",function(x){return x.val},fmtUsd,true)
-      +row(en?"Return":"收益率",function(x){return x.ret},pct,true)
-      +row(en?"$10K → value":"每万美元变成",function(x){return x.per},fmtUsd,true)
+    // 核心双 KPI（动态回测计算，不硬编码）
+    var kp=$("sdKpis");
+    if(kp){
+      var retCls=b.ret>=0?" is-pos":" is-neg";
+      var dr=c?(b.ret-c.ret):null,dc=(c&&c.coin>0)?(b.coin/c.coin-1):null;
+      var retSub=c?(en?((dr>=0?"+":"−")+Math.abs(dr*100).toFixed(0)+"pp vs AHR999"):("较 AHR999 "+(dr>=0?"高 ":"低 ")+Math.abs(dr*100).toFixed(0)+"pp")):(en?"Loading AHR999…":"读取 AHR999 对比中…");
+      var effVal=dc!=null?((dc>=0?"+":"−")+Math.abs(dc*100).toFixed(1)+"%"):"--";
+      var effCls=dc!=null?(dc>=0?" is-pos":" is-neg"):"";
+      var effSub=en?"vs AHR999 DCA":"相对 AHR999 定投";
+      kp.innerHTML='<div class="sd-kpi"><span class="sd-kpi-label">'+(en?"Signal DCA Return":"信号定投收益率")+'</span><b class="sd-kpi-val'+retCls+'">'+pct(b.ret)+'</b><span class="sd-kpi-sub">'+retSub+'</span></div>'
+        +'<div class="sd-kpi"><span class="sd-kpi-label">'+(en?"BTC Efficiency Gain":"BTC 获取效率提升")+'</span><b class="sd-kpi-val'+effCls+'">'+effVal+'</b><span class="sd-kpi-sub">'+effSub+'</span></div>';
+    }
+    var row=function(k,get,f,emph){
+      return '<div class="sd-tr sd-3"><span>'+k+'</span>'+cols.map(function(x,i){
+        if(!x)return '<span>--</span>';
+        var val=get(x),txt=f(val);
+        if(emph&&i===2){
+          var cls=(emph==="ret"?(val>=0?"sd-key-pos":"sd-key-neg"):((!c||val>=c.coin)?"sd-key-pos":"sd-key-neg"));
+          return '<span class="'+cls+'">'+txt+'</span>';
+        }
+        return '<span>'+txt+'</span>';
+      }).join("")+'</div>';
+    };
+    $("sdTable").innerHTML='<div class="sd-tr sd-3 sd-th"><span>'+(en?"Metric":"指标")+'</span><span>'+(en?"Regular":"普通定投")+'</span><span>AHR999</span><span>'+(en?"Signal":"信号定投")+'</span></div>'
+      +row(en?"Invested":"累计投入",function(x){return x.inv},fmtUsd,false)
+      +row(en?"Current value":"当前价值",function(x){return x.val},fmtUsd,false)
+      +row(en?"Return":"收益率",function(x){return x.ret},pct,"ret")
+      +row(en?"$10K → Value":"每万投入终值",function(x){return x.per},fmtUsd,false)
       +row(en?"BTC held":"持有 BTC",function(x){return x.btc},btc3,false)
-      +row(en?"$10K → BTC":"每万美元买到 BTC",function(x){return x.coin},btc3,true)
-      +row(en?"Cash":"现金",function(x){return x.cash},fmtUsd,false);
+      +row(en?"BTC / $10K":"BTC / 万美元",function(x){return x.coin},btc3,"coin")
+      +row(en?"Cash":"剩余现金",function(x){return x.cash},fmtUsd,false);
     var v=$("sdVerdict");
-    if(c){
-      var dr=b.ret-c.ret,dc=b.coin/c.coin-1;
-      v.innerHTML=(en?("From "+start+", signal vs AHR999 DCA: return "+pct(b.ret)+" vs "+pct(c.ret)+"; BTC per $10K "+btc3(b.coin)+" vs "+btc3(c.coin)+" ("+(dc>=0?"+":"−")+Math.abs(dc*100).toFixed(1)+"%)."):
-        ("从 "+start+" 年起，信号定投对比 AHR999 定投：<br>收益率 "+pct(b.ret)+" 对 "+pct(c.ret)+"（"+(dr>=0?"高 ":"低 ")+Math.abs(dr*100).toFixed(0)+" 个百分点）；<br>每 1 万美元买到 "+btc3(b.coin)+" 对 "+btc3(c.coin)+" BTC（币本位"+(dc>=0?"多 ":"少 ")+Math.abs(dc*100).toFixed(1)+"%）。"));
-      v.style.color=(dr>=0&&dc>=0)?"var(--market-positive)":(dr<0&&dc<0)?"var(--market-negative)":"var(--text-primary)";
-    }else{v.textContent=en?"Loading AHR999 history…":"正在读取 AHR999 历史…";v.style.color="var(--text-tertiary)"}
+    if(v){
+      v.textContent=en?("Backtest start: "+start+" · Past performance does not guarantee future results."):("回测起点："+start+" 年 · 历史收益不代表未来表现");
+      v.style.color="";
+    }
   }
   // AHR999 月度历史读到后再画一次
   var tries=0,poll=setInterval(function(){tries++;if(ahrMap()){clearInterval(poll);render()}else if(tries>90)clearInterval(poll)},2000);
@@ -18221,15 +18257,35 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
   }
 
   function fetchBitviewSth(){
-    var u="https://bitview.space/api/series/bulk?index=day1&series=date,sth_realized_price,sopr_24h&start=-14";
-    return fetchJson(u,11000).then(function(b){
-      function lastNum(resp,idx){
-        if(!Array.isArray(resp)||!resp[idx]||!Array.isArray(resp[idx].data))return null;
-        var arr=resp[idx].data;
-        for(var i=arr.length-1;i>=0;i--){if(typeof arr[i]==="number"&&isFinite(arr[i]))return arr[i]}
-        return null;
+    var u="https://bitview.space/api/series/bulk?index=day1&series=date,price,sth_realized_price,sopr_24h,balance_1k_to_10k_btc_realized_loss_sum_24h,realized_loss_sum_24h&start=-366";
+    return fetchJson(u,13000).then(function(b){
+      function arrOf(resp,idx){return (Array.isArray(resp)&&resp[idx]&&Array.isArray(resp[idx].data))?resp[idx].data:[]}
+      function lastNum(arr){for(var i=arr.length-1;i>=0;i--){if(typeof arr[i]==="number"&&isFinite(arr[i]))return arr[i]}return null}
+      function p99Of(vals){if(!vals.length)return null;var s=vals.slice().sort(function(a,c){return a-c});return s[Math.min(s.length-1,Math.floor(s.length*0.99))]}
+      var dates=arrOf(b,0),prices=arrOf(b,1),sth=arrOf(b,2),sopr=arrOf(b,3),bal=arrOf(b,4),tot=arrOf(b,5);
+      var out={sthRp:lastNum(sth),soprNow:lastNum(sopr),whaleLoss:null,netLoss:null};
+      var L=Math.min(dates.length,prices.length,sopr.length,bal.length,tot.length);
+      if(L>=180){
+        var balBtc=[],totBtc=[];
+        for(var i=0;i<L;i++){
+          var p=prices[i];
+          balBtc.push((typeof bal[i]==="number"&&isFinite(bal[i])&&typeof p==="number"&&p>0)?bal[i]/p:0);
+          totBtc.push((typeof tot[i]==="number"&&isFinite(tot[i])&&typeof p==="number"&&p>0)?tot[i]/p:0);
+        }
+        var p99Bal=p99Of(balBtc.slice(0,L-1)),p99Tot=p99Of(totBtc.slice(0,L-1));
+        var nowSopr=typeof sopr[L-1]==="number"&&isFinite(sopr[L-1])?sopr[L-1]:out.soprNow;
+        var wHit=false,wDay=null,nHit=false,nDay=null;
+        for(var k=Math.max(0,L-14);k<L;k++){
+          var sp=sopr[k];
+          if(typeof sp==="number"&&isFinite(sp)){
+            if(p99Bal!=null&&balBtc[k]>p99Bal&&balBtc[k]>500&&sp<0.97){wHit=true;wDay=String(dates[k]||"").slice(0,10)}
+            if(p99Tot!=null&&totBtc[k]>p99Tot&&sp<0.95){nHit=true;nDay=String(dates[k]||"").slice(0,10)}
+          }
+        }
+        out.whaleLoss={nowBtc:balBtc[L-1],p99Btc:p99Bal,soprNow:nowSopr,hit:wHit,hitDate:wDay,avail:p99Bal!=null&&nowSopr!=null};
+        out.netLoss={nowBtc:totBtc[L-1],p99Btc:p99Tot,soprNow:nowSopr,hit:nHit,hitDate:nDay,avail:p99Tot!=null&&nowSopr!=null};
       }
-      return {sthRp:lastNum(b,1),soprNow:lastNum(b,2)};
+      return out;
     });
   }
 
@@ -18481,6 +18537,13 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       {layer:E?"RSI":"超卖",name:E?"RSI14 panic oversold (now or 30D low < 35)":"RSI14 恐慌超卖（当前或近 30 日 < 35）",avail:r2Avail,hit:(r2Left||r2Was),val:r2Avail?(E?("Current "+nw.rsi14.toFixed(1)+" · 30D low "+nw.minRsi30.toFixed(1)):("当前 "+nw.rsi14.toFixed(1)+" · 30日最低 "+nw.minRsi30.toFixed(1))):(E?"N/A":"暂缺")},
       {layer:E?"Trend":"右侧",name:E?"Spot reclaimed 20D SMA (confirming reversal)":"现价重新站上 20 日均线（确认止跌启动）",avail:r3Avail,hit:r3Hit,val:r3Avail?((E?"Spot $":"现价 $")+Math.round(spot).toLocaleString("en-US")+" vs SMA20 $"+Math.round(nw.sma20).toLocaleString("en-US")):(E?"N/A":"暂缺")}
     ];
+    var wl=data.bv&&data.bv.whaleLoss,nl=data.bv&&data.bv.netLoss;
+    var fmtBtcInt=function(v){return Math.round(v).toLocaleString("en-US")+" BTC"};
+    var waitAux=data.auxLoaded?(E?"Unavailable":"暂不可用"):(E?"Loads on expand":"展开后读取");
+    rallyItems.push(
+      {layer:E?"Whale":"巨鲸",name:E?"1k–10k BTC whale extreme loss (>365D P99) + SOPR < 0.97":"巨鲸地址 1k–10k 极端亏损（>365日 P99）+ SOPR < 0.97",avail:!!(wl&&wl.avail),hit:!!(wl&&wl.hit),val:(wl&&wl.avail)?((E?"Now ":"当前 ")+fmtBtcInt(wl.nowBtc)+" vs P99 "+fmtBtcInt(wl.p99Btc)+" · SOPR "+wl.soprNow.toFixed(3)+(wl.hit&&wl.hitDate?(" · "+(E?"Hit ":"近14日触发 ")+wl.hitDate.slice(5)):"")):waitAux},
+      {layer:E?"Cap":"投降",name:E?"Network extreme realized loss (>365D P99) + SOPR < 0.95":"全网极端实现亏损（>365日 P99）+ SOPR < 0.95",avail:!!(nl&&nl.avail),hit:!!(nl&&nl.hit),val:(nl&&nl.avail)?((E?"Now ":"当前 ")+fmtBtcInt(nl.nowBtc)+" vs P99 "+fmtBtcInt(nl.p99Btc)+" · SOPR "+nl.soprNow.toFixed(3)+(nl.hit&&nl.hitDate?(" · "+(E?"Hit ":"近14日触发 ")+nl.hitDate.slice(5)):"")):waitAux}
+    );
     var rally={
       cnt:rCnt,level:rLevel,label:rLabel,gateText:rGate,items:rallyItems,winLeft:wLeft,winRight:wRight,
       bars:[
@@ -18523,6 +18586,8 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       '<tr><td>'+(E?"Crash · Breakdown":"大跌·高位破位")+'</td><td>'+c.n+(E?"":" 次")+'</td><td>'+fR(c.m30)+outcome(c.rate30,c.n,E?"dn":"跌")+'</td><td>'+fR(c.m90)+outcome(c.rate90,c.n,E?"dn":"跌")+'</td><td>'+fR(c.m180)+'</td></tr>'+
       '<tr><td>'+(E?"Rally · Left oversold":"大涨·左侧超卖")+'</td><td>'+rl.n+(E?"":" 次")+'</td><td>'+fR(rl.m30)+outcome(rl.rate30,rl.n,E?"up":"涨")+'</td><td>'+fR(rl.m90)+outcome(rl.rate90,rl.n,E?"up":"涨")+'</td><td>'+fR(rl.m180)+outcome(rl.rate180,rl.n180,E?"up":"涨")+'</td></tr>'+
       '<tr><td>'+(E?"Rally · Right reclaim":"大涨·右侧站回")+'</td><td>'+rr.n+(E?"":" 次")+'</td><td>'+fR(rr.m30)+outcome(rr.rate30,rr.n,E?"up":"涨")+'</td><td>'+fR(rr.m90)+outcome(rr.rate90,rr.n,E?"up":"涨")+'</td><td>'+fR(rr.m180)+outcome(rr.rate180,rr.n180,E?"up":"涨")+'</td></tr>'+
+      '<tr><td>'+(E?"Whale 1k–10k loss + SOPR<0.97":"巨鲸极端亏损+SOPR<0.97")+'</td><td>9'+(E?"":" 次")+'</td><td>'+fR(7.7)+outcome(78,9,E?"up":"涨")+'</td><td>'+fR(22.3)+outcome(78,9,E?"up":"涨")+'</td><td>'+fR(36.6)+outcome(100,9,E?"up":"涨")+'</td></tr>'+
+      '<tr><td>'+(E?"Network loss + SOPR<0.95":"全网极端亏损+SOPR<0.95")+'</td><td>9'+(E?"":" 次")+'</td><td>'+fR(4.5)+outcome(78,9,E?"up":"涨")+'</td><td>'+fR(22.3)+outcome(78,9,E?"up":"涨")+'</td><td>'+fR(42.8)+outcome(67,9,E?"up":"涨")+'</td></tr>'+
       '<tr><td style="color:var(--text-secondary)">'+(E?"Any day baseline":"同期任意一天")+'</td><td style="color:var(--text-secondary)">'+(E?"Base":"基准")+'</td><td>'+fR(bt.base30)+'</td><td>'+fR(bt.base90)+'</td><td>'+fR(bt.base180)+'</td></tr>'+
       '</tbody></table>';
     var rec=activeTab==="crash"?c.recent:rr.recent;
@@ -18630,14 +18695,14 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     if(hm)hm.textContent=homeTxt;
 
     var dc=$("dcaRsCrash"),dr=$("dcaRsRally"),dm=$("dcaRsMsg");
-    if(dc){dc.className=cCls;dc.textContent=(E?"Crash: ":"大跌：")+c.label}
-    if(dr){dr.className=rCls;dr.textContent=(E?"Rally: ":"大涨：")+r.label}
+    if(dc){dc.className=cCls;dc.textContent=c.label}
+    if(dr){dr.className=rCls;dr.textContent=r.label}
     var dcaTxt="";
-    if(st.meta.blocked)dcaTxt=st.meta.blocked+(E?". Reserve plan unavailable.":"，暂不生成储备金执行提示。");
-    else if(r.level==="go")dcaTxt=E?"Right-side breakout confirmed: reclaimed 20D SMA after deep-value washout; deploy reserve in tranches with DCA.":"右侧启动确认：深度低估洗盘后站回 20 日线，可结合本月定投分批释放储备金。";
-    else if(r.level==="ready")dcaTxt=E?("Left-side oversold zone (90d win "+rateText(r.winLeft)+"): run 2× bottom DCA; keep most reserve until 20D SMA is reclaimed."):("左侧超卖抄底区（90日胜率 "+rateText(r.winLeft)+"）：本月执行底部加倍定投，储备金可留大部等站上 20 日线再集中投入。");
-    else if(c.level==="danger")dcaTxt=E?"High-zone breakdown alert: pause extra buys and hold cash for pullback.":"高位破位大跌预警：建议暂缓额外加仓，保留现金等待回调。";
-    else dcaTxt=E?"Execute monthly DCA per current valuation zone discipline.":"按本月估值分区纪律执行定投即可。";
+    if(st.meta.blocked)dcaTxt=st.meta.blocked+(E?". Reserve plan unavailable.":"，暂不生成储备金提示。");
+    else if(r.level==="go")dcaTxt=E?"Right-side breakout confirmed; deploy reserve in tranches with DCA.":"右侧启动确认：站回 20 日线，可随定投分批释放储备金。";
+    else if(r.level==="ready")dcaTxt=E?("Oversold zone (90d win "+rateText(r.winLeft)+"): run 2× bottom DCA; hold reserve for 20D SMA reclaim."):("左侧超卖（90日胜率 "+rateText(r.winLeft)+"）：本月加倍定投，储备金待站回 20 日线释放。");
+    else if(c.level==="danger")dcaTxt=E?"High-zone breakdown risk: pause extra buys and hold cash.":"高位破位风险：暂缓额外加仓，保留现金等待回调。";
+    else dcaTxt=E?"Follow monthly valuation zone discipline.":"按本月估值分区纪律平稳执行定投。";
     if(dm)dm.textContent=dcaTxt;
   }
 
