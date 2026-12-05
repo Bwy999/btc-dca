@@ -20201,7 +20201,10 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var pLive=fetchStatic(URL_LIVE).catch(function(){return fetchLiveFallback()}).then(function(d){
       if(d&&d.weightedRate8h!=null){liveD=d;writeCache(KEY_LIVE,{ts:Date.now(),data:d})}
     });
-    var pHist=fetchStatic(URL_HIST).catch(function(){return fetchHistoryFallback()}).then(function(d){
+    var pHist=fetchStatic(URL_HIST).then(function(d){
+      if(!d||!Array.isArray(d.settled)||!d.settled.length)throw new Error("empty_hist");
+      return d;
+    }).catch(function(){return fetchHistoryFallback()}).then(function(d){
       if(d&&Array.isArray(d.settled)&&d.settled.length){histD=d;writeCache(KEY_HIST,{ts:Date.now(),data:d})}
     });
 

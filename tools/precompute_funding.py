@@ -24,6 +24,7 @@ VPS Cron 推荐配置：
 
 import argparse
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import math
@@ -342,15 +343,23 @@ def fetch_all_live():
 
 
 def fetch_binance_vision_funding_history(start_date, end_date):
-    """使用 Binance Vision 官方月度 fundingRate 归档（CloudFront CDN，美国/GitHub Actions 节点也可直连）获取 3 年+ 真实已结算资金费率。"""
-    out = {}
+    """并发拉取 Binance Vision 官方月度 fundingRate 归档（CloudFront 全球节点，不限美国 IP），
+    读取 CSV 中真实 funding_interval_hours 动态折算 8H 等效费率。"""
+    months = []
     y, m = start_date.year, start_date.month
     ey, em = end_date.year, end_date.month
     while (y, m) <= (ey, em):
-        ym = f"{y:04d}-{m:02d}"
+        months.append(f"{y:04d}-{m:02d}")
+        m += 1
+        if m > 12:
+            m = 1
+            y += 1
+
+    def _one_month(ym):
         url = f"https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-{ym}.zip"
+        res = {}
         try:
-            raw = http_get_bytes(url, timeout=25)
+            raw = http_get_bytes(url, timeout=20)
             with zipfile.ZipFile(io.BytesIO(raw)) as zf:
                 for name in zf.namelist():
                     if not name.endswith(".csv"):
@@ -360,24 +369,29 @@ def fetch_binance_vision_funding_history(start_date, end_date):
                         for row in reader:
                             ct = row.get("calc_time")
                             val = row.get("last_funding_rate")
+                            ih = row.get("funding_interval_hours") or "8"
                             if ct and val:
                                 try:
                                     ts = int(ct)
                                     ts_norm = int(round(ts / 3600000.0)) * 3600000
-                                    out[ts_norm] = float(val)
+                                    r8 = normalize_to_8h(float(val), float(ih))
+                                    if r8 is not None:
+                                        res[ts_norm] = r8
                                 except ValueError:
                                     pass
         except Exception:
             pass
-        m += 1
-        if m > 12:
-            m = 1
-            y += 1
+        return res
+
+    out = {}
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for chunk in ex.map(_one_month, months):
+            out.update(chunk)
     return out
 
 
-def fetch_okx_funding_history(limit_pages=6):
-    """分页拉取 OKX BTC-USDT-SWAP 已结算资金费率历史（全球节点可用）。"""
+def fetch_okx_funding_history(limit_pages=3):
+    """分页拉取 OKX BTC-USDT-SWAP 已结算资金费率历史（全球节点可用，补齐当月最新结算）。"""
     out = {}
     after = ""
     for _ in range(limit_pages):
@@ -396,12 +410,12 @@ def fetch_okx_funding_history(limit_pages=6):
         after = rows[-1]["fundingTime"]
         if len(rows) < 100:
             break
-        time.sleep(0.12)
+        time.sleep(0.1)
     return out
 
 
 def fetch_binance_funding_history(start_ms, end_ms):
-    """分页拉取 Binance 已结算资金费率历史（若 fapi 受地区限制则自动回退到 data.binance.vision 官方月度归档）。"""
+    """分页拉取 Binance 已结算资金费率历史（仅在非受限节点生效）。"""
     out = {}
     cur = int(start_ms)
     while cur < end_ms:
@@ -411,13 +425,12 @@ def fetch_binance_funding_history(start_ms, end_ms):
                 {"symbol": "BTCUSDT", "startTime": cur, "endTime": int(end_ms), "limit": 1000}
             )
         )
-        rows = http_get_json(url)
+        rows = http_get_json(url, timeout=12, retries=0)
         if not rows:
             break
         last_ts = cur
         for r in rows:
             ts = int(r["fundingTime"])
-            # 归整到最近整小时以对齐 8H 结算边界
             ts_norm = int(round(ts / 3600000.0)) * 3600000
             out[ts_norm] = float(r["fundingRate"])
             if ts > last_ts:
@@ -425,49 +438,60 @@ def fetch_binance_funding_history(start_ms, end_ms):
         if len(rows) < 1000 or last_ts <= cur:
             break
         cur = last_ts + 1
-        time.sleep(0.15)
+        time.sleep(0.12)
     return out
 
 
-def fetch_binance_oi_history_daily(start_date, end_date):
-    """优先使用 Binance Vision 官方月度 metrics 归档获取 3 年+ 真实历史持仓量（USD），
-    并结合近期 openInterestHist 补齐当月数据。严禁使用当前持仓量替代历史权重。"""
+def fetch_binance_oi_history_daily(start_date, end_date, skip_days=None):
+    """并发拉取 Binance Vision 官方日度 metrics 归档（CloudFront 全球节点，真实历史 sum_open_interest_value USD），
+    并跳过已有历史日期。严禁使用当前持仓量替代历史权重。"""
     oi_by_day = {}
-    # 1) Binance Vision monthly metrics archives
-    y, m = start_date.year, start_date.month
-    ey, em = end_date.year, end_date.month
-    while (y, m) <= (ey, em):
-        ym = f"{y:04d}-{m:02d}"
-        url = f"https://data.binance.vision/data/futures/um/monthly/metrics/BTCUSDT/BTCUSDT-metrics-{ym}.zip"
+    skip = set(skip_days or ())
+    days = []
+    cur = start_date
+    while cur <= end_date:
+        ymd = cur.strftime("%Y-%m-%d")
+        if ymd not in skip:
+            days.append(ymd)
+        cur += timedelta(days=1)
+
+    def _one_day(ymd):
+        url = f"https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-{ymd}.zip"
         try:
-            raw = http_get_bytes(url, timeout=25)
+            raw = http_get_bytes(url, timeout=15)
             with zipfile.ZipFile(io.BytesIO(raw)) as zf:
                 for name in zf.namelist():
                     if not name.endswith(".csv"):
                         continue
                     with zf.open(name) as cf:
                         reader = csv.DictReader(io.TextIOWrapper(cf, encoding="utf-8"))
+                        last_v = None
                         for row in reader:
-                            ct = row.get("create_time") or ""
                             val = row.get("sum_open_interest_value")
-                            if len(ct) >= 10 and val:
+                            if val:
                                 try:
                                     v = float(val)
                                     if v > 0:
-                                        oi_by_day[ct[:10]] = v
+                                        last_v = v
                                 except ValueError:
                                     pass
+                        if last_v:
+                            return ymd, last_v
         except Exception:
             pass
-        m += 1
-        if m > 12:
-            m = 1
-            y += 1
+        return ymd, None
 
-    # 2) Recent daily openInterestHist (covers last ~30 days)
+    with ThreadPoolExecutor(max_workers=20) as ex:
+        for ymd, val in ex.map(_one_day, days):
+            if val is not None:
+                oi_by_day[ymd] = val
+
+    # 补充近期 openInterestHist（非受限节点生效）
     try:
         rows = http_get_json(
-            "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1d&limit=500"
+            "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1d&limit=500",
+            timeout=10,
+            retries=0,
         )
         for r in rows if isinstance(rows, list) else []:
             ts = int(r.get("timestamp") or 0)
@@ -606,7 +630,9 @@ def merge_history_points(existing_rows, new_rows):
         if t > 0 and isinstance(row.get("r"), (int, float)):
             # 优先保留参与交易所更多的真实加权点
             prev = by_ts.get(t)
-            if not prev or int(row.get("n") or 0) >= int(prev.get("n") or 0):
+            prev_score = (int(prev.get("n") or 0), 1 if (prev.get("oi") or 0) > 0 else 0) if prev else (-1, -1)
+            cur_score = (int(row.get("n") or 0), 1 if (row.get("oi") or 0) > 0 else 0)
+            if cur_score >= prev_score:
                 by_ts[t] = row
     return [by_ts[k] for k in sorted(by_ts.keys())]
 
@@ -642,7 +668,7 @@ def run_sync(mode, live_out, hist_out, years=3):
     if mode in ("hourly", "backfill"):
         now_dt = datetime.now(timezone.utc)
         now_ms = int(now_dt.timestamp() * 1000)
-        lookback_days = int(years * 365 + 15) if mode == "backfill" else 14
+        lookback_days = int(years * 365 + 15) if (mode == "backfill" or len(existing_rows) < 10) else 14
         start_dt = now_dt - timedelta(days=lookback_days)
         start_ms = int(start_dt.timestamp() * 1000)
 
@@ -657,17 +683,19 @@ def run_sync(mode, live_out, hist_out, years=3):
         except Exception as e:
             print(f"WARN binance fapi funding: {e}", file=sys.stderr)
         try:
-            bin_oi = fetch_binance_oi_history_daily(start_dt.date(), now_dt.date())
+            skip_oi_days = {datetime.fromtimestamp(x["t"] / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d") for x in existing_rows if (x.get("oi") or 0) > 0}
+            bin_oi = fetch_binance_oi_history_daily(start_dt.date(), now_dt.date(), skip_days=skip_oi_days)
         except Exception as e:
             print(f"WARN binance oi history: {e}", file=sys.stderr)
 
-        byb_fr = {}
+        okx_fr = {}
         try:
-            byb_fr = fetch_bybit_funding_history(start_ms, now_ms)
+            okx_fr = fetch_okx_funding_history(limit_pages=2)
         except Exception as e:
-            print(f"WARN bybit history: {e}", file=sys.stderr)
+            print(f"WARN okx history: {e}", file=sys.stderr)
 
-        all_ts = sorted(set(bin_fr.keys()) | set(byb_fr.keys()))
+        last_bin_ts = max(bin_fr.keys()) if bin_fr else 0
+        all_ts = sorted(set(bin_fr.keys()) | set(okx_fr.keys()))
         for ts in all_ts:
             day = datetime.fromtimestamp(ts / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
             pts = []
@@ -683,6 +711,17 @@ def run_sync(mode, live_out, hist_out, years=3):
                         "oi": round(toi),
                         "n": len(aex),
                         "ex": aex,
+                    }
+                )
+            elif ts > last_bin_ts and ts in okx_fr:
+                # 当月未归档的最近几天（且 fapi 受地区限制时），用 OKX 真实已结算费率衔接最新结算（oi=None 明确标识未加权）
+                new_rows.append(
+                    {
+                        "t": ts,
+                        "r": round(okx_fr[ts], 8),
+                        "oi": None,
+                        "n": 1,
+                        "ex": ["okx"],
                     }
                 )
 
