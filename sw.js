@@ -12,7 +12,7 @@ const ASSETS = /*ASSETS*/[
   "./assets/insight.651e4596d8.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.ac93542479.js", "./assets/ext-bundle.477d444547.js", "./assets/vhe.020d28fe59.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.c7d8b63938.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/i18n-en.ac93542479.js", "./assets/ext-bundle.0e652d5125.js", "./assets/vhe.020d28fe59.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.c7d8b63938.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",

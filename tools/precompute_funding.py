@@ -341,8 +341,67 @@ def fetch_all_live():
     return exchanges, failed
 
 
+def fetch_binance_vision_funding_history(start_date, end_date):
+    """使用 Binance Vision 官方月度 fundingRate 归档（CloudFront CDN，美国/GitHub Actions 节点也可直连）获取 3 年+ 真实已结算资金费率。"""
+    out = {}
+    y, m = start_date.year, start_date.month
+    ey, em = end_date.year, end_date.month
+    while (y, m) <= (ey, em):
+        ym = f"{y:04d}-{m:02d}"
+        url = f"https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-{ym}.zip"
+        try:
+            raw = http_get_bytes(url, timeout=25)
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                for name in zf.namelist():
+                    if not name.endswith(".csv"):
+                        continue
+                    with zf.open(name) as cf:
+                        reader = csv.DictReader(io.TextIOWrapper(cf, encoding="utf-8"))
+                        for row in reader:
+                            ct = row.get("calc_time")
+                            val = row.get("last_funding_rate")
+                            if ct and val:
+                                try:
+                                    ts = int(ct)
+                                    ts_norm = int(round(ts / 3600000.0)) * 3600000
+                                    out[ts_norm] = float(val)
+                                except ValueError:
+                                    pass
+        except Exception:
+            pass
+        m += 1
+        if m > 12:
+            m = 1
+            y += 1
+    return out
+
+
+def fetch_okx_funding_history(limit_pages=6):
+    """分页拉取 OKX BTC-USDT-SWAP 已结算资金费率历史（全球节点可用）。"""
+    out = {}
+    after = ""
+    for _ in range(limit_pages):
+        params = {"instId": "BTC-USDT-SWAP", "limit": "100"}
+        if after:
+            params["after"] = after
+        url = "https://www.okx.com/api/v5/public/funding-rate-history?" + urllib.parse.urlencode(params)
+        res = http_get_json(url)
+        rows = (res or {}).get("data") or []
+        if not rows:
+            break
+        for r in rows:
+            ts = int(r["fundingTime"])
+            ts_norm = int(round(ts / 3600000.0)) * 3600000
+            out[ts_norm] = float(r["fundingRate"])
+        after = rows[-1]["fundingTime"]
+        if len(rows) < 100:
+            break
+        time.sleep(0.12)
+    return out
+
+
 def fetch_binance_funding_history(start_ms, end_ms):
-    """分页拉取 Binance 已结算资金费率历史。"""
+    """分页拉取 Binance 已结算资金费率历史（若 fapi 受地区限制则自动回退到 data.binance.vision 官方月度归档）。"""
     out = {}
     cur = int(start_ms)
     while cur < end_ms:
@@ -590,10 +649,17 @@ def run_sync(mode, live_out, hist_out, years=3):
         bin_fr = {}
         bin_oi = {}
         try:
-            bin_fr = fetch_binance_funding_history(start_ms, now_ms)
+            bin_fr = fetch_binance_vision_funding_history(start_dt.date(), now_dt.date())
+        except Exception as e:
+            print(f"WARN binance vision funding: {e}", file=sys.stderr)
+        try:
+            bin_fr.update(fetch_binance_funding_history(start_ms, now_ms))
+        except Exception as e:
+            print(f"WARN binance fapi funding: {e}", file=sys.stderr)
+        try:
             bin_oi = fetch_binance_oi_history_daily(start_dt.date(), now_dt.date())
         except Exception as e:
-            print(f"WARN binance history: {e}", file=sys.stderr)
+            print(f"WARN binance oi history: {e}", file=sys.stderr)
 
         byb_fr = {}
         try:

@@ -20123,37 +20123,68 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
   }
 
   function fetchHistoryFallback(){
-    // 仅在 data/funding_rate_history.json 缺失时，使用 Binance 近期已结算费率 + 对应真实历史 OI 兜底，明确标注为单交易所 Binance
-    return Promise.all([
-      fetch("https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
-      fetch("https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1d&limit=500").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
-    ]).then(function(res){
-      var frs=res[0]||[],ois=res[1]||[],oiDay={};
-      ois.forEach(function(x){
-        var ts=+x.timestamp,v=+x.sumOpenInterestValue;
-        if(ts>0&&v>0)oiDay[new Date(ts).toISOString().slice(0,10)]=v;
+    // 仅在 data/funding_rate_history.json 缺失时兜底：优先 Binance（含真实历史 OI），若受地区限制则自动回退 OKX + Hyperliquid 已结算历史（明确标注为单所/未加权兜底，不虚构 OI）
+    var tryBinance=function(){
+      return Promise.all([
+        fetch("https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
+        fetch("https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1d&limit=500").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      ]).then(function(res){
+        var frs=res[0]||[],ois=res[1]||[],oiDay={};
+        ois.forEach(function(x){
+          var ts=+x.timestamp,v=+x.sumOpenInterestValue;
+          if(ts>0&&v>0)oiDay[new Date(ts).toISOString().slice(0,10)]=v;
+        });
+        var settled=[];
+        frs.forEach(function(x){
+          var ts=+x.fundingTime,r=+x.fundingRate;
+          var day=new Date(ts).toISOString().slice(0,10);
+          if(ts>0&&isFinite(r)&&oiDay[day]>0){
+            settled.push({t:ts,r:r,oi:Math.round(oiDay[day]),n:1,ex:["binance"]});
+          }
+        });
+        settled.sort(function(a,b){return a.t-b.t});
+        if(!settled.length)throw new Error("no_bin_hist");
+        return {
+          v:1,generated:new Date().toISOString(),unit:"8h_equivalent_decimal",fallbackKind:"binance_oi",
+          coverage:{from:new Date(settled[0].t).toISOString().slice(0,10),to:new Date(settled[settled.length-1].t).toISOString().slice(0,10),singleExchangeFrom:new Date(settled[0].t).toISOString().slice(0,10),multiExchangeFrom:null,totalPoints:settled.length},
+          settled:settled
+        };
       });
-      var settled=[];
-      frs.forEach(function(x){
-        var ts=+x.fundingTime,r=+x.fundingRate;
-        var day=new Date(ts).toISOString().slice(0,10);
-        if(ts>0&&isFinite(r)&&oiDay[day]>0){
-          settled.push({t:ts,r:r,oi:Math.round(oiDay[day]),n:1,ex:["binance"]});
-        }
+    };
+    var tryOkx=function(){
+      return fetch("https://www.okx.com/api/v5/public/funding-rate-history?instId=BTC-USDT-SWAP&limit=100").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(res){
+        var rows=(res&&res.data)||[],settled=[];
+        rows.forEach(function(x){
+          var ts=+x.fundingTime,r=+x.fundingRate;
+          if(ts>0&&isFinite(r))settled.push({t:ts,r:r,oi:null,n:1,ex:["okx"]});
+        });
+        settled.sort(function(a,b){return a.t-b.t});
+        if(!settled.length)throw new Error("no_okx_hist");
+        return {
+          v:1,generated:new Date().toISOString(),unit:"8h_equivalent_decimal",fallbackKind:"okx_unweighted",
+          coverage:{from:new Date(settled[0].t).toISOString().slice(0,10),to:new Date(settled[settled.length-1].t).toISOString().slice(0,10),singleExchangeFrom:new Date(settled[0].t).toISOString().slice(0,10),multiExchangeFrom:null,totalPoints:settled.length},
+          settled:settled
+        };
       });
-      settled.sort(function(a,b){return a.t-b.t});
-      if(!settled.length)throw new Error("no_oi_matched_history");
-      return {
-        v:1,generated:new Date().toISOString(),unit:"8h_equivalent_decimal",
-        coverage:{
-          from:new Date(settled[0].t).toISOString().slice(0,10),
-          to:new Date(settled[settled.length-1].t).toISOString().slice(0,10),
-          singleExchangeFrom:new Date(settled[0].t).toISOString().slice(0,10),
-          multiExchangeFrom:null,totalPoints:settled.length
-        },
-        settled:settled
-      };
-    });
+    };
+    var tryHl=function(){
+      var startMs=Date.now()-30*86400000;
+      return fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"fundingHistory",coin:"BTC",startTime:startMs})}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(rows){
+        var settled=[];
+        (rows||[]).forEach(function(x){
+          var ts=+x.time,r=normalize8h(+x.fundingRate,1);
+          if(ts>0&&r!=null)settled.push({t:ts,r:r,oi:null,n:1,ex:["hyperliquid"]});
+        });
+        settled.sort(function(a,b){return a.t-b.t});
+        if(!settled.length)throw new Error("no_hl_hist");
+        return {
+          v:1,generated:new Date().toISOString(),unit:"8h_equivalent_decimal",fallbackKind:"hl_unweighted",
+          coverage:{from:new Date(settled[0].t).toISOString().slice(0,10),to:new Date(settled[settled.length-1].t).toISOString().slice(0,10),singleExchangeFrom:new Date(settled[0].t).toISOString().slice(0,10),multiExchangeFrom:null,totalPoints:settled.length},
+          settled:settled
+        };
+      });
+    };
+    return tryBinance().catch(tryOkx).catch(tryHl);
   }
 
   function load(force){
@@ -20448,7 +20479,10 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       if(hasSingle&&hasMulti){
         covTxt=E?"History spans single-exchange (Binance) and multi-exchange OI-weighted periods (dashed divider marks transition).":"当前区间包含单交易所（Binance）与多交易所加权段，图中虚线为口径切换边界。";
       }else if(hasSingle){
-        covTxt=E?"Historical series shown: single-exchange settled data (Binance real historical OI).":"历史区间口径：单交易所已结算数据（Binance 真实历史持仓量）。";
+        var fk=histD&&histD.fallbackKind;
+        if(fk==="okx_unweighted")covTxt=E?"Fallback: OKX settled funding history (run sync workflow for 3Y+ OI-weighted history).":"当前为 OKX 已结算费率兜底（待同步任务完成后自动切换为 3 年+ 真实持仓加权历史）。";
+        else if(fk==="hl_unweighted")covTxt=E?"Fallback: Hyperliquid 8H-normalized settled history (run sync workflow for 3Y+ OI-weighted history).":"当前为 Hyperliquid 8H 标准化历史兜底（待同步任务完成后自动切换为 3 年+ 真实持仓加权历史）。";
+        else covTxt=E?"Historical series shown: single-exchange settled data (Binance real historical OI).":"历史区间口径：单交易所已结算数据（Binance 真实历史持仓量）。";
       }else{
         covTxt=E?"Historical series shown: multi-exchange OI-weighted settled data.":"历史区间口径：多交易所真实持仓量加权已结算数据。";
       }
@@ -20461,7 +20495,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
         +'<div class="stx-chart"><canvas id="frCv" aria-label="'+(E?"OI-weighted funding rate and BTC price":"持仓加权资金费率与 BTC 价格")+'"></canvas></div>'
         +'<div class="fr-cov-note">'+covTxt+'</div>';
     }else{
-      var unMsg=failed?(E?"Funding rate history temporarily unavailable":"资金费率历史数据暂不可用"):(E?"Loading funding rate data…":"正在读取资金费率数据…");
+      var unMsg=loading?(E?"Loading funding rate data…":"正在读取资金费率数据…"):(E?"Funding rate history temporarily unavailable (sync pending or region blocked)":"历史资金费率暂不可用（请运行同步任务或点击重试）");
       chartHtml='<div class="stx-unavail"><span>'+unMsg+'</span>'+(!loading?'<button type="button" data-fr-retry="1">'+(E?"Retry":"重试")+'</button>':'')+'</div>';
     }
 
