@@ -320,6 +320,49 @@ def fetch_hyperliquid_live():
     }
 
 
+def fetch_coingecko_derivs_fallback(needed):
+    """当 Binance/Bybit 官方直连因美国/GitHub Actions 节点地区限制返回 451/403 时，
+    使用 CoinGecko 免费公开衍生品接口（无需 API Key）补齐对应交易所的实时 BTCUSDT 永续资金费率与美元持仓量。
+    注：CoinGecko funding_rate 字段单位为百分比（如 -0.0016 = -0.0016%），除以 100 转为小数。"""
+    cg_map = {
+        "binance": ("binance_futures", "BTCUSDT"),
+        "bybit": ("bybit", "BTCUSDT"),
+        "okx": ("okex_swap", "BTC-USDT-SWAP"),
+    }
+    targets = {k: cg_map[k] for k in needed if k in cg_map}
+    if not targets:
+        return {}
+    rows = http_get_json("https://api.coingecko.com/api/v3/derivatives", timeout=20, retries=1)
+    out = {}
+    for row in rows if isinstance(rows, list) else []:
+        if (row.get("contract_type") or "").lower() != "perpetual":
+            continue
+        ex_id = (row.get("exchange_id") or "").lower()
+        sym = (row.get("symbol") or "").upper()
+        for name, (want_ex, want_sym) in targets.items():
+            if name in out:
+                continue
+            if ex_id == want_ex and sym == want_sym:
+                fr_pct = row.get("funding_rate")
+                oi_usd = row.get("open_interest")
+                px = row.get("price")
+                if fr_pct is not None and oi_usd and float(oi_usd) > 0:
+                    raw_dec = float(fr_pct) / 100.0
+                    out[name] = {
+                        "exchange": name,
+                        "symbol": want_sym,
+                        "ok": True,
+                        "source": "coingecko_public_relay",
+                        "rawRate": raw_dec,
+                        "intervalHours": 8.0,
+                        "rate8h": normalize_to_8h(raw_dec, 8.0),
+                        "oiUsd": round(float(oi_usd), 2),
+                        "markPrice": round(float(px), 2) if px else None,
+                        "ts": int(time.time() * 1000),
+                    }
+    return out
+
+
 def fetch_all_live():
     fetchers = {
         "binance": fetch_binance_live,
@@ -339,6 +382,15 @@ def fetch_all_live():
                 "ok": False,
                 "error": str(e)[:180],
             }
+    if failed:
+        try:
+            fb = fetch_coingecko_derivs_fallback(failed)
+            for name, entry in fb.items():
+                exchanges[name] = entry
+                if name in failed:
+                    failed.remove(name)
+        except Exception as e:
+            print(f"WARN coingecko fallback: {e}", file=sys.stderr)
     return exchanges, failed
 
 

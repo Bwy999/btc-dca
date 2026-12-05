@@ -20104,6 +20104,20 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     }).catch(function(e){return {exchange:"hyperliquid",ok:false,error:String(e)}});
 
     return Promise.all([pBin,pByb,pOkx,pHl]).then(function(arr){
+      var missing=arr.filter(function(x){return !x.ok&&(x.exchange==="binance"||x.exchange==="bybit"||x.exchange==="okx")});
+      var fillCg=missing.length?fJson("https://api.coingecko.com/api/v3/derivatives").then(function(rows){
+        var cmap={binance:["binance_futures","BTCUSDT"],bybit:["bybit","BTCUSDT"],okx:["okex_swap","BTC-USDT-SWAP"]};
+        missing.forEach(function(m){
+          var tgt=cmap[m.exchange];if(!tgt)return;
+          var hit=(rows||[]).find(function(r){return r&&String(r.contract_type||"").toLowerCase()==="perpetual"&&String(r.exchange_id||"").toLowerCase()===tgt[0]&&String(r.symbol||"").toUpperCase()===tgt[1]&&r.funding_rate!=null&&+r.open_interest>0});
+          if(hit){
+            var dec=(+hit.funding_rate)/100;
+            m.ok=true;m.symbol=tgt[1];m.rawRate=dec;m.intervalHours=8;m.rate8h=normalize8h(dec,8);m.oiUsd=+hit.open_interest;m.source="coingecko_public_relay";
+          }
+        });
+      }).catch(function(){}):Promise.resolve();
+      return fillCg.then(function(){return arr});
+    }).then(function(arr){
       var valid=arr.filter(function(x){return x.ok&&x.oiUsd>0});
       var w=computeWeighted(valid);
       if(w.rate8h==null)throw new Error("all_failed");
