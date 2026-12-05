@@ -984,6 +984,87 @@ body.sg-fs-lock{overflow:hidden!important}
   .sls-sens-val{font-size:26px}
   .sls-sim-grid{grid-template-columns:1fr}
 }
+
+/* === 价格概率分析（BTC Price Probability · 极简设计语言） === */
+.pp-card{margin-top:14px;background:var(--surface-card,var(--card));border:1px solid var(--border-subtle,rgba(128,128,128,.14));border-radius:16px;padding:18px 16px 14px;color:var(--text-primary)}
+.pp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pp-title{margin:0;font-size:16px;font-weight:700;letter-spacing:-.015em;color:var(--text-primary);line-height:1.3}
+.pp-head-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pp-src-tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--surface-subtle,rgba(128,128,128,.09));color:var(--text-secondary);white-space:nowrap}
+.pp-src-tag.opt{background:rgba(24,160,88,.10);color:#1f8a52}
+.pp-src-tag.hv{background:rgba(217,119,6,.11);color:#b45309}
+.pp-src-tag.stale{background:rgba(229,72,77,.11);color:#c93b3b}
+[data-theme="dark"] .pp-src-tag.opt{color:#4ade80}
+[data-theme="dark"] .pp-src-tag.hv{color:#fbbf24}
+[data-theme="dark"] .pp-src-tag.stale{color:#f87171}
+.pp-refresh{border:0;background:transparent;color:var(--text-tertiary);font-size:12px;font-weight:500;padding:4px 2px;cursor:pointer;line-height:1}
+.pp-refresh:hover{color:var(--accent,#f7931a)}
+.pp-stale-bar{display:none;margin:0 0 10px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,.10);color:var(--text-primary);font-size:11.5px;line-height:1.45}
+.pp-stale-bar.show{display:block}
+.pp-spot-lbl{font-size:12px;color:var(--text-tertiary);margin:0 0 4px}
+.pp-spot-val{font-size:30px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:var(--text-primary);line-height:1.15;margin-bottom:14px}
+.pp-periods{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.pp-periods button{border:0;background:transparent;color:var(--text-tertiary);font-size:12.5px;font-weight:500;padding:5px 11px;border-radius:999px;cursor:pointer;line-height:1.25}
+.pp-periods button.active{background:var(--surface-subtle,rgba(128,128,128,.12));color:var(--text-primary);font-weight:600}
+.pp-date-row{display:none;align-items:center;gap:8px;margin:-4px 0 12px;font-size:12px;color:var(--text-secondary)}
+.pp-date-row.show{display:flex}
+.pp-date-row input{border:1px solid var(--border-subtle,rgba(128,128,128,.24));border-radius:8px;background:transparent;color:var(--text-primary);font-size:12.5px;padding:4px 8px;height:32px;font-variant-numeric:tabular-nums}
+.pp-input-lbl{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.pp-input-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.pp-price-box{flex:1 1 auto;min-width:0;display:flex;align-items:center;border:1px solid var(--border-subtle,rgba(128,128,128,.22));border-radius:12px;padding:0 12px;height:40px;background:transparent}
+.pp-price-box:focus-within{border-color:var(--accent,#f7931a)}
+.pp-price-box span{font-size:14px;color:var(--text-tertiary);margin-right:4px}
+.pp-price-box input{border:0;background:transparent;color:var(--text-primary);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;width:100%;min-width:0;outline:none}
+.pp-quick-btn{border:1px solid var(--border-subtle,rgba(128,128,128,.20));background:transparent;color:var(--text-secondary);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;height:40px;padding:0 12px;border-radius:12px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.pp-quick-btn:hover{border-color:var(--accent,#f7931a);color:var(--accent,#f7931a)}
+.pp-result{padding:14px;border-radius:12px;border:1px solid var(--border-subtle,rgba(128,128,128,.14));margin-bottom:16px}
+.pp-res-desc{font-size:12.5px;color:var(--text-secondary);margin-bottom:6px;line-height:1.4}
+.pp-res-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pp-res-prob{font-size:30px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.1}
+.pp-res-prob.up{color:#2d8a5b}
+.pp-res-prob.dn{color:#b84245}
+.pp-res-prob.neu{color:var(--text-primary)}
+[data-theme="dark"] .pp-res-prob.up{color:#52b788}
+[data-theme="dark"] .pp-res-prob.dn{color:#e06c75}
+.pp-res-pct{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.pp-res-pct.up{color:#2d8a5b}
+.pp-res-pct.dn{color:#b84245}
+[data-theme="dark"] .pp-res-pct.up{color:#52b788}
+[data-theme="dark"] .pp-res-pct.dn{color:#e06c75}
+.pp-res-track{height:7px;border-radius:999px;background:var(--surface-subtle,rgba(128,128,128,.14));overflow:hidden;margin-bottom:8px}
+.pp-res-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.pp-res-fill.up{background:#3c9d6c}
+.pp-res-fill.dn{background:#c9575a}
+.pp-res-fill.neu{background:var(--text-tertiary)}
+.pp-res-sub{font-size:11.5px;color:var(--text-tertiary);font-variant-numeric:tabular-nums;line-height:1.45}
+.pp-poly-row{display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle,rgba(128,128,128,.12));font-size:11.5px;color:var(--text-secondary);justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pp-poly-row.show{display:flex}
+.pp-ladder-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:14px;border-top:1px solid var(--border-subtle,rgba(128,128,128,.14));margin-bottom:10px}
+.pp-ladder-title{font-size:14px;font-weight:700;color:var(--text-primary)}
+.pp-ladder-sub{font-size:12px;color:var(--text-tertiary)}
+.pp-ladder{display:flex;flex-direction:column;gap:4px}
+.pp-row{display:grid;grid-template-columns:86px 1fr 54px;align-items:center;gap:10px;padding:7px 6px;border-radius:8px;border:0;background:transparent;width:100%;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .12s}
+.pp-row:hover,.pp-row.active{background:var(--surface-subtle,rgba(128,128,128,.09))}
+.pp-row-p{font-size:13.5px;font-weight:600;white-space:nowrap}
+.pp-row-p.up{color:#2d8a5b}
+.pp-row-p.dn{color:#b84245}
+[data-theme="dark"] .pp-row-p.up{color:#52b788}
+[data-theme="dark"] .pp-row-p.dn{color:#e06c75}
+.pp-row-bar{height:8px;border-radius:999px;background:var(--surface-subtle,rgba(128,128,128,.10));overflow:hidden}
+.pp-row-bar>i{display:block;height:100%;border-radius:999px;min-width:3px}
+.pp-row-bar>i.up{background:#3c9d6c}
+.pp-row-bar>i.dn{background:#c9575a}
+.pp-row-v{font-size:13.5px;font-weight:600;color:var(--text-primary);text-align:right;white-space:nowrap}
+.pp-spot-div{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;margin:4px 0;border-radius:9px;background:var(--surface-subtle,rgba(128,128,128,.09));font-variant-numeric:tabular-nums}
+.pp-spot-div b{font-size:13.5px;font-weight:700;color:var(--text-primary)}
+.pp-spot-div span{font-size:11.5px;color:var(--text-tertiary)}
+.pp-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle,rgba(128,128,128,.12));display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+@media (max-width:420px){
+  .pp-spot-val,.pp-res-prob{font-size:26px}
+  .pp-row{grid-template-columns:76px 1fr 48px;gap:8px}
+  .pp-quick-btn{padding:0 10px;font-size:12px}
+}
+
 </style>
   <noscript><style>body.booting{display:block!important;background:#fff}</style><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <style>/* V24.5 C-1 · single source of truth: dark defaults, light overrides */
@@ -5576,18 +5657,55 @@ function calculateLedger(ledger, currentRate, price) {
       </details>
     </div>
   <div class="liq-prob etf-sec"><div class="liq-prob-head"><h3 class="liq-prob-title">ETF 资金流</h3><button type="button" class="mini-toggle liq-refresh-btn" id="etfRefreshBtn">更新</button></div><div class="stx" id="etfX" aria-label="ETF 资金流"><div class="stx-empty">等待数据</div></div></div>
-  <div class="liq-prob"><h3 class="liq-prob-title">预测市场</h3><div class="tiles"><div class="tile prob">
-        <div class="tile-name"><span class="tile-live"></span>跌破 $50K 概率<span class="fresh-badge" id="freshProb50">--</span></div>
-        <span class="prob-wrap"><input id="spb" type="number" inputmode="decimal" step="0.1" placeholder="--" oninput="sig()" aria-label="跌破五万美元概率" /><span class="prob-unit" aria-hidden="true">%</span></span>
-        <div class="tile-status" id="ss5"></div>
-        <div class="tile-hint">当年市场隐含概率 %</div>
-      </div><div class="tile prob">
-        <div class="tile-name"><span class="tile-live"></span>突破 $100K 概率<span class="fresh-badge" id="freshProb90">--</span></div>
-        <span class="prob-wrap"><input id="spu" type="number" inputmode="decimal" step="0.1" placeholder="--" oninput="sig()" aria-label="突破十万美元概率" /><span class="prob-unit" aria-hidden="true">%</span></span>
-        <div class="tile-status" id="ss6"></div>
-        <div class="tile-hint">当年 · 未关闭市场 %</div>
-      </div></div></div>
-  </section></details>
+  <div class="pp-card" id="priceProbCard" aria-label="价格概率分析">
+      <div class="pp-head">
+        <h3 class="pp-title">价格概率分析</h3>
+        <div class="pp-head-right">
+          <span class="pp-src-tag" id="ppSrcTag">等待数据</span>
+          <button type="button" class="pp-refresh" id="ppRefreshBtn">更新</button>
+        </div>
+      </div>
+      <div class="pp-stale-bar" id="ppStaleBar" role="status"></div>
+      <div class="pp-spot-lbl">BTC 实时现价</div>
+      <div class="pp-spot-val num" id="ppSpotVal">--</div>
+      <div class="pp-periods" id="ppPeriods" role="tablist" aria-label="预测周期">
+        <button type="button" data-days="7" aria-selected="false">7天</button>
+        <button type="button" class="active" data-days="30" aria-selected="true">30天</button>
+        <button type="button" data-days="90" aria-selected="false">90天</button>
+        <button type="button" data-days="180" aria-selected="false">180天</button>
+        <button type="button" data-days="365" aria-selected="false">1年</button>
+        <button type="button" data-days="custom" aria-selected="false">自定义</button>
+      </div>
+      <div class="pp-date-row" id="ppDateRow">
+        <label for="ppDateInput">截止日期 (UTC)</label>
+        <input id="ppDateInput" type="date" aria-label="自定义截止日期" />
+      </div>
+      <label class="pp-input-lbl" for="ppTargetInput">自定义目标价格 (USD)</label>
+      <div class="pp-input-row">
+        <div class="pp-price-box"><span>$</span><input id="ppTargetInput" type="number" inputmode="decimal" step="500" min="1" placeholder="输入目标价" aria-label="目标价格" /></div>
+        <button type="button" class="pp-quick-btn" data-q="-0.2">-20%</button>
+        <button type="button" class="pp-quick-btn" data-q="0.2">+20%</button>
+      </div>
+      <div class="pp-result" id="ppResult">
+        <div class="pp-res-desc" id="ppResDesc">等待实时价格与波动率数据…</div>
+        <div class="pp-res-main">
+          <div class="pp-res-prob neu num" id="ppResProb">--</div>
+          <div class="pp-res-pct num" id="ppResPct">--</div>
+        </div>
+        <div class="pp-res-track"><div class="pp-res-fill neu" id="ppResFill" style="width:0%"></div></div>
+        <div class="pp-res-sub" id="ppResSub">首次触及概率（First Passage）· 非期权 Delta</div>
+        <div class="pp-poly-row" id="ppPolyRow"><span id="ppPolyLabel">Polymarket 市场合约</span><b id="ppPolyVal">--</b></div>
+      </div>
+      <div class="pp-ladder-head">
+        <span class="pp-ladder-title">价格概率分布</span>
+        <span class="pp-ladder-sub" id="ppLadderSub">未来 30 天内触及</span>
+      </div>
+      <div class="pp-ladder" id="ppLadder"></div>
+      <div class="pp-foot">
+        <span id="ppFootMeta">数据来源：等待同步</span>
+        <span id="ppFootTime">尚未更新</span>
+      </div>
+    </div></section></details>
 
 <div class="module-fold" id="oldCoinsEntry" data-module="oldcoins"><a href="./old-coins.html" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;text-decoration:none;color:inherit;min-height:66px;"><div><b style="display:block;font-size:14px;font-weight:700;line-height:1.4;color:var(--text-primary);">老比特币异动筛选器</b><small style="display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--text-secondary);margin-top:3px;">2011 至今全历史 · 自定义币龄、移动量与 LTH 利润筛选</small></div><span style="font-size:18px;color:var(--text-tertiary);line-height:1;">›</span></a></div>
 
@@ -13380,14 +13498,14 @@ function renderPuellMarket(value){
   out.style.color=state[1];
 }
 function sig(persist=true,render=true){
-  const lthRaw=$("slth").value,lth=lthRaw===""?null:+lthRaw,curp=S.price,lo=+$("slo").value||0,hi=+$("shi").value||0,bl=+$("sbl").value||0,wm=+$("swm").value||0,sp=+$("ssp").value||0,hv=+$("shv").value||0,pb=+$("spb").value||0,pu=+$("spu").value||0;
+  const lthRaw=$("slth").value,lth=lthRaw===""?null:+lthRaw,curp=S.price,lo=+$("slo").value||0,hi=+$("shi").value||0,bl=+$("sbl").value||0,wm=+$("swm").value||0,sp=+$("ssp").value||0,hv=+$("shv").value||0,pb=($("spb")?+$("spb").value:0)||0,pu=($("spu")?+$("spu").value:0)||0;
   if(lo&&hi){const bel=curp<lo,abv=curp>hi,span=Math.max(1,hi-lo),pos=Math.min(100,Math.max(0,(curp-lo)/span*100)),labelPos=Math.min(78,Math.max(22,pos)),pcm=Math.round(Math.min(100,Math.max(0,(hi-curp)/span*100)));sst("ss0",bel?"全网亏损":abv?"全面盈利":`约${pcm}%承压`,bel?"var(--market-positive)":abv?"var(--text-secondary)":pcm>60?"var(--market-negative)":"var(--market-caution)");$("sloFmt").textContent=fmtPriceK(lo);$("shiFmt").textContent=fmtPriceK(hi);$("minerDot").style.left=pos.toFixed(1)+"%";$("minerNow").style.left=labelPos.toFixed(1)+"%";$("minerNow").textContent="当前 "+fmtPriceK(curp)}
   if(bl){const r=curp/bl;sst("ss1",r<1?"极低估":r<1.5?`${r.toFixed(2)}x 合理`:r<2.5?`${r.toFixed(2)}x 偏高`:`${r.toFixed(2)}x 高估`,r<1?"var(--market-positive)":r<1.5?"var(--market-warning)":r<2.5?"var(--market-caution)":"var(--market-negative)")}
   if(wm){const r=curp/wm;sst("ss2",r<1?"历史底部区":r<1.5?`${r.toFixed(2)}x 正常`:r<2.5?`${r.toFixed(2)}x 偏高`:`${r.toFixed(2)}x 高估`,r<1?"var(--market-positive)":r<1.5?"var(--market-warning)":r<2.5?"var(--market-caution)":"var(--market-negative)")}
   if(sp)sst("ss3",sp<.97?"深度投降 买入":sp<1?"轻度投降":sp<1.05?"获利了结":"顶部信号",sp<.97?"var(--market-positive)":sp<1?"var(--market-warning)":sp<1.05?"var(--text-secondary)":"var(--market-negative)");
   let hb=0;if(hv){sst("ss4",hv+" 天"+(hv>500?" · 尚早":hv>180?" · 接近":" · 冲刺"),hv>500?"var(--text-secondary)":hv>180?"var(--market-warning)":"var(--market-positive)");hb=renderHalvingProgress(hv)}else renderHalvingProgress(0);
-  if(pb)sst("ss5",pb<10?"可能性很低":pb<25?"可能性偏低":pb<40?"可能性中等":"可能性偏高",pb<10?"var(--market-positive)":pb<25?"var(--market-warning)":pb<40?"var(--market-caution)":"var(--market-negative)");
-  if(pu)sst("ss6",pu<20?"可能性很低":pu<40?"可能性偏低":pu<60?"五五开":pu<80?"可能性偏高":"可能性很高",pu<20?"var(--market-negative)":pu<40?"var(--market-caution)":pu<60?"var(--text-secondary)":"var(--market-positive)");
+  if(pb&&$("ss5"))sst("ss5",pb<10?"可能性很低":pb<25?"可能性偏低":pb<40?"可能性中等":"可能性偏高",pb<10?"var(--market-positive)":pb<25?"var(--market-warning)":pb<40?"var(--market-caution)":"var(--market-negative)");
+  if(pu&&$("ss6"))sst("ss6",pu<20?"可能性很低":pu<40?"可能性偏低":pu<60?"五五开":pu<80?"可能性偏高":"可能性很高",pu<20?"var(--market-negative)":pu<40?"var(--market-caution)":pu<60?"var(--text-secondary)":"var(--market-positive)");
   renderLthNupl(lth);
   S.sigs={lo,hi,bl,wm,sp,hv,hb,pb,pu,lth};if(persist)saveState();if(render)renderAction();
 }
@@ -18356,6 +18474,484 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     if(!$("slsCard"))return;
     bind();
     loadData(false);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script><script>
+(function(){
+  "use strict";
+  var LS_KEY="btc_price_prob_v1",REFRESH_MS=60000,CACHE_MAX_AGE=15*60*1000;
+  var MONTHS={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+  var LADDER_PCTS=[0.50,0.30,0.20,0.10,0.05,-0.05,-0.10,-0.20,-0.30,-0.50];
+  var state={
+    spot:0,termCurve:[],hvMap:{},polyMarkets:[],
+    sourceKind:"none",sourceLabel:"",updatedTs:0,stale:false,staleMsg:"",
+    days:30,customDate:"",targetPrice:null,userEditedTarget:false,loading:false,retryCount:0
+  };
+
+  function $(id){return document.getElementById(id)}
+  function getJson(url,ms){return typeof tryFetch==="function"?tryFetch(url,ms||15000):fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+  function fmtUsd(v,dec){if(!isFinite(v))return "--";return "$"+v.toLocaleString("en-US",{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0})}
+  function fmtPctSigned(v){if(!isFinite(v))return "--";return (v>0?"+":(v<0?"−":""))+Math.abs(v*100).toFixed(2)+"%"}
+  function fmtProb(p){if(!isFinite(p))return "--";var pct=Math.max(0,Math.min(100,p*100));return pct>=99.95?"99.9%":(pct>0&&pct<0.1?"<0.1%":pct.toFixed(1)+"%")}
+
+  // --- Pure Mathematical Core (exposed via window.__sgPriceProb for strict unit testing) ---
+  // Standard Normal CDF (Abramowitz & Stegun 7.1.26, max error < 1.5e-7)
+  function normCdf(x){
+    if(x<-8)return 0;if(x>8)return 1;
+    var sign=x<0?-1:1,ax=Math.abs(x)/Math.SQRT2;
+    var t=1/(1+0.3275911*ax);
+    var erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-ax*ax);
+    return 0.5*(1+sign*erf);
+  }
+
+  // Exact First Passage (One-Touch) Probability under GBM with drift mu = -0.5 * sigma^2
+  // Guarantees:
+  //   1. Strictly > terminal N(d2) (never substitutes Delta or N(d2))
+  //   2. Strictly non-decreasing in total variance V = sigma^2 * T (and thus in T)
+  //   3. Strictly non-increasing in |ln(K/S0)| for same direction
+  function firstPassageProb(spot,target,days,sigmaAnnual){
+    if(!(spot>0)||!(target>0)||!(days>0)||!(sigmaAnnual>0))return NaN;
+    if(Math.abs(target-spot)/spot<1e-9)return 1;
+    var T=days/365,varT=sigmaAnnual*sigmaAnnual*T,sT=Math.sqrt(varT);
+    if(!(sT>0))return 0;
+    var p;
+    if(target>spot){
+      var b=Math.log(target/spot);
+      var d1=(-b-0.5*varT)/sT,d2=(-b+0.5*varT)/sT;
+      p=normCdf(d1)+(spot/target)*normCdf(d2);
+    }else{
+      var m=Math.log(spot/target);
+      var e1=(-m+0.5*varT)/sT,e2=(-m-0.5*varT)/sT;
+      // Note: exp(-2*mu*m/sigma^2) = exp(+m) = spot/target; guard overflow via log-space if needed
+      var term2=e2<-7?0:(spot/target)*normCdf(e2);
+      p=normCdf(e1)+term2;
+    }
+    return Math.max(0,Math.min(1,p));
+  }
+
+  // Build arbitrage-free monotone total-variance term curve from Deribit option summaries
+  function buildDeribitTermCurve(summaries,nowMs){
+    if(!Array.isArray(summaries)||!summaries.length)return [];
+    var now=nowMs||Date.now(),byExp={};
+    for(var i=0;i<summaries.length;i++){
+      var r=summaries[i];if(!r||!r.instrument_name)continue;
+      var iv=+r.mark_iv,und=+r.underlying_price;
+      if(!(iv>5&&iv<400)||!(und>100))continue;
+      var m=/^BTC-(\d{1,2})([A-Z]{3})(\d{2})-(\d+)-([CP])$/.exec(r.instrument_name);
+      if(!m)continue;
+      var mon=MONTHS[m[2]];if(!mon)continue;
+      var expMs=Date.UTC(2000+(+m[3]),mon-1,+m[1],8,0,0);
+      var days=(expMs-now)/86400000;
+      if(days<0.5)continue;
+      var k=m[3]+m[2]+m[1];
+      if(!byExp[k])byExp[k]={days:days,und:und,opts:[]};
+      byExp[k].opts.push({strike:+m[4],iv:iv/100,oi:+r.open_interest||0});
+    }
+    var curve=[];
+    Object.keys(byExp).forEach(function(k){
+      var g=byExp[k];if(g.opts.length<2)return;
+      // Pick ATM IV (average of up to 2 strikes closest to underlying)
+      g.opts.sort(function(a,b){return Math.abs(a.strike-g.und)-Math.abs(b.strike-g.und)});
+      var atmIv=g.opts.length>=2?(g.opts[0].iv+g.opts[1].iv)/2:g.opts[0].iv;
+      var T=g.days/365;
+      curve.push({days:g.days,atmIv:atmIv,totalVar:atmIv*atmIv*T,opts:g.opts.slice(0,40)});
+    });
+    curve.sort(function(a,b){return a.days-b.days});
+    // Enforce non-decreasing total variance (eliminates stale calendar arbitrage & guarantees time-monotonicity)
+    var maxV=0;
+    for(var j=0;j<curve.length;j++){
+      if(curve[j].totalVar<maxV){
+        curve[j].totalVar=maxV;
+        curve[j].atmIv=Math.sqrt(maxV/(curve[j].days/365));
+      }else{
+        maxV=curve[j].totalVar;
+      }
+    }
+    return curve;
+  }
+
+  // Interpolate annualized IV for any target horizon (days) using monotone total variance V(T)
+  function interpolateTermIv(termCurve,days){
+    if(!termCurve||!termCurve.length||!(days>0))return NaN;
+    var T=days/365;
+    if(days<=termCurve[0].days){
+      // Scale total variance proportionally below shortest expiry (keeps V(T) strictly increasing from 0)
+      return termCurve[0].atmIv;
+    }
+    var last=termCurve[termCurve.length-1];
+    if(days>=last.days){
+      // Extrapolate with constant forward variance rate beyond longest expiry
+      var vExt=last.totalVar+last.atmIv*last.atmIv*(T-last.days/365);
+      return Math.sqrt(vExt/T);
+    }
+    for(var i=1;i<termCurve.length;i++){
+      var a=termCurve[i-1],b=termCurve[i];
+      if(days<=b.days){
+        var w=(days-a.days)/(b.days-a.days);
+        var vInterp=a.totalVar+w*(b.totalVar-a.totalVar);
+        return Math.sqrt(Math.max(1e-8,vInterp)/T);
+      }
+    }
+    return last.atmIv;
+  }
+
+  // Historical realized volatility fallback from daily BTC closes (annualized sqrt(365))
+  function computeRealizedVol(prices,lookbackDays){
+    if(!Array.isArray(prices)||prices.length<15)return NaN;
+    var win=Math.min(prices.length-1,Math.max(14,lookbackDays||60));
+    var slice=prices.slice(prices.length-1-win);
+    var rets=[];
+    for(var i=1;i<slice.length;i++){
+      if(slice[i]>0&&slice[i-1]>0)rets.push(Math.log(slice[i]/slice[i-1]));
+    }
+    if(rets.length<10)return NaN;
+    var mean=rets.reduce(function(a,b){return a+b},0)/rets.length;
+    var sq=rets.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/(rets.length-1);
+    return Math.sqrt(sq*365);
+  }
+
+  // Round dynamic target price cleanly based on magnitude
+  function niceTargetPrice(raw){
+    if(!(raw>0))return 1;
+    var step=raw>=50000?1000:(raw>=10000?500:(raw>=1000?100:10));
+    return Math.max(step,Math.round(raw/step)*step);
+  }
+
+  // Generate dynamic ±5%, ±10%, ±20%, ±30%, ±50% ladder with guaranteed directional monotonicity
+  function buildLadder(spot,days,sigma){
+    if(!(spot>0)||!(days>0)||!(sigma>0))return [];
+    var rows=LADDER_PCTS.map(function(pct){
+      var price=niceTargetPrice(spot*(1+pct));
+      var prob=firstPassageProb(spot,price,days,sigma);
+      return {pct:pct,price:price,dir:pct>0?"up":"dn",prob:prob};
+    });
+    return rows;
+  }
+
+  function getActiveSigma(days){
+    if(state.termCurve&&state.termCurve.length){
+      var iv=interpolateTermIv(state.termCurve,days);
+      if(isFinite(iv)&&iv>0)return {sigma:iv,kind:"opt",label:"期权模型估算 · Deribit IV"};
+    }
+    var hvKey=days<=14?"30":(days<=60?"60":(days<=150?"90":"180"));
+    var hv=state.hvMap[hvKey]||state.hvMap["60"]||state.hvMap["90"];
+    if(isFinite(hv)&&hv>0)return {sigma:hv,kind:"hv",label:"历史波动率估算（备用）"};
+    return {sigma:NaN,kind:"none",label:"数据不足"};
+  }
+
+  // Optional Polymarket matching (ONLY when exact target price within ±2%, same direction & close expiry)
+  function matchPolymarket(target,dir,days){
+    if(!state.polyMarkets||!state.polyMarkets.length||!(target>0))return null;
+    var deadlineMs=Date.now()+days*86400000;
+    for(var i=0;i<state.polyMarkets.length;i++){
+      var pm=state.polyMarkets[i];
+      if(pm.dir!==dir)continue;
+      if(Math.abs(pm.target-target)/target>0.02)continue;
+      if(Math.abs(pm.endMs-deadlineMs)>15*86400000)continue;
+      return pm;
+    }
+    return null;
+  }
+
+  // --- Data Fetching, Caching, Retry & Fallback ---
+  function readCache(){try{var c=JSON.parse(localStorage.getItem(LS_KEY)||"null");return (c&&c.spot>0)?c:null}catch(e){return null}}
+  function writeCache(){
+    try{
+      localStorage.setItem(LS_KEY,JSON.stringify({
+        spot:state.spot,
+        termCurve:state.termCurve.map(function(x){return {days:x.days,atmIv:x.atmIv,totalVar:x.totalVar}}),
+        hvMap:state.hvMap,
+        sourceKind:state.sourceKind,
+        updatedTs:state.updatedTs
+      }));
+    }catch(e){}
+  }
+
+  async function loadFallbackHv(){
+    var ps=[];
+    if(window.S&&Array.isArray(window.S.bvRows)&&window.S.bvRows.length>40){
+      ps=window.S.bvRows.map(function(r){return +r.p}).filter(function(v){return v>0});
+    }
+    if(ps.length<40&&window.__sgV28&&typeof window.__sgV28.json==="function"){
+      try{
+        var st=await window.__sgV28.json("./data/stablecoins.json",false,6000);
+        if(st&&Array.isArray(st.p))ps=st.p.map(Number).filter(function(v){return v>0});
+      }catch(e){}
+    }
+    if(ps.length<40){
+      try{
+        var ch=window.__sgV28?await window.__sgV28.charts(false):null;
+        if(ch&&Array.isArray(ch.p))ps=ch.p.map(Number).filter(function(v){return v>0});
+      }catch(e){}
+    }
+    var out={};
+    [30,60,90,180].forEach(function(w){
+      var v=computeRealizedVol(ps,w);
+      if(isFinite(v)&&v>0.05)out[String(w)]=v;
+    });
+    return out;
+  }
+
+  async function loadPolymarketTouch(){
+    try{
+      var arr=await getJson("https://gamma-api.polymarket.com/events?closed=false&limit=30&tag=bitcoin",10000);
+      if(!Array.isArray(arr))return [];
+      var out=[];
+      arr.forEach(function(ev){
+        var ms=(ev&&ev.markets)||[];
+        ms.forEach(function(m){
+          var q=String(m.question||"");
+          var hit=/bitcoin|btc/i.test(q)&&/\$?(\d{2,3})[,.]?(\d{3})|\$?(\d{2,3})k/i.exec(q);
+          var isUp=/reach|hit|above|over/i.test(q),isDn=/dip|drop|below|under|fall/i.test(q);
+          if(!hit||(!isUp&&!isDn))return;
+          var tgt=hit[3]?+hit[3]*1000:+(hit[1]+hit[2]);
+          var op=m.outcomePrices;if(typeof op==="string"){try{op=JSON.parse(op)}catch(e){op=null}}
+          var prob=Array.isArray(op)&&op.length?+op[0]:NaN;
+          var endMs=Date.parse(m.endDate||ev.endDate||"");
+          if(tgt>1000&&isFinite(prob)&&prob>=0&&prob<=1&&isFinite(endMs)&&endMs>Date.now()){
+            out.push({target:tgt,dir:isDn&&!isUp?"dn":"up",prob:prob,endMs:endMs,title:q});
+          }
+        });
+      });
+      return out;
+    }catch(e){return []}
+  }
+
+  async function refreshData(force){
+    if(state.loading)return;
+    state.loading=true;
+    var tag=$("ppSrcTag");if(tag&&!state.spot)tag.textContent="加载中…";
+    try{
+      var [idxRes,optRes,hvMap,polyRes]=await Promise.all([
+        getJson("https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd",12000).catch(function(){return null}),
+        getJson("https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option",15000).catch(function(){return null}),
+        loadFallbackHv().catch(function(){return {}}),
+        (force||!state.polyMarkets.length)?loadPolymarketTouch():Promise.resolve(state.polyMarkets)
+      ]);
+      var liveSpot=(idxRes&&idxRes.result&&+idxRes.result.index_price>0)?+idxRes.result.index_price:((window.S&&+window.S.price>0)?+window.S.price:0);
+      var curve=(optRes&&Array.isArray(optRes.result))?buildDeribitTermCurve(optRes.result,Date.now()):[];
+      if(Object.keys(hvMap).length)state.hvMap=hvMap;
+      if(Array.isArray(polyRes))state.polyMarkets=polyRes;
+
+      if(liveSpot>0&&(curve.length>0||Object.keys(state.hvMap).length>0)){
+        state.spot=liveSpot;
+        if(curve.length>0){
+          state.termCurve=curve;
+          state.sourceKind="opt";
+          state.stale=false;state.staleMsg="";
+        }else{
+          state.sourceKind="hv";
+          state.stale=false;state.staleMsg="Deribit 期权接口暂不可用，已切换至本站 BTC 历史波动率备用模型。";
+        }
+        state.updatedTs=Date.now();
+        state.retryCount=0;
+        if(!state.userEditedTarget||!(state.targetPrice>0)){
+          state.targetPrice=niceTargetPrice(state.spot*0.8);
+          var inp=$("ppTargetInput");if(inp)inp.value=state.targetPrice;
+        }
+        writeCache();
+      }else{
+        throw new Error("no live spot or vol");
+      }
+    }catch(e){
+      var c=readCache();
+      if(state.spot>0||c){
+        if(!state.spot&&c){
+          state.spot=c.spot;state.termCurve=c.termCurve||[];state.hvMap=c.hvMap||{};
+          state.sourceKind=c.sourceKind||"hv";state.updatedTs=c.updatedTs||0;
+          if(!state.targetPrice){state.targetPrice=niceTargetPrice(state.spot*0.8);var inp=$("ppTargetInput");if(inp)inp.value=state.targetPrice}
+        }
+        state.stale=true;
+        state.staleMsg="行情或期权接口请求失败，已保留上次有效数据（数据已过期）。";
+      }else{
+        state.stale=true;
+        state.staleMsg="暂无法获取实时价格与波动率数据，点按「更新」重试。";
+      }
+    }finally{
+      state.loading=false;
+      render();
+    }
+  }
+
+  function fmtTime(ts){
+    if(!ts)return "尚未更新";
+    var d=new Date(ts);
+    return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
+  }
+  function deadlineStr(days){
+    return new Date(Date.now()+days*86400000).toISOString().slice(0,10);
+  }
+
+  function render(){
+    var spot=state.spot||((window.S&&+window.S.price>0)?+window.S.price:0);
+    var staleBar=$("ppStaleBar");
+    if(staleBar){
+      if(state.staleMsg){staleBar.textContent=state.staleMsg;staleBar.className="pp-stale-bar show"}
+      else{staleBar.textContent="";staleBar.className="pp-stale-bar"}
+    }
+    $("ppSpotVal").textContent=spot>0?fmtUsd(spot,2):"--";
+
+    var volInfo=getActiveSigma(state.days);
+    var tag=$("ppSrcTag");
+    if(tag){
+      if(state.stale){tag.textContent="数据已过期";tag.className="pp-src-tag stale"}
+      else if(volInfo.kind==="opt"){tag.textContent="期权模型估算";tag.className="pp-src-tag opt"}
+      else if(volInfo.kind==="hv"){tag.textContent="历史波动率备用";tag.className="pp-src-tag hv"}
+      else{tag.textContent="等待数据";tag.className="pp-src-tag"}
+    }
+
+    var days=state.days,target=state.targetPrice;
+    var dl=deadlineStr(days);
+    $("ppLadderSub").textContent="未来 "+Math.round(days)+" 天内触及";
+
+    var descEl=$("ppResDesc"),probEl=$("ppResProb"),pctEl=$("ppResPct"),fillEl=$("ppResFill"),subEl=$("ppResSub"),polyRow=$("ppPolyRow");
+    if(!(spot>0)||!(volInfo.sigma>0)){
+      descEl.textContent="等待实时价格与波动率数据…";
+      probEl.textContent="--";probEl.className="pp-res-prob neu num";
+      pctEl.textContent="--";pctEl.className="pp-res-pct num";
+      fillEl.style.width="0%";fillEl.className="pp-res-fill neu";
+      if(polyRow)polyRow.className="pp-poly-row";
+    }else if(!(target>0)||!isFinite(target)){
+      descEl.textContent="请输入大于 0 的有效目标价格";
+      probEl.textContent="--";probEl.className="pp-res-prob neu num";
+      pctEl.textContent="--";pctEl.className="pp-res-pct num";
+      fillEl.style.width="0%";fillEl.className="pp-res-fill neu";
+      if(polyRow)polyRow.className="pp-poly-row";
+    }else{
+      var isUp=target>=spot,dir=isUp?"up":"dn",chg=(target-spot)/spot;
+      var prob=firstPassageProb(spot,target,days,volInfo.sigma);
+      var actTxt=Math.abs(chg)<1e-4?"维持现价":(isUp?"上涨触及 ":"下跌触及 ");
+      descEl.textContent="未来 "+Math.round(days)+" 天内"+actTxt+fmtUsd(target,0)+" 的概率";
+      probEl.textContent=fmtProb(prob);
+      probEl.className="pp-res-prob num "+(Math.abs(chg)<1e-4?"neu":dir);
+      pctEl.textContent=fmtPctSigned(chg);
+      pctEl.className="pp-res-pct num "+(Math.abs(chg)<1e-4?"":dir);
+      fillEl.style.width=Math.max(2,Math.min(100,prob*100)).toFixed(1)+"%";
+      fillEl.className="pp-res-fill "+(Math.abs(chg)<1e-4?"neu":dir);
+      subEl.textContent="首次触及概率（First Passage）· "+(volInfo.kind==="opt"?"期权 IV ":"历史波动率 ")+(volInfo.sigma*100).toFixed(1)+"% · 截止 "+dl+" UTC";
+      var pm=matchPolymarket(target,dir,days);
+      if(polyRow){
+        if(pm){
+          $("ppPolyLabel").textContent="Polymarket 同条件市场合约";
+          $("ppPolyVal").textContent=fmtProb(pm.prob);
+          polyRow.className="pp-poly-row show";
+        }else{
+          polyRow.className="pp-poly-row";
+        }
+      }
+    }
+
+    // Dynamic ladder (±5%, ±10%, ±20%, ±30%, ±50%)
+    var ladEl=$("ppLadder");
+    if(ladEl&&spot>0&&volInfo.sigma>0){
+      var rows=buildLadder(spot,days,volInfo.sigma);
+      var upRows=rows.filter(function(r){return r.dir==="up"});
+      var dnRows=rows.filter(function(r){return r.dir==="dn"});
+      var renderRow=function(r){
+        var isAct=target>0&&Math.abs(r.price-target)<1;
+        var wPct=Math.max(2,Math.min(100,r.prob*100)).toFixed(1);
+        return '<button type="button" class="pp-row'+(isAct?" active":"")+'" data-p="'+r.price+'">'+
+          '<span class="pp-row-p '+r.dir+'">'+fmtUsd(r.price,0)+'</span>'+
+          '<span class="pp-row-bar"><i class="'+r.dir+'" style="width:'+wPct+'%"></i></span>'+
+          '<span class="pp-row-v">'+fmtProb(r.prob)+'</span>'+
+        '</button>';
+      };
+      var spotDiv='<div class="pp-spot-div"><b>'+fmtUsd(spot,0)+'</b><span>当前现价</span></div>';
+      ladEl.innerHTML=upRows.map(renderRow).join("")+spotDiv+dnRows.map(renderRow).join("");
+    }
+
+    $("ppFootMeta").textContent=volInfo.label+(volInfo.sigma>0?" · 波动率 "+(volInfo.sigma*100).toFixed(1)+"%":"")+" · 截止 "+dl+" UTC";
+    $("ppFootTime").textContent=(state.stale?"已过期 · ":"更新于 ")+fmtTime(state.updatedTs);
+  }
+
+  function bind(){
+    var refBtn=$("ppRefreshBtn");
+    if(refBtn)refBtn.addEventListener("click",function(){refreshData(true)});
+
+    var perSeg=$("ppPeriods"),dateRow=$("ppDateRow"),dateInp=$("ppDateInput");
+    if(perSeg)perSeg.addEventListener("click",function(e){
+      var b=e.target.closest("button[data-days]");if(!b)return;
+      perSeg.querySelectorAll("button").forEach(function(x){var on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-selected",on?"true":"false")});
+      var dAttr=b.getAttribute("data-days");
+      if(dAttr==="custom"){
+        if(dateRow)dateRow.classList.add("show");
+        if(dateInp){
+          var minD=new Date(Date.now()+86400000).toISOString().slice(0,10);
+          dateInp.min=minD;
+          if(!dateInp.value)dateInp.value=deadlineStr(45);
+          var diff=(Date.parse(dateInp.value+"T08:00:00Z")-Date.now())/86400000;
+          if(diff>=1)state.days=Math.min(1095,diff);
+        }
+      }else{
+        if(dateRow)dateRow.classList.remove("show");
+        state.days=+dAttr;
+      }
+      render();
+    });
+    if(dateInp)dateInp.addEventListener("change",function(){
+      var ms=Date.parse(dateInp.value+"T08:00:00Z");
+      if(isFinite(ms)&&ms>Date.now()+3600000){
+        state.days=Math.min(1095,(ms-Date.now())/86400000);
+        render();
+      }
+    });
+
+    var tgtInp=$("ppTargetInput");
+    if(tgtInp)tgtInp.addEventListener("input",function(){
+      var v=parseFloat(tgtInp.value);
+      state.userEditedTarget=true;
+      state.targetPrice=(isFinite(v)&&v>0)?v:null;
+      render();
+    });
+    var card=$("priceProbCard");
+    if(card)card.addEventListener("click",function(e){
+      var qb=e.target.closest("button.pp-quick-btn");
+      if(qb&&state.spot>0){
+        var q=parseFloat(qb.getAttribute("data-q"));
+        state.userEditedTarget=true;
+        state.targetPrice=niceTargetPrice(state.spot*(1+q));
+        if(tgtInp)tgtInp.value=state.targetPrice;
+        render();return;
+      }
+      var row=e.target.closest("button.pp-row[data-p]");
+      if(row){
+        state.userEditedTarget=true;
+        state.targetPrice=+row.getAttribute("data-p");
+        if(tgtInp)tgtInp.value=state.targetPrice;
+        render();
+      }
+    });
+
+    // 60-second visibility-guarded auto-refresh
+    setInterval(function(){
+      if(document.visibilityState==="visible")refreshData(false);
+    },REFRESH_MS);
+  }
+
+  window.__sgPriceProb={
+    normCdf:normCdf,
+    firstPassageProb:firstPassageProb,
+    buildDeribitTermCurve:buildDeribitTermCurve,
+    interpolateTermIv:interpolateTermIv,
+    computeRealizedVol:computeRealizedVol,
+    buildLadder:buildLadder,
+    niceTargetPrice:niceTargetPrice,
+    refresh:function(){return refreshData(true)}
+  };
+
+  function init(){
+    if(!$("priceProbCard"))return;
+    var c=readCache();
+    if(c){
+      state.spot=c.spot;state.termCurve=c.termCurve||[];state.hvMap=c.hvMap||{};
+      state.sourceKind=c.sourceKind||"hv";state.updatedTs=c.updatedTs||0;
+      state.targetPrice=niceTargetPrice(state.spot*0.8);
+      var inp=$("ppTargetInput");if(inp)inp.value=state.targetPrice;
+      render();
+    }
+    bind();
+    refreshData(false);
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

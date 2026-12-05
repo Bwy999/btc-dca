@@ -505,7 +505,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.3210a1ba2d.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.ccde8eb97c.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -556,7 +556,7 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.86e36d57bb.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.4d35d712aa.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -1463,18 +1463,55 @@ function calculateLedger(ledger, currentRate, price) {
       </details>
     </div>
   <div class="liq-prob etf-sec"><div class="liq-prob-head"><h3 class="liq-prob-title">ETF 资金流</h3><button type="button" class="mini-toggle liq-refresh-btn" id="etfRefreshBtn">更新</button></div><div class="stx" id="etfX" aria-label="ETF 资金流"><div class="stx-empty">等待数据</div></div></div>
-  <div class="liq-prob"><h3 class="liq-prob-title">预测市场</h3><div class="tiles"><div class="tile prob">
-        <div class="tile-name"><span class="tile-live"></span>跌破 $50K 概率<span class="fresh-badge" id="freshProb50">--</span></div>
-        <span class="prob-wrap"><input id="spb" type="number" inputmode="decimal" step="0.1" placeholder="--" oninput="sig()" aria-label="跌破五万美元概率" /><span class="prob-unit" aria-hidden="true">%</span></span>
-        <div class="tile-status" id="ss5"></div>
-        <div class="tile-hint">当年市场隐含概率 %</div>
-      </div><div class="tile prob">
-        <div class="tile-name"><span class="tile-live"></span>突破 $100K 概率<span class="fresh-badge" id="freshProb90">--</span></div>
-        <span class="prob-wrap"><input id="spu" type="number" inputmode="decimal" step="0.1" placeholder="--" oninput="sig()" aria-label="突破十万美元概率" /><span class="prob-unit" aria-hidden="true">%</span></span>
-        <div class="tile-status" id="ss6"></div>
-        <div class="tile-hint">当年 · 未关闭市场 %</div>
-      </div></div></div>
-  </section></details>
+  <div class="pp-card" id="priceProbCard" aria-label="价格概率分析">
+      <div class="pp-head">
+        <h3 class="pp-title">价格概率分析</h3>
+        <div class="pp-head-right">
+          <span class="pp-src-tag" id="ppSrcTag">等待数据</span>
+          <button type="button" class="pp-refresh" id="ppRefreshBtn">更新</button>
+        </div>
+      </div>
+      <div class="pp-stale-bar" id="ppStaleBar" role="status"></div>
+      <div class="pp-spot-lbl">BTC 实时现价</div>
+      <div class="pp-spot-val num" id="ppSpotVal">--</div>
+      <div class="pp-periods" id="ppPeriods" role="tablist" aria-label="预测周期">
+        <button type="button" data-days="7" aria-selected="false">7天</button>
+        <button type="button" class="active" data-days="30" aria-selected="true">30天</button>
+        <button type="button" data-days="90" aria-selected="false">90天</button>
+        <button type="button" data-days="180" aria-selected="false">180天</button>
+        <button type="button" data-days="365" aria-selected="false">1年</button>
+        <button type="button" data-days="custom" aria-selected="false">自定义</button>
+      </div>
+      <div class="pp-date-row" id="ppDateRow">
+        <label for="ppDateInput">截止日期 (UTC)</label>
+        <input id="ppDateInput" type="date" aria-label="自定义截止日期" />
+      </div>
+      <label class="pp-input-lbl" for="ppTargetInput">自定义目标价格 (USD)</label>
+      <div class="pp-input-row">
+        <div class="pp-price-box"><span>$</span><input id="ppTargetInput" type="number" inputmode="decimal" step="500" min="1" placeholder="输入目标价" aria-label="目标价格" /></div>
+        <button type="button" class="pp-quick-btn" data-q="-0.2">-20%</button>
+        <button type="button" class="pp-quick-btn" data-q="0.2">+20%</button>
+      </div>
+      <div class="pp-result" id="ppResult">
+        <div class="pp-res-desc" id="ppResDesc">等待实时价格与波动率数据…</div>
+        <div class="pp-res-main">
+          <div class="pp-res-prob neu num" id="ppResProb">--</div>
+          <div class="pp-res-pct num" id="ppResPct">--</div>
+        </div>
+        <div class="pp-res-track"><div class="pp-res-fill neu" id="ppResFill" style="width:0%"></div></div>
+        <div class="pp-res-sub" id="ppResSub">首次触及概率（First Passage）· 非期权 Delta</div>
+        <div class="pp-poly-row" id="ppPolyRow"><span id="ppPolyLabel">Polymarket 市场合约</span><b id="ppPolyVal">--</b></div>
+      </div>
+      <div class="pp-ladder-head">
+        <span class="pp-ladder-title">价格概率分布</span>
+        <span class="pp-ladder-sub" id="ppLadderSub">未来 30 天内触及</span>
+      </div>
+      <div class="pp-ladder" id="ppLadder"></div>
+      <div class="pp-foot">
+        <span id="ppFootMeta">数据来源：等待同步</span>
+        <span id="ppFootTime">尚未更新</span>
+      </div>
+    </div></section></details>
 
 <div class="module-fold" id="oldCoinsEntry" data-module="oldcoins"><a href="./old-coins.html" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;text-decoration:none;color:inherit;min-height:66px;"><div><b style="display:block;font-size:14px;font-weight:700;line-height:1.4;color:var(--text-primary);">老比特币异动筛选器</b><small style="display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--text-secondary);margin-top:3px;">2011 至今全历史 · 自定义币龄、移动量与 LTH 利润筛选</small></div><span style="font-size:18px;color:var(--text-tertiary);line-height:1;">›</span></a></div>
 
@@ -2869,7 +2906,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.86e36d57bb.js" data-inline="app"></script>
+<script defer src="assets/app.4d35d712aa.js" data-inline="app"></script>
 
 
 
@@ -2911,7 +2948,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.6df00e940d.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.e01edfc8ff.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>
