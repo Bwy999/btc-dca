@@ -61,11 +61,11 @@ assert.equal(simDn.price, 35000);
 
 const simZero = SLS.simulateScenario(50000, -25, 2000);
 assert.equal(simZero.outOfRange, true);
-assert.equal(simZero.message, "超出模型适用范围");
+assert.ok(simZero.message.includes("超出模型适用范围"));
 
 const simNeg = SLS.simulateScenario(50000, -30, 2500);
 assert.equal(simNeg.outOfRange, true);
-assert.equal(simNeg.message, "超出模型适用范围");
+assert.ok(simNeg.message.includes("超出模型适用范围"));
 
 // 5. Historical backtest & strict causal OOS (zero future leakage test)
 const N = 600;
@@ -94,3 +94,24 @@ const btB = SLS.computeWindowSeries({ days: days.slice(0, N - 15), sc: sc.slice(
 assert.equal(btA.oos.rmseModel, btB.oos.rmseModel, "strict causality: future shock cannot leak backward");
 
 console.log("PASS sls_test: all 14 assertions passed");
+
+// 6. Standardized sensitivity 4-level classification & market interpretation
+const th = { p25: 0.24, p50: 0.65, p75: 1.38, p90: 2.88 };
+assert.equal(SLS.classifySensitivity(0.15, th).level, "low");
+assert.equal(SLS.classifySensitivity(0.80, th).level, "norm");
+assert.equal(SLS.classifySensitivity(2.62, th).level, "high");
+assert.equal(SLS.classifySensitivity(3.50, th).level, "ext");
+
+const msg = SLS.buildMarketInterpretation(
+  { dSc: -1.05e9, btcPct: -0.1136 },
+  { dSc: -13.18e9, btcPct: -0.3114 },
+  { dSc: -25.27e9, btcPct: -0.1201 },
+  SLS.classifySensitivity(2.62, th)
+);
+assert.ok(msg.includes("收缩") && msg.includes("敏感度"), "auto interpretation detects contraction + high sensitivity");
+
+// 7. Scenario calculator extreme-coefficient guard & bounded validity
+const simExtreme = SLS.simulateScenario(53000, 10, 6500, { totalCapBillions: 282 });
+assert.equal(simExtreme.outOfRange, true, ">80% jump flagged out of linear model range");
+assert.ok(simExtreme.warning.includes("极端"), "extreme coefficient triggers warning");
+console.log("PASS sls_test (extended AHR999-style checks): all 21 assertions passed");

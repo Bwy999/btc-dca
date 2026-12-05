@@ -505,7 +505,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.1d31674dda.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.3210a1ba2d.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -1292,129 +1292,173 @@ function calculateLedger(ledger, currentRate, price) {
       <div id="liqRows"></div>
     </div>
     <div class="stx" id="stableX" aria-label="稳定币流动性"><div class="stx-empty">等待数据</div></div>
-    <div class="sls-card" id="slsCard" aria-label="稳定币流动性敏感系数">
+    <div class="sls-card" id="slsCard" aria-label="稳定币流动性指数">
       <div class="sls-head">
-        <h4 class="sls-title">稳定币流动性敏感系数</h4>
+        <h4 class="sls-title">稳定币流动性指数</h4>
         <div class="sls-head-actions">
           <button type="button" class="sls-refresh-link" id="slsRefreshBtn">更新</button>
           <button type="button" class="sls-info-btn" id="slsInfoBtn" aria-expanded="false" aria-controls="slsInfoPanel" aria-label="指标说明">i</button>
         </div>
       </div>
-      <div class="sls-subline" id="slsSubline">SLS · 等待完整 UTC 日数据</div>
-      <div class="sls-info-panel" id="slsInfoPanel" role="region" aria-label="SLS 计算原理与局限性">
-        <p><strong>计算原理：</strong>SLS = BTC 价格变化金额 ÷（稳定币市值变化金额 ÷ 10 亿美元）。当周期内稳定币净变化绝对值小于 1 亿美元时显示 N/A，避免分母过小失真。</p>
-        <p><strong>数据来源：</strong>稳定币每日流通市值取自 DefiLlama 官方接口（全球总市值 / USDT+USDC），BTC 价格复用本站 UTC 日收盘序列，按相同完整 UTC 日严格对齐，不静默填充缺失值。</p>
-        <p><strong>指标局限：</strong>$2,000–$3,000 为经验理论参考区间；同期相关性不代表领先预测能力，可展开下方「历史回测与样本外验证」查看 2020 至今实证统计。</p>
+      <div class="sls-scope-row" id="slsScopeSeg" role="tablist" aria-label="稳定币口径">
+        <button type="button" class="active" data-scope="all" aria-selected="true">全球</button>
+        <button type="button" data-scope="usdt_usdc" aria-selected="false">USDT+USDC</button>
+        <button type="button" data-scope="usdt" aria-selected="false">USDT</button>
+        <button type="button" data-scope="usdc" aria-selected="false">USDC</button>
+      </div>
+      <div class="sls-info-panel" id="slsInfoPanel" role="region" aria-label="稳定币流动性指数说明">
+        <p><strong>核心含义：</strong>稳定币流动性指数衡量 BTC 价格对稳定币资金变化的敏感程度。标准化敏感度倍数以理论中枢 $2,500/$1B 为 1.00×，四级状态阈值（低敏感 / 正常 / 高敏感 / 极端）由 2020 至今历史回测分位数（P25 / P75 / P90）标定。</p>
+        <p><strong>数据口径：</strong>稳定币市值取自 DefiLlama 官方接口，BTC 价格复用本站 UTC 日线，严格按相同完整 UTC 日对齐，不填充模拟数据。</p>
       </div>
       <div class="sls-stale-bar" id="slsStaleBar" role="status"></div>
-      <div class="sls-controls">
-        <div class="sls-pills" id="slsWinSeg" role="tablist" aria-label="统计周期">
-          <button type="button" data-win="7" aria-selected="false">7D</button>
-          <button type="button" class="active" data-win="30" aria-selected="true">30D</button>
-          <button type="button" data-win="90" aria-selected="false">90D</button>
-        </div>
-        <div class="sls-scope-pills" id="slsScopeSeg" role="tablist" aria-label="稳定币口径">
-          <button type="button" class="active" data-scope="all" aria-selected="true">全球总市值</button>
-          <button type="button" data-scope="usdt_usdc" aria-selected="false">USDT+USDC</button>
-        </div>
+      <div class="sls-cap-block">
+        <div class="sls-subline" id="slsSubline">全球稳定币总市值 · 等待数据</div>
+        <div class="sls-cap-val num" id="slsCapVal">--</div>
       </div>
-      <div class="sls-hero-block">
-        <div class="sls-kpi-val num" id="slsNowVal">--</div>
-        <div class="sls-kpi-sub" id="slsNowSub">每 10 亿美元稳定币市值变化对应的 BTC 价格变化</div>
-      </div>
-      <div class="sls-grid4">
-        <div>
-          <div class="sls-stat-lbl" id="slsScChgLbl">稳定币净变化</div>
-          <div class="sls-stat-val num" id="slsScChgVal">--</div>
-          <div class="sls-stat-sub" id="slsScChgPct">总市值 --</div>
+      <div class="sls-sens-block">
+        <div class="sls-sens-head">
+          <span class="sls-sens-lbl" id="slsSensLbl">市场流动性敏感度 · 7D</span>
         </div>
-        <div>
-          <div class="sls-stat-lbl" id="slsBtcChgLbl">BTC 价格变化</div>
-          <div class="sls-stat-val num" id="slsBtcChgPct">--</div>
-          <div class="sls-stat-sub" id="slsBtcSpotSub">现价 --</div>
+        <div class="sls-sens-row">
+          <div class="sls-sens-val num" id="slsSensVal">--</div>
+          <span class="sls-badge" id="slsSensBadge">等待数据</span>
         </div>
-        <div>
-          <div class="sls-stat-lbl">理论敏感系数区间</div>
-          <div class="sls-stat-val num">$2,000–3,000</div>
-        </div>
-        <div>
-          <div class="sls-stat-lbl">实际价格变化</div>
-          <div class="sls-stat-val num" id="slsBtcChgVal">--</div>
-        </div>
-      </div>
-      <div class="sls-chart-wrap">
-        <div class="sls-chart-head">
-          <span class="sls-chart-title" id="slsChartTitle">历史敏感系数走势</span>
-          <span class="sls-chart-tip" id="slsChartTip"></span>
-        </div>
-        <div class="sls-chart-box"><canvas id="slsChartCv" aria-label="历史 SLS 趋势图"></canvas></div>
-        <div class="sls-legend">
-          <span><i class="sls-leg-dot"></i>SLS</span>
-          <span><i class="sls-leg-band"></i>理论区间</span>
-        </div>
-      </div>
-      <details class="sls-fold" id="slsSimFold">
-        <summary><span>情景计算器</span><span class="sls-fold-hint">展开</span></summary>
-        <div class="sls-fold-body">
-          <div class="sls-sim-modes" id="slsSimModes" role="tablist" aria-label="敏感系数来源">
-            <button type="button" data-mode="7">7D</button>
-            <button type="button" class="active" data-mode="30">30D</button>
-            <button type="button" data-mode="90">90D</button>
-            <button type="button" data-mode="custom">自定义</button>
+        <div class="sls-meter" aria-label="流动性敏感度四级状态条">
+          <div class="sls-pointer" id="slsPointer" style="left:50%"></div>
+          <div class="sls-segs">
+            <div class="sls-seg-bar s1"></div>
+            <div class="sls-seg-bar s2"></div>
+            <div class="sls-seg-bar s3"></div>
+            <div class="sls-seg-bar s4"></div>
           </div>
-          <div class="sls-sim-grid">
-            <div class="sls-field">
-              <label for="slsSimDelta">稳定币未来变化（+增发 / −赎回）</label>
-              <div class="sls-input-wrap"><input id="slsSimDelta" type="number" step="0.5" value="10" inputmode="decimal" aria-label="稳定币变化十亿美元" /><span>十亿美元</span></div>
+          <div class="sls-seg-lbls">
+            <span>低敏感</span><span>正常</span><span>高敏感</span><span>极端</span>
+          </div>
+        </div>
+      </div>
+      <div class="sls-tbl-block">
+        <div class="sls-sec-h">资金与价格变化</div>
+        <table class="sls-cmp-tbl" aria-label="三周期资金与价格变化">
+          <thead><tr><th>周期</th><th>稳定币市值变化</th><th>BTC 涨跌幅</th></tr></thead>
+          <tbody id="slsCmpBody">
+            <tr><td>7天</td><td><span class="sls-cell-main">--</span><span class="sls-cell-sub">--</span></td><td><span class="sls-cell-main">--</span></td></tr>
+            <tr><td>30天</td><td><span class="sls-cell-main">--</span><span class="sls-cell-sub">--</span></td><td><span class="sls-cell-main">--</span></td></tr>
+            <tr><td>6个月</td><td><span class="sls-cell-main">--</span><span class="sls-cell-sub">--</span></td><td><span class="sls-cell-main">--</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sls-split-block" id="slsSplitBlock" aria-label="USDT 与 USDC 分项">
+        <div class="sls-split-grid">
+          <div class="sls-split-col">
+            <div class="sls-split-top"><span class="sls-split-name">USDT</span><span class="sls-split-cap num" id="slsUsdtCap">--</span></div>
+            <div class="sls-split-line"><span>7天</span><b id="slsUsdt7">--</b></div>
+            <div class="sls-split-line"><span>30天</span><b id="slsUsdt30">--</b></div>
+          </div>
+          <div class="sls-split-col">
+            <div class="sls-split-top"><span class="sls-split-name">USDC</span><span class="sls-split-cap num" id="slsUsdcCap">--</span></div>
+            <div class="sls-split-line"><span>7天</span><b id="slsUsdc7">--</b></div>
+            <div class="sls-split-line"><span>30天</span><b id="slsUsdc30">--</b></div>
+          </div>
+        </div>
+      </div>
+            <div class="sls-read-box" id="slsReadBox">
+        <div class="sls-read-title">市场解读</div>
+        <p class="sls-read-text" id="slsReadText">等待同步完整 UTC 日数据后生成市场状态解读。</p>
+      </div>
+      <details class="sls-adv-fold" id="slsAdvFold">
+        <summary><span>高级分析</span><span class="sls-fold-hint">公式 · 趋势 · 计算器 · 回测</span></summary>
+        <div class="sls-adv-body">
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h">
+              <b>原始 SLS 系数与趋势</b>
+              <div class="sls-pills" id="slsWinSeg" role="tablist" aria-label="高级分析周期">
+                <button type="button" data-win="7" aria-selected="false">7D</button>
+                <button type="button" class="active" data-win="30" aria-selected="true">30D</button>
+                <button type="button" data-win="90" aria-selected="false">90D</button>
+              </div>
             </div>
-            <div class="sls-field">
-              <label for="slsSimCoef">采用 SLS 系数</label>
-              <div class="sls-input-wrap"><input id="slsSimCoef" type="number" step="50" value="" placeholder="--" inputmode="decimal" aria-label="SLS 系数" /><span>$/$1B</span></div>
+            <div class="sls-raw-row">
+              <span class="sls-raw-val num" id="slsRawVal">--</span>
+              <span class="sls-raw-sub" id="slsRawSub">理论区间 $2,000–$3,000 / $1B</span>
+            </div>
+            <div class="sls-chart-box"><canvas id="slsChartCv" aria-label="历史敏感度趋势图"></canvas></div>
+            <div class="sls-legend">
+              <span><i class="sls-leg-dot"></i>SLS 系数</span>
+              <span><i class="sls-leg-band"></i>$2,000–$3,000 理论区间</span>
+              <span id="slsChartTip"></span>
             </div>
           </div>
-          <div class="sls-presets" id="slsSimPresets">
-            <button type="button" data-delta="-10">−$10B</button>
-            <button type="button" data-delta="-5">−$5B</button>
-            <button type="button" data-delta="5">+$5B</button>
-            <button type="button" data-delta="10">+$10B</button>
-            <button type="button" data-delta="20">+$20B</button>
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h"><b>指标计算公式</b></div>
+            <p class="sls-formula" id="slsFormulaText">
+              <code>SLS = ΔBTC价格 ÷ (Δ稳定币市值 ÷ 10⁹)</code>（单位：$/$1B；周期内 <code>|Δ稳定币| &lt; $1亿</code> 时记为 N/A）。<br/>
+              <code>标准化敏感度倍数 = |SLS| ÷ $2,500</code>；四级状态阈值取自 2020 至今历史回测分位数（低敏感 &lt; P25，正常 P25–P75，高敏感 P75–P90，极端 ≥ P90）。
+            </p>
           </div>
-          <div class="sls-sim-out">
-            <div class="sls-sim-price num" id="slsSimPrice">--</div>
-            <div class="sls-sim-chg num" id="slsSimChg">--</div>
-            <div class="sls-sim-meta" id="slsSimMeta">现价 + 稳定币变化($B) × SLS</div>
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h">
+              <b>情景计算器</b>
+              <div class="sls-sim-modes" id="slsSimModes" role="tablist" aria-label="敏感系数来源">
+                <button type="button" class="active" data-mode="med">历史中位</button>
+                <button type="button" data-mode="30">30D</button>
+                <button type="button" data-mode="90">90D</button>
+                <button type="button" data-mode="7">7D</button>
+                <button type="button" data-mode="custom">自定义</button>
+              </div>
+            </div>
+            <div class="sls-sim-grid">
+              <div class="sls-field">
+                <label for="slsSimDelta">稳定币未来变化（+增发 / −赎回）</label>
+                <div class="sls-input-wrap"><input id="slsSimDelta" type="number" step="0.5" value="10" inputmode="decimal" aria-label="稳定币变化十亿美元" /><span>十亿美元</span></div>
+              </div>
+              <div class="sls-field">
+                <label for="slsSimCoef">采用 SLS 系数</label>
+                <div class="sls-input-wrap"><input id="slsSimCoef" type="number" step="50" value="" placeholder="--" inputmode="decimal" aria-label="SLS 系数" /><span>$/$1B</span></div>
+              </div>
+            </div>
+            <div class="sls-presets" id="slsSimPresets">
+              <button type="button" data-delta="-10">−$10B</button>
+              <button type="button" data-delta="-5">−$5B</button>
+              <button type="button" data-delta="5">+$5B</button>
+              <button type="button" data-delta="10">+$10B</button>
+              <button type="button" data-delta="20">+$20B</button>
+            </div>
+            <div class="sls-sim-warn" id="slsSimWarn" role="status"></div>
+            <div class="sls-sim-out">
+              <div class="sls-sim-price num" id="slsSimPrice">--</div>
+              <div class="sls-sim-chg num" id="slsSimChg">--</div>
+              <div class="sls-sim-meta" id="slsSimMeta">现价 + 稳定币变化($B) × SLS</div>
+            </div>
           </div>
-        </div>
-      </details>
-      <details class="sls-fold" id="slsBtFold">
-        <summary><span>历史回测与样本外验证</span><span class="sls-fold-hint">2020 至今</span></summary>
-        <div class="sls-fold-body">
-          <div class="sls-bt-sub">同期统计（严格 UTC 日对齐）</div>
-          <table class="sls-bt-tbl" aria-label="同期统计">
-            <tbody>
-              <tr><td>90 日滚动相关 / 全样本相关</td><td id="slsBtCorrPair">--</td></tr>
-              <tr><td>SLS 历史中位数</td><td id="slsBtMed">--</td></tr>
-              <tr><td>当前分位（P25–P75）</td><td id="slsBtPct">--</td></tr>
-              <tr><td>资金与价格同向比例</td><td id="slsBtSame">--</td></tr>
-              <tr><td>落入 $2,000–$3,000 比例</td><td id="slsBtBand">--</td></tr>
-            </tbody>
-          </table>
-          <div class="sls-bt-sub">领先相关性（稳定币领先未来 BTC · 非同期）</div>
-          <div class="sls-lead-row">
-            <div class="sls-lead-item"><small>领先 1 天</small><b id="slsLead1">--</b></div>
-            <div class="sls-lead-item"><small>领先 3 天</small><b id="slsLead3">--</b></div>
-            <div class="sls-lead-item"><small>领先 7 天</small><b id="slsLead7">--</b></div>
-            <div class="sls-lead-item"><small>领先 14 天</small><b id="slsLead14">--</b></div>
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h"><b>历史回测与样本外验证（2020 至今）</b></div>
+            <div class="sls-bt-sub">同期统计（严格 UTC 日对齐）</div>
+            <table class="sls-bt-tbl" aria-label="同期统计">
+              <tbody>
+                <tr><td>90 日滚动相关 / 全样本相关</td><td id="slsBtCorrPair">--</td></tr>
+                <tr><td>SLS 历史中位数</td><td id="slsBtMed">--</td></tr>
+                <tr><td>当前分位（P25–P75）</td><td id="slsBtPct">--</td></tr>
+                <tr><td>资金与价格同向比例</td><td id="slsBtSame">--</td></tr>
+                <tr><td>落入 $2,000–$3,000 比例</td><td id="slsBtBand">--</td></tr>
+              </tbody>
+            </table>
+            <div class="sls-bt-sub">领先相关性（稳定币领先未来 BTC · 非同期）</div>
+            <div class="sls-lead-row">
+              <div class="sls-lead-item"><small>领先 1 天</small><b id="slsLead1">--</b></div>
+              <div class="sls-lead-item"><small>领先 3 天</small><b id="slsLead3">--</b></div>
+              <div class="sls-lead-item"><small>领先 7 天</small><b id="slsLead7">--</b></div>
+              <div class="sls-lead-item"><small>领先 14 天</small><b id="slsLead14">--</b></div>
+            </div>
+            <div class="sls-bt-sub">样本外预测验证（未来 7 日收益 · 严防未来泄漏）</div>
+            <table class="sls-bt-tbl" aria-label="样本外预测对比">
+              <thead><tr><th>模型</th><th>RMSE</th><th>样本外 R²</th><th>方向胜率</th></tr></thead>
+              <tbody id="slsOosBody">
+                <tr><td>SLS 线性模型</td><td>--</td><td>--</td><td>--</td></tr>
+                <tr><td>历史均值基准</td><td>--</td><td>--</td><td>--</td></tr>
+              </tbody>
+            </table>
+            <p class="sls-bt-note" id="slsBtNote">等待数据加载完成后计算 2020 至今因果回测。</p>
           </div>
-          <div class="sls-bt-sub">样本外预测验证（未来 7 日收益 · 严防未来泄漏）</div>
-          <table class="sls-bt-tbl" aria-label="样本外预测对比">
-            <thead><tr><th>模型</th><th>RMSE</th><th>样本外 R²</th><th>方向胜率</th></tr></thead>
-            <tbody id="slsOosBody">
-              <tr><td>SLS 线性模型</td><td>--</td><td>--</td><td>--</td></tr>
-              <tr><td>历史均值基准</td><td>--</td><td>--</td><td>--</td></tr>
-            </tbody>
-          </table>
-          <p class="sls-bt-note" id="slsBtNote">等待数据加载完成后计算 2020 至今因果回测。</p>
         </div>
       </details>
     </div>
@@ -2867,7 +2911,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.cce0af9b45.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.6df00e940d.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>

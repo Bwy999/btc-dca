@@ -849,17 +849,19 @@ body.sg-fs-lock{overflow:hidden!important}
 .module-fold>summary b .fold-sig-dot.top{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
 .module-fold>summary b .fold-sig-dot.warn{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
 
-/* === SLS 稳定币流动性敏感系数模块（极简 Apple 编辑风） === */
+/* === 稳定币流动性指数（AHR999 极简设计语言） === */
 .sls-card{margin-top:12px;background:var(--surface-card,var(--card));border:1px solid var(--border-subtle,rgba(128,128,128,.14));border-radius:16px;padding:18px 16px 14px;color:var(--text-primary)}
-.sls-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.sls-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .sls-title{margin:0;font-size:16px;font-weight:700;letter-spacing:-.015em;color:var(--text-primary);line-height:1.3}
 .sls-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.sls-scope-pills{display:inline-flex;align-items:center;gap:2px;background:var(--surface-subtle,rgba(128,128,128,.09));border-radius:999px;padding:2px}
+.sls-scope-pills button{border:0;background:transparent;color:var(--text-tertiary);font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;cursor:pointer;line-height:1.2}
+.sls-scope-pills button.active{background:var(--surface-elevated,#fff);color:var(--accent,#f7931a);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+[data-theme="dark"] .sls-scope-pills button.active{background:rgba(255,255,255,.12);box-shadow:none}
 .sls-refresh-link{border:0;background:transparent;color:var(--text-tertiary);font-size:12px;font-weight:500;padding:4px 2px;cursor:pointer;line-height:1}
 .sls-refresh-link:hover{color:var(--accent,#f7931a)}
 .sls-info-btn{width:20px;height:20px;border-radius:50%;border:1px solid var(--border-subtle,rgba(128,128,128,.32));background:transparent;color:var(--text-tertiary);font-size:11px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .sls-info-btn:hover,.sls-info-btn[aria-expanded="true"]{border-color:var(--text-primary);color:var(--text-primary)}
-.sls-subline{font-size:12px;color:var(--text-tertiary);margin:0 0 12px;line-height:1.4;font-variant-numeric:tabular-nums}
-.sls-subline .sls-stale-dot{color:#d97706;font-weight:600}
 .sls-info-panel{display:none;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--surface-subtle,rgba(128,128,128,.06));font-size:12px;line-height:1.55;color:var(--text-secondary)}
 .sls-info-panel.open{display:block}
 .sls-info-panel p{margin:0 0 6px}
@@ -867,69 +869,119 @@ body.sg-fs-lock{overflow:hidden!important}
 .sls-info-panel strong{color:var(--text-primary);font-weight:600}
 .sls-stale-bar{display:none;margin:0 0 10px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,.10);color:var(--text-primary);font-size:11.5px;line-height:1.45}
 .sls-stale-bar.show{display:block}
-.sls-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.sls-cap-block{padding-bottom:14px;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.13));margin-bottom:14px}
+.sls-subline{font-size:12px;color:var(--text-tertiary);margin:0 0 4px;line-height:1.4;font-variant-numeric:tabular-nums}
+.sls-subline .sls-stale-dot{color:#d97706;font-weight:600}
+.sls-cap-val{font-size:28px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:var(--text-primary);line-height:1.18}
+.sls-sens-block{margin-bottom:18px}
+.sls-sens-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sls-sens-lbl{font-size:12.5px;color:var(--text-secondary)}
+.sls-sens-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sls-sens-val{font-size:30px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--text-primary)}
+.sls-sens-val.lv-low{color:#3b82f6}
+.sls-sens-val.lv-norm{color:var(--market-positive,#18a058)}
+.sls-sens-val.lv-high{color:#d97706}
+.sls-sens-val.lv-ext{color:var(--market-negative,#e5484d)}
+.sls-badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;line-height:1.2}
+.sls-badge.lv-low{background:rgba(59,130,246,.12);color:#2563eb}
+.sls-badge.lv-norm{background:rgba(24,160,88,.12);color:#15803d}
+.sls-badge.lv-high{background:rgba(217,119,6,.13);color:#b45309}
+.sls-badge.lv-ext{background:rgba(229,72,77,.13);color:#dc2626}
+[data-theme="dark"] .sls-badge.lv-low{color:#60a5fa}
+[data-theme="dark"] .sls-badge.lv-norm{color:#4ade80}
+[data-theme="dark"] .sls-badge.lv-high{color:#fbbf24}
+[data-theme="dark"] .sls-badge.lv-ext{color:#f87171}
+.sls-meter{position:relative;padding-top:11px}
+.sls-pointer{position:absolute;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid var(--text-primary);transition:left .25s ease}
+.sls-segs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+.sls-seg-bar{height:7px;border-radius:999px}
+.sls-seg-bar.s1{background:#60a5fa}
+.sls-seg-bar.s2{background:#34d399}
+.sls-seg-bar.s3{background:#f59e0b}
+.sls-seg-bar.s4{background:#ef4444}
+.sls-seg-lbls{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;font-size:11.5px;color:var(--text-secondary)}
+.sls-scope-row{display:flex;align-items:center;gap:4px;margin:0 0 12px;flex-wrap:wrap}
+.sls-scope-row button{border:0;background:transparent;color:var(--text-tertiary);font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;cursor:pointer;line-height:1.25}
+.sls-scope-row button.active{background:var(--surface-subtle,rgba(128,128,128,.12));color:var(--accent,#f7931a);font-weight:600}
+.sls-split-block{padding-top:12px;border-top:1px solid var(--border-subtle,rgba(128,128,128,.13));margin-bottom:14px}
+.sls-split-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sls-split-col{min-width:0}
+.sls-split-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:6px}
+.sls-split-name{font-size:12.5px;font-weight:700;color:var(--text-primary)}
+.sls-split-cap{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.sls-split-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.55}
+.sls-split-line span:first-child{color:var(--text-tertiary)}
+.sls-split-line b{font-weight:600}
+.sls-tbl-block{margin-bottom:14px}
+.sls-sec-h{font-size:14.5px;font-weight:700;color:var(--text-primary);margin:0 0 8px}
+.sls-cmp-tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sls-cmp-tbl th{font-size:11.5px;font-weight:500;color:var(--text-tertiary);padding:0 0 8px;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.13));text-align:right}
+.sls-cmp-tbl th:first-child{text-align:left}
+.sls-cmp-tbl td{padding:10px 0;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.10));text-align:right;vertical-align:middle}
+.sls-cmp-tbl tr:last-child td{border-bottom:0}
+.sls-cmp-tbl td:first-child{text-align:left;font-size:14px;font-weight:600;color:var(--text-primary)}
+.sls-cell-main{display:block;font-size:14px;font-weight:700;line-height:1.25}
+.sls-cell-sub{display:block;font-size:11.5px;color:var(--text-tertiary);margin-top:2px;line-height:1.2}
+.sls-pos{color:var(--market-positive,#18a058)}
+.sls-neg{color:var(--market-negative,#d9383a)}
+.sls-read-box{padding:12px 13px;border-radius:12px;background:var(--surface-subtle,rgba(128,128,128,.07));margin-bottom:12px}
+.sls-read-title{font-size:12.5px;font-weight:700;color:var(--text-primary);margin:0 0 4px}
+.sls-read-text{font-size:12.5px;line-height:1.55;color:var(--text-secondary);margin:0}
+.sls-adv-fold{border-top:1px solid var(--border-subtle,rgba(128,128,128,.14))}
+.sls-adv-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;color:var(--text-primary);padding:12px 0 4px;min-height:40px}
+.sls-adv-fold>summary::-webkit-details-marker{display:none}
+.sls-fold-hint{font-size:12px;font-weight:500;color:var(--text-tertiary)}
+.sls-adv-body{padding-top:10px}
+.sls-adv-sec{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.12))}
+.sls-adv-sec:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
+.sls-adv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.sls-adv-h b{font-size:13px;font-weight:700;color:var(--text-primary)}
 .sls-pills{display:inline-flex;align-items:center;gap:4px}
-.sls-pills button{border:0;background:transparent;color:var(--text-tertiary);font-size:13px;font-weight:500;padding:5px 12px;border-radius:999px;cursor:pointer;line-height:1.2;transition:background .15s,color .15s}
-.sls-pills button.active{background:var(--surface-subtle,rgba(128,128,128,.12));color:var(--text-primary);font-weight:600}
-.sls-scope-pills{display:inline-flex;align-items:center;gap:2px}
-.sls-scope-pills button{border:0;background:transparent;color:var(--text-tertiary);font-size:12px;font-weight:500;padding:4px 8px;border-radius:999px;cursor:pointer;line-height:1.2}
-.sls-scope-pills button.active{color:var(--accent,#f7931a);font-weight:600}
-.sls-hero-block{margin-bottom:16px}
-.sls-kpi-val{font-size:32px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:var(--text-primary);line-height:1.15;margin-bottom:6px}
-.sls-kpi-sub{font-size:12.5px;color:var(--text-secondary);line-height:1.4}
-.sls-grid4{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-bottom:16px}
-.sls-stat-lbl{font-size:12px;color:var(--text-tertiary);margin-bottom:4px;line-height:1.3}
-.sls-stat-val{font-size:18px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums;color:var(--text-primary);line-height:1.25}
-.sls-stat-val.pos{color:var(--market-positive,#18a058)}
-.sls-stat-val.neg{color:var(--market-negative,#d9383a)}
-.sls-stat-sub{font-size:11.5px;color:var(--text-tertiary);font-variant-numeric:tabular-nums;margin-top:2px}
-.sls-chart-wrap{padding-top:14px;border-top:1px solid var(--border-subtle,rgba(128,128,128,.14));margin-bottom:12px}
-.sls-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.sls-chart-title{font-size:12.5px;font-weight:500;color:var(--text-secondary)}
-.sls-chart-tip{font-size:11.5px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
-.sls-chart-box{position:relative;height:164px;width:100%}
+.sls-pills button{border:0;background:transparent;color:var(--text-tertiary);font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;cursor:pointer;line-height:1.2}
+.sls-pills button.active{background:var(--surface-subtle,rgba(128,128,128,.13));color:var(--text-primary);font-weight:600}
+.sls-raw-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.sls-raw-val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.sls-raw-sub{font-size:12px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+.sls-chart-box{position:relative;height:158px;width:100%;margin-top:6px}
 .sls-chart-box canvas{display:block;width:100%;height:100%;touch-action:pan-y}
-.sls-legend{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:8px;font-size:12px;color:var(--text-secondary)}
-.sls-legend span{display:inline-flex;align-items:center;gap:6px}
+.sls-legend{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px;font-size:11.5px;color:var(--text-secondary)}
+.sls-legend span{display:inline-flex;align-items:center;gap:5px}
 .sls-leg-dot{width:7px;height:7px;border-radius:50%;background:#d97706;display:inline-block}
 .sls-leg-band{width:12px;height:8px;border-radius:2px;background:rgba(24,160,88,.14);border:1px dashed rgba(24,160,88,.55);display:inline-block}
-.sls-fold{border-top:1px solid var(--border-subtle,rgba(128,128,128,.14))}
-.sls-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;color:var(--text-primary);padding:12px 0;min-height:42px}
-.sls-fold>summary::-webkit-details-marker{display:none}
-.sls-fold-hint{font-size:12px;font-weight:500;color:var(--text-tertiary)}
-.sls-fold-body{padding:2px 0 14px}
-.sls-sim-modes{display:inline-flex;align-items:center;gap:4px;margin-bottom:10px}
-.sls-sim-modes button{border:0;background:transparent;color:var(--text-tertiary);font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;cursor:pointer}
-.sls-sim-modes button.active{background:var(--surface-subtle,rgba(128,128,128,.12));color:var(--text-primary);font-weight:600}
-.sls-sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
-.sls-field label{display:block;font-size:11.5px;color:var(--text-tertiary);margin-bottom:4px}
+.sls-formula{font-size:12px;line-height:1.6;color:var(--text-secondary);margin:0}
+.sls-formula code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--text-primary)}
+.sls-sim-modes{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
+.sls-sim-modes button{border:0;background:transparent;color:var(--text-tertiary);font-size:11.5px;font-weight:500;padding:4px 8px;border-radius:999px;cursor:pointer}
+.sls-sim-modes button.active{background:var(--surface-subtle,rgba(128,128,128,.13));color:var(--text-primary);font-weight:600}
+.sls-sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.sls-field label{display:block;font-size:11.5px;color:var(--text-tertiary);margin-bottom:3px}
 .sls-input-wrap{display:flex;align-items:center;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.28));padding:4px 0;height:34px}
 .sls-input-wrap:focus-within{border-bottom-color:var(--accent,#f7931a)}
-.sls-input-wrap input{border:0;background:transparent;color:var(--text-primary);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;width:100%;min-width:0;outline:none}
-.sls-input-wrap span{font-size:11.5px;color:var(--text-tertiary);white-space:nowrap;margin-left:4px}
-.sls-presets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.sls-input-wrap input{border:0;background:transparent;color:var(--text-primary);font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;width:100%;min-width:0;outline:none}
+.sls-input-wrap span{font-size:11px;color:var(--text-tertiary);white-space:nowrap;margin-left:4px}
+.sls-presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
 .sls-presets button{border:1px solid var(--border-subtle,rgba(128,128,128,.2));background:transparent;color:var(--text-secondary);font-size:11.5px;font-variant-numeric:tabular-nums;padding:3px 9px;border-radius:999px;cursor:pointer}
 .sls-presets button:hover{border-color:var(--accent,#f7931a);color:var(--accent,#f7931a)}
-.sls-sim-out{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 0 2px;flex-wrap:wrap}
-.sls-sim-price{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-primary)}
-.sls-sim-price.warn{font-size:14px;color:var(--market-negative,#d9383a)}
-.sls-sim-chg{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.sls-sim-chg.pos{color:var(--market-positive,#18a058)}
-.sls-sim-chg.neg{color:var(--market-negative,#d9383a)}
+.sls-sim-warn{display:none;margin:0 0 8px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,.11);color:var(--text-primary);font-size:11.5px;line-height:1.45}
+.sls-sim-warn.show{display:block}
+.sls-sim-out{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0 2px;flex-wrap:wrap}
+.sls-sim-price{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.sls-sim-price.warn{font-size:13.5px;color:var(--market-negative,#d9383a)}
+.sls-sim-chg{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .sls-sim-meta{width:100%;font-size:11.5px;color:var(--text-tertiary);font-variant-numeric:tabular-nums;margin-top:2px}
 .sls-bt-sub{font-size:11.5px;font-weight:600;color:var(--text-tertiary);margin:10px 0 6px}
 .sls-bt-sub:first-child{margin-top:0}
-.sls-bt-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:6px}
-.sls-bt-tbl th,.sls-bt-tbl td{padding:7px 2px;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.11));text-align:right;color:var(--text-primary)}
+.sls-bt-tbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.sls-bt-tbl th,.sls-bt-tbl td{padding:6px 2px;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.11));text-align:right;color:var(--text-primary)}
 .sls-bt-tbl th:first-child,.sls-bt-tbl td:first-child{text-align:left;color:var(--text-secondary);font-weight:500}
 .sls-bt-tbl th{font-size:11px;font-weight:500;color:var(--text-tertiary)}
 .sls-lead-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 0 8px;border-bottom:1px solid var(--border-subtle,rgba(128,128,128,.11))}
 .sls-lead-item small{display:block;font-size:11px;color:var(--text-tertiary);margin-bottom:2px}
-.sls-lead-item b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.sls-lead-item b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-primary)}
 .sls-bt-note{font-size:11.5px;line-height:1.55;color:var(--text-tertiary);margin:8px 0 0}
 @media (max-width:420px){
-  .sls-kpi-val{font-size:28px}
-  .sls-stat-val{font-size:16.5px}
+  .sls-cap-val{font-size:25px}
+  .sls-sens-val{font-size:26px}
   .sls-sim-grid{grid-template-columns:1fr}
 }
 </style>
@@ -5353,129 +5405,173 @@ function calculateLedger(ledger, currentRate, price) {
       <div id="liqRows"></div>
     </div>
     <div class="stx" id="stableX" aria-label="稳定币流动性"><div class="stx-empty">等待数据</div></div>
-    <div class="sls-card" id="slsCard" aria-label="稳定币流动性敏感系数">
+    <div class="sls-card" id="slsCard" aria-label="稳定币流动性指数">
       <div class="sls-head">
-        <h4 class="sls-title">稳定币流动性敏感系数</h4>
+        <h4 class="sls-title">稳定币流动性指数</h4>
         <div class="sls-head-actions">
           <button type="button" class="sls-refresh-link" id="slsRefreshBtn">更新</button>
           <button type="button" class="sls-info-btn" id="slsInfoBtn" aria-expanded="false" aria-controls="slsInfoPanel" aria-label="指标说明">i</button>
         </div>
       </div>
-      <div class="sls-subline" id="slsSubline">SLS · 等待完整 UTC 日数据</div>
-      <div class="sls-info-panel" id="slsInfoPanel" role="region" aria-label="SLS 计算原理与局限性">
-        <p><strong>计算原理：</strong>SLS = BTC 价格变化金额 ÷（稳定币市值变化金额 ÷ 10 亿美元）。当周期内稳定币净变化绝对值小于 1 亿美元时显示 N/A，避免分母过小失真。</p>
-        <p><strong>数据来源：</strong>稳定币每日流通市值取自 DefiLlama 官方接口（全球总市值 / USDT+USDC），BTC 价格复用本站 UTC 日收盘序列，按相同完整 UTC 日严格对齐，不静默填充缺失值。</p>
-        <p><strong>指标局限：</strong>$2,000–$3,000 为经验理论参考区间；同期相关性不代表领先预测能力，可展开下方「历史回测与样本外验证」查看 2020 至今实证统计。</p>
+      <div class="sls-scope-row" id="slsScopeSeg" role="tablist" aria-label="稳定币口径">
+        <button type="button" class="active" data-scope="all" aria-selected="true">全球</button>
+        <button type="button" data-scope="usdt_usdc" aria-selected="false">USDT+USDC</button>
+        <button type="button" data-scope="usdt" aria-selected="false">USDT</button>
+        <button type="button" data-scope="usdc" aria-selected="false">USDC</button>
+      </div>
+      <div class="sls-info-panel" id="slsInfoPanel" role="region" aria-label="稳定币流动性指数说明">
+        <p><strong>核心含义：</strong>稳定币流动性指数衡量 BTC 价格对稳定币资金变化的敏感程度。标准化敏感度倍数以理论中枢 $2,500/$1B 为 1.00×，四级状态阈值（低敏感 / 正常 / 高敏感 / 极端）由 2020 至今历史回测分位数（P25 / P75 / P90）标定。</p>
+        <p><strong>数据口径：</strong>稳定币市值取自 DefiLlama 官方接口，BTC 价格复用本站 UTC 日线，严格按相同完整 UTC 日对齐，不填充模拟数据。</p>
       </div>
       <div class="sls-stale-bar" id="slsStaleBar" role="status"></div>
-      <div class="sls-controls">
-        <div class="sls-pills" id="slsWinSeg" role="tablist" aria-label="统计周期">
-          <button type="button" data-win="7" aria-selected="false">7D</button>
-          <button type="button" class="active" data-win="30" aria-selected="true">30D</button>
-          <button type="button" data-win="90" aria-selected="false">90D</button>
-        </div>
-        <div class="sls-scope-pills" id="slsScopeSeg" role="tablist" aria-label="稳定币口径">
-          <button type="button" class="active" data-scope="all" aria-selected="true">全球总市值</button>
-          <button type="button" data-scope="usdt_usdc" aria-selected="false">USDT+USDC</button>
-        </div>
+      <div class="sls-cap-block">
+        <div class="sls-subline" id="slsSubline">全球稳定币总市值 · 等待数据</div>
+        <div class="sls-cap-val num" id="slsCapVal">--</div>
       </div>
-      <div class="sls-hero-block">
-        <div class="sls-kpi-val num" id="slsNowVal">--</div>
-        <div class="sls-kpi-sub" id="slsNowSub">每 10 亿美元稳定币市值变化对应的 BTC 价格变化</div>
-      </div>
-      <div class="sls-grid4">
-        <div>
-          <div class="sls-stat-lbl" id="slsScChgLbl">稳定币净变化</div>
-          <div class="sls-stat-val num" id="slsScChgVal">--</div>
-          <div class="sls-stat-sub" id="slsScChgPct">总市值 --</div>
+      <div class="sls-sens-block">
+        <div class="sls-sens-head">
+          <span class="sls-sens-lbl" id="slsSensLbl">市场流动性敏感度 · 7D</span>
         </div>
-        <div>
-          <div class="sls-stat-lbl" id="slsBtcChgLbl">BTC 价格变化</div>
-          <div class="sls-stat-val num" id="slsBtcChgPct">--</div>
-          <div class="sls-stat-sub" id="slsBtcSpotSub">现价 --</div>
+        <div class="sls-sens-row">
+          <div class="sls-sens-val num" id="slsSensVal">--</div>
+          <span class="sls-badge" id="slsSensBadge">等待数据</span>
         </div>
-        <div>
-          <div class="sls-stat-lbl">理论敏感系数区间</div>
-          <div class="sls-stat-val num">$2,000–3,000</div>
-        </div>
-        <div>
-          <div class="sls-stat-lbl">实际价格变化</div>
-          <div class="sls-stat-val num" id="slsBtcChgVal">--</div>
-        </div>
-      </div>
-      <div class="sls-chart-wrap">
-        <div class="sls-chart-head">
-          <span class="sls-chart-title" id="slsChartTitle">历史敏感系数走势</span>
-          <span class="sls-chart-tip" id="slsChartTip"></span>
-        </div>
-        <div class="sls-chart-box"><canvas id="slsChartCv" aria-label="历史 SLS 趋势图"></canvas></div>
-        <div class="sls-legend">
-          <span><i class="sls-leg-dot"></i>SLS</span>
-          <span><i class="sls-leg-band"></i>理论区间</span>
-        </div>
-      </div>
-      <details class="sls-fold" id="slsSimFold">
-        <summary><span>情景计算器</span><span class="sls-fold-hint">展开</span></summary>
-        <div class="sls-fold-body">
-          <div class="sls-sim-modes" id="slsSimModes" role="tablist" aria-label="敏感系数来源">
-            <button type="button" data-mode="7">7D</button>
-            <button type="button" class="active" data-mode="30">30D</button>
-            <button type="button" data-mode="90">90D</button>
-            <button type="button" data-mode="custom">自定义</button>
+        <div class="sls-meter" aria-label="流动性敏感度四级状态条">
+          <div class="sls-pointer" id="slsPointer" style="left:50%"></div>
+          <div class="sls-segs">
+            <div class="sls-seg-bar s1"></div>
+            <div class="sls-seg-bar s2"></div>
+            <div class="sls-seg-bar s3"></div>
+            <div class="sls-seg-bar s4"></div>
           </div>
-          <div class="sls-sim-grid">
-            <div class="sls-field">
-              <label for="slsSimDelta">稳定币未来变化（+增发 / −赎回）</label>
-              <div class="sls-input-wrap"><input id="slsSimDelta" type="number" step="0.5" value="10" inputmode="decimal" aria-label="稳定币变化十亿美元" /><span>十亿美元</span></div>
+          <div class="sls-seg-lbls">
+            <span>低敏感</span><span>正常</span><span>高敏感</span><span>极端</span>
+          </div>
+        </div>
+      </div>
+      <div class="sls-tbl-block">
+        <div class="sls-sec-h">资金与价格变化</div>
+        <table class="sls-cmp-tbl" aria-label="三周期资金与价格变化">
+          <thead><tr><th>周期</th><th>稳定币市值变化</th><th>BTC 涨跌幅</th></tr></thead>
+          <tbody id="slsCmpBody">
+            <tr><td>7天</td><td><span class="sls-cell-main">--</span><span class="sls-cell-sub">--</span></td><td><span class="sls-cell-main">--</span></td></tr>
+            <tr><td>30天</td><td><span class="sls-cell-main">--</span><span class="sls-cell-sub">--</span></td><td><span class="sls-cell-main">--</span></td></tr>
+            <tr><td>6个月</td><td><span class="sls-cell-main">--</span><span class="sls-cell-sub">--</span></td><td><span class="sls-cell-main">--</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sls-split-block" id="slsSplitBlock" aria-label="USDT 与 USDC 分项">
+        <div class="sls-split-grid">
+          <div class="sls-split-col">
+            <div class="sls-split-top"><span class="sls-split-name">USDT</span><span class="sls-split-cap num" id="slsUsdtCap">--</span></div>
+            <div class="sls-split-line"><span>7天</span><b id="slsUsdt7">--</b></div>
+            <div class="sls-split-line"><span>30天</span><b id="slsUsdt30">--</b></div>
+          </div>
+          <div class="sls-split-col">
+            <div class="sls-split-top"><span class="sls-split-name">USDC</span><span class="sls-split-cap num" id="slsUsdcCap">--</span></div>
+            <div class="sls-split-line"><span>7天</span><b id="slsUsdc7">--</b></div>
+            <div class="sls-split-line"><span>30天</span><b id="slsUsdc30">--</b></div>
+          </div>
+        </div>
+      </div>
+            <div class="sls-read-box" id="slsReadBox">
+        <div class="sls-read-title">市场解读</div>
+        <p class="sls-read-text" id="slsReadText">等待同步完整 UTC 日数据后生成市场状态解读。</p>
+      </div>
+      <details class="sls-adv-fold" id="slsAdvFold">
+        <summary><span>高级分析</span><span class="sls-fold-hint">公式 · 趋势 · 计算器 · 回测</span></summary>
+        <div class="sls-adv-body">
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h">
+              <b>原始 SLS 系数与趋势</b>
+              <div class="sls-pills" id="slsWinSeg" role="tablist" aria-label="高级分析周期">
+                <button type="button" data-win="7" aria-selected="false">7D</button>
+                <button type="button" class="active" data-win="30" aria-selected="true">30D</button>
+                <button type="button" data-win="90" aria-selected="false">90D</button>
+              </div>
             </div>
-            <div class="sls-field">
-              <label for="slsSimCoef">采用 SLS 系数</label>
-              <div class="sls-input-wrap"><input id="slsSimCoef" type="number" step="50" value="" placeholder="--" inputmode="decimal" aria-label="SLS 系数" /><span>$/$1B</span></div>
+            <div class="sls-raw-row">
+              <span class="sls-raw-val num" id="slsRawVal">--</span>
+              <span class="sls-raw-sub" id="slsRawSub">理论区间 $2,000–$3,000 / $1B</span>
+            </div>
+            <div class="sls-chart-box"><canvas id="slsChartCv" aria-label="历史敏感度趋势图"></canvas></div>
+            <div class="sls-legend">
+              <span><i class="sls-leg-dot"></i>SLS 系数</span>
+              <span><i class="sls-leg-band"></i>$2,000–$3,000 理论区间</span>
+              <span id="slsChartTip"></span>
             </div>
           </div>
-          <div class="sls-presets" id="slsSimPresets">
-            <button type="button" data-delta="-10">−$10B</button>
-            <button type="button" data-delta="-5">−$5B</button>
-            <button type="button" data-delta="5">+$5B</button>
-            <button type="button" data-delta="10">+$10B</button>
-            <button type="button" data-delta="20">+$20B</button>
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h"><b>指标计算公式</b></div>
+            <p class="sls-formula" id="slsFormulaText">
+              <code>SLS = ΔBTC价格 ÷ (Δ稳定币市值 ÷ 10⁹)</code>（单位：$/$1B；周期内 <code>|Δ稳定币| &lt; $1亿</code> 时记为 N/A）。<br/>
+              <code>标准化敏感度倍数 = |SLS| ÷ $2,500</code>；四级状态阈值取自 2020 至今历史回测分位数（低敏感 &lt; P25，正常 P25–P75，高敏感 P75–P90，极端 ≥ P90）。
+            </p>
           </div>
-          <div class="sls-sim-out">
-            <div class="sls-sim-price num" id="slsSimPrice">--</div>
-            <div class="sls-sim-chg num" id="slsSimChg">--</div>
-            <div class="sls-sim-meta" id="slsSimMeta">现价 + 稳定币变化($B) × SLS</div>
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h">
+              <b>情景计算器</b>
+              <div class="sls-sim-modes" id="slsSimModes" role="tablist" aria-label="敏感系数来源">
+                <button type="button" class="active" data-mode="med">历史中位</button>
+                <button type="button" data-mode="30">30D</button>
+                <button type="button" data-mode="90">90D</button>
+                <button type="button" data-mode="7">7D</button>
+                <button type="button" data-mode="custom">自定义</button>
+              </div>
+            </div>
+            <div class="sls-sim-grid">
+              <div class="sls-field">
+                <label for="slsSimDelta">稳定币未来变化（+增发 / −赎回）</label>
+                <div class="sls-input-wrap"><input id="slsSimDelta" type="number" step="0.5" value="10" inputmode="decimal" aria-label="稳定币变化十亿美元" /><span>十亿美元</span></div>
+              </div>
+              <div class="sls-field">
+                <label for="slsSimCoef">采用 SLS 系数</label>
+                <div class="sls-input-wrap"><input id="slsSimCoef" type="number" step="50" value="" placeholder="--" inputmode="decimal" aria-label="SLS 系数" /><span>$/$1B</span></div>
+              </div>
+            </div>
+            <div class="sls-presets" id="slsSimPresets">
+              <button type="button" data-delta="-10">−$10B</button>
+              <button type="button" data-delta="-5">−$5B</button>
+              <button type="button" data-delta="5">+$5B</button>
+              <button type="button" data-delta="10">+$10B</button>
+              <button type="button" data-delta="20">+$20B</button>
+            </div>
+            <div class="sls-sim-warn" id="slsSimWarn" role="status"></div>
+            <div class="sls-sim-out">
+              <div class="sls-sim-price num" id="slsSimPrice">--</div>
+              <div class="sls-sim-chg num" id="slsSimChg">--</div>
+              <div class="sls-sim-meta" id="slsSimMeta">现价 + 稳定币变化($B) × SLS</div>
+            </div>
           </div>
-        </div>
-      </details>
-      <details class="sls-fold" id="slsBtFold">
-        <summary><span>历史回测与样本外验证</span><span class="sls-fold-hint">2020 至今</span></summary>
-        <div class="sls-fold-body">
-          <div class="sls-bt-sub">同期统计（严格 UTC 日对齐）</div>
-          <table class="sls-bt-tbl" aria-label="同期统计">
-            <tbody>
-              <tr><td>90 日滚动相关 / 全样本相关</td><td id="slsBtCorrPair">--</td></tr>
-              <tr><td>SLS 历史中位数</td><td id="slsBtMed">--</td></tr>
-              <tr><td>当前分位（P25–P75）</td><td id="slsBtPct">--</td></tr>
-              <tr><td>资金与价格同向比例</td><td id="slsBtSame">--</td></tr>
-              <tr><td>落入 $2,000–$3,000 比例</td><td id="slsBtBand">--</td></tr>
-            </tbody>
-          </table>
-          <div class="sls-bt-sub">领先相关性（稳定币领先未来 BTC · 非同期）</div>
-          <div class="sls-lead-row">
-            <div class="sls-lead-item"><small>领先 1 天</small><b id="slsLead1">--</b></div>
-            <div class="sls-lead-item"><small>领先 3 天</small><b id="slsLead3">--</b></div>
-            <div class="sls-lead-item"><small>领先 7 天</small><b id="slsLead7">--</b></div>
-            <div class="sls-lead-item"><small>领先 14 天</small><b id="slsLead14">--</b></div>
+          <div class="sls-adv-sec">
+            <div class="sls-adv-h"><b>历史回测与样本外验证（2020 至今）</b></div>
+            <div class="sls-bt-sub">同期统计（严格 UTC 日对齐）</div>
+            <table class="sls-bt-tbl" aria-label="同期统计">
+              <tbody>
+                <tr><td>90 日滚动相关 / 全样本相关</td><td id="slsBtCorrPair">--</td></tr>
+                <tr><td>SLS 历史中位数</td><td id="slsBtMed">--</td></tr>
+                <tr><td>当前分位（P25–P75）</td><td id="slsBtPct">--</td></tr>
+                <tr><td>资金与价格同向比例</td><td id="slsBtSame">--</td></tr>
+                <tr><td>落入 $2,000–$3,000 比例</td><td id="slsBtBand">--</td></tr>
+              </tbody>
+            </table>
+            <div class="sls-bt-sub">领先相关性（稳定币领先未来 BTC · 非同期）</div>
+            <div class="sls-lead-row">
+              <div class="sls-lead-item"><small>领先 1 天</small><b id="slsLead1">--</b></div>
+              <div class="sls-lead-item"><small>领先 3 天</small><b id="slsLead3">--</b></div>
+              <div class="sls-lead-item"><small>领先 7 天</small><b id="slsLead7">--</b></div>
+              <div class="sls-lead-item"><small>领先 14 天</small><b id="slsLead14">--</b></div>
+            </div>
+            <div class="sls-bt-sub">样本外预测验证（未来 7 日收益 · 严防未来泄漏）</div>
+            <table class="sls-bt-tbl" aria-label="样本外预测对比">
+              <thead><tr><th>模型</th><th>RMSE</th><th>样本外 R²</th><th>方向胜率</th></tr></thead>
+              <tbody id="slsOosBody">
+                <tr><td>SLS 线性模型</td><td>--</td><td>--</td><td>--</td></tr>
+                <tr><td>历史均值基准</td><td>--</td><td>--</td><td>--</td></tr>
+              </tbody>
+            </table>
+            <p class="sls-bt-note" id="slsBtNote">等待数据加载完成后计算 2020 至今因果回测。</p>
           </div>
-          <div class="sls-bt-sub">样本外预测验证（未来 7 日收益 · 严防未来泄漏）</div>
-          <table class="sls-bt-tbl" aria-label="样本外预测对比">
-            <thead><tr><th>模型</th><th>RMSE</th><th>样本外 R²</th><th>方向胜率</th></tr></thead>
-            <tbody id="slsOosBody">
-              <tr><td>SLS 线性模型</td><td>--</td><td>--</td><td>--</td></tr>
-              <tr><td>历史均值基准</td><td>--</td><td>--</td><td>--</td></tr>
-            </tbody>
-          </table>
-          <p class="sls-bt-note" id="slsBtNote">等待数据加载完成后计算 2020 至今因果回测。</p>
         </div>
       </details>
     </div>
@@ -17620,8 +17716,8 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
 </script><script>
 (function(){
   "use strict";
-  var LS_KEY="btc_sls_v1",TTL=6*3600*1000,MIN_DELTA_USD=1e8,BAND_LO=2000,BAND_HI=3000;
-  var state={data:null,scope:"all",win:30,simMode:"30",loading:false,stale:false,staleReason:"",hoverIdx:-1};
+  var LS_KEY="btc_sls_v1",TTL=6*3600*1000,MIN_DELTA_USD=1e8,BAND_LO=2000,BAND_HI=3000,BASE_SLS=2500;
+  var state={data:null,scope:"all",advWin:30,simMode:"med",loading:false,stale:false,staleReason:"",hoverIdx:-1};
   var seriesCache={};
 
   function $(id){return document.getElementById(id)}
@@ -17634,7 +17730,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
   function fmtCorr(v){return isFinite(v)?(v>=0?"+":"−")+Math.abs(v).toFixed(3):"--"}
   function fmtSls(v){return isFinite(v)?fmtSignedUsd(v,0)+" / $1B":"N/A"}
 
-  // --- Pure deterministic calculation engine (exposed via window.__sgSLS for unit tests) ---
+  // --- Pure deterministic calculation engine (exposed via window.__sgSLS) ---
   function pearson(xs,ys){
     var n=Math.min(xs.length,ys.length);if(n<5)return NaN;
     var mx=0,my=0,i;for(i=0;i<n;i++){mx+=xs[i];my+=ys[i]}mx/=n;my/=n;
@@ -17658,30 +17754,78 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var days=Object.keys(scMap||{}).filter(function(d){
       return d>="2020-01-01"&&d<cut&&scMap[d]>0&&btcMap&&btcMap[d]>0;
     }).sort();
-    return {
-      days:days,
-      sc:days.map(function(d){return +scMap[d]}),
-      p:days.map(function(d){return +btcMap[d]})
-    };
+    return {days:days,sc:days.map(function(d){return +scMap[d]}),p:days.map(function(d){return +btcMap[d]})};
   }
   function computeSlsPoint(dBtc,dSc,minDeltaUsd){
     var th=(typeof minDeltaUsd==="number"&&minDeltaUsd>=0)?minDeltaUsd:MIN_DELTA_USD;
     if(!isFinite(dBtc)||!isFinite(dSc)||Math.abs(dSc)<th)return null;
     return dBtc/(dSc/1e9);
   }
+  function classifySensitivity(mult,thresholds){
+    if(!isFinite(mult)||!thresholds)return {level:"na",label:"数据不足",cls:"",posPct:50};
+    var t1=thresholds.p25,t2=thresholds.p75,t3=thresholds.p90;
+    if(mult<t1){
+      var f1=t1>0?Math.max(0,Math.min(1,mult/t1)):0.5;
+      return {level:"low",label:"低敏感",cls:"lv-low",posPct:4+f1*20};
+    }
+    if(mult<t2){
+      var f2=(t2>t1)?Math.max(0,Math.min(1,(mult-t1)/(t2-t1))):0.5;
+      return {level:"norm",label:"正常",cls:"lv-norm",posPct:26+f2*22};
+    }
+    if(mult<t3){
+      var f3=(t3>t2)?Math.max(0,Math.min(1,(mult-t2)/(t3-t2))):0.5;
+      return {level:"high",label:"高敏感度",cls:"lv-high",posPct:52+f3*22};
+    }
+    var f4=t3>0?Math.max(0,Math.min(1,(mult-t3)/Math.max(t3,1))):0.5;
+    return {level:"ext",label:"极端敏感",cls:"lv-ext",posPct:77+f4*19};
+  }
+  function buildMarketInterpretation(r7,r30,r180,sens){
+    if(!r7||!r30)return "等待完整 UTC 日数据同步。";
+    var sc7=r7.dSc,sc30=r30.dSc,btc7=r7.btcPct,btc30=r30.btcPct;
+    var sc7Up=sc7>MIN_DELTA_USD,sc7Dn=sc7<-MIN_DELTA_USD;
+    var sc30Up=sc30>MIN_DELTA_USD,sc30Dn=sc30<-MIN_DELTA_USD;
+    var div7=(sc7Up&&btc7<-0.02)||(sc7Dn&&btc7>0.02);
+    var div30=(sc30Up&&btc30<-0.03)||(sc30Dn&&btc30>0.03);
+    var s1="",s2="";
+    if(div7){
+      s1=sc7Up?"近 7 天稳定币净扩张但 BTC 同期走弱，资金与价格出现短期背离。":"近 7 天稳定币净收缩而 BTC 同期走强，资金与价格出现短期背离。";
+    }else if(sc7Dn&&btc7<-0.02){
+      s1="短期稳定币供应收缩，同期 BTC 跌幅明显大于稳定币市值降幅。";
+    }else if(sc7Up&&btc7>0.02){
+      s1="短期稳定币呈净扩张，同期 BTC 保持上行节奏。";
+    }else if(sc30Up){
+      s1=div30?"近 30 天稳定币温和扩张但 BTC 同期承压，两者走势出现分化。":"近 30 天稳定币保持净扩张，中期流动性环境偏宽松。";
+    }else if(sc30Dn){
+      s1=div30?"近 30 天稳定币净收缩而 BTC 同期偏强，两者走势出现分化。":"近 30 天稳定币持续收缩，中期流动性环境偏紧。";
+    }else{
+      s1="近期稳定币市值变化平缓，资金面处于温和平衡状态。";
+    }
+    if(sens&&(sens.level==="ext"||sens.level==="high")){
+      s2=sens.level==="ext"?"当前流动性敏感度处于历史极端区间（≥P90），价格对资金边际变化反应剧烈，需留意高波动与杠杆放大风险。":"当前流动性敏感度偏高，市场可能处于流动性脆弱或波动放大阶段。";
+    }else if(r180&&((r180.dSc>0&&btc30<-0.05)||(r180.dSc<0&&btc30>0.05))){
+      s2="中期（6个月）资金方向与近 30 天价格表现存在背离，相关度不代表因果关系。";
+    }else if(sens&&sens.level==="low"){
+      s2="当前敏感度处于历史低位，价格波动受稳定币边际变动影响相对有限。";
+    }else{
+      s2="当前敏感度位于历史正常区间，资金与价格变化节奏相对平稳。";
+    }
+    return s1+s2;
+  }
   function computeWindowSeries(aligned,win,minDeltaUsd){
     var days=aligned.days,sc=aligned.sc,p=aligned.p,n=days.length;
     var th=(typeof minDeltaUsd==="number"&&minDeltaUsd>=0)?minDeltaUsd:MIN_DELTA_USD;
-    var rows=[],validSls=[],scRets=[],btcRets=[],sameDir=0,inBand=0;
+    var rows=[],validSls=[],validMults=[],scRets=[],btcRets=[],sameDir=0,inBand=0;
     for(var i=win;i<n;i++){
       var dSc=sc[i]-sc[i-win],dBtc=p[i]-p[i-win];
       var scPct=sc[i-win]>0?dSc/sc[i-win]:NaN;
       var btcPct=p[i-win]>0?dBtc/p[i-win]:NaN;
       var sls=computeSlsPoint(dBtc,dSc,th);
-      rows.push({day:days[i],sc:sc[i],p:p[i],dSc:dSc,scPct:scPct,dBtc:dBtc,btcPct:btcPct,sls:sls});
+      var mult=(sls!==null&&isFinite(sls))?Math.abs(sls)/BASE_SLS:null;
+      rows.push({day:days[i],sc:sc[i],p:p[i],dSc:dSc,scPct:scPct,dBtc:dBtc,btcPct:btcPct,sls:sls,mult:mult});
       if(isFinite(scPct)&&isFinite(btcPct)){scRets.push(scPct);btcRets.push(btcPct)}
       if(sls!==null&&isFinite(sls)){
         validSls.push(sls);
+        validMults.push(mult);
         if((dSc>0&&dBtc>0)||(dSc<0&&dBtc<0))sameDir++;
         if(sls>=BAND_LO&&sls<=BAND_HI)inBand++;
       }
@@ -17690,10 +17834,10 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var corr90=scRets.length>=90?pearson(scRets.slice(-90),btcRets.slice(-90)):pearson(scRets,btcRets);
     var corrAll=pearson(scRets,btcRets);
     var med=quantile(validSls,0.5),p25=quantile(validSls,0.25),p75=quantile(validSls,0.75);
+    var multThresholds={p25:quantile(validMults,0.25),p50:quantile(validMults,0.5),p75:quantile(validMults,0.75),p90:quantile(validMults,0.9)};
     var curPctRank=(latest&&latest.sls!==null)?percentileRank(validSls,latest.sls):NaN;
     var sameDirPct=validSls.length?sameDir/validSls.length:NaN;
     var inBandPct=validSls.length?inBand/validSls.length:NaN;
-    // Lead-lag correlations: stablecoin win-day % change ending at day i vs FUTURE BTC lag-day return (i -> i+lag)
     var leads={};
     [1,3,7,14].forEach(function(lag){
       var xs=[],ys=[];
@@ -17703,8 +17847,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       }
       leads[lag]=pearson(xs,ys);
     });
-    // Strict causal out-of-sample (OOS) expanding-window validation for horizon=7d forward BTC return
-    // Training pairs strictly satisfy j + horizon <= i (zero future data leakage)
+    // Strict causal out-of-sample (OOS) expanding-window validation (j + horizon <= i)
     var horizon=7,minTrain=365;
     var sumX=0,sumY=0,sumXX=0,sumXY=0,cntTr=0,nextJ=win;
     var sseM=0,sseB=0,dirM=0,dirB=0,oosN=0;
@@ -17732,30 +17875,37 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     }
     var oos=oosN>0?{
       n:oosN,horizon:horizon,
-      rmseModel:Math.sqrt(sseM/oosN),
-      rmseBase:Math.sqrt(sseB/oosN),
-      r2:sseB>0?1-sseM/sseB:NaN,
-      dirModel:dirM/oosN,
-      dirBase:dirB/oosN
+      rmseModel:Math.sqrt(sseM/oosN),rmseBase:Math.sqrt(sseB/oosN),
+      r2:sseB>0?1-sseM/sseB:NaN,dirModel:dirM/oosN,dirBase:dirB/oosN
     }:null;
     return {
       win:win,minDeltaUsd:th,daysCount:n,firstDay:days[0]||"",lastDay:days[n-1]||"",
       rows:rows,latest:latest,validCount:validSls.length,
       corr90:corr90,corrAll:corrAll,med:med,p25:p25,p75:p75,curPctRank:curPctRank,
+      multThresholds:multThresholds,
       sameDirPct:sameDirPct,inBandPct:inBandPct,leads:leads,oos:oos
     };
   }
-  function simulateScenario(btcPrice,deltaBillions,slsCoef){
-    if(!(btcPrice>0)||!isFinite(deltaBillions)||!isFinite(slsCoef))return {valid:false,outOfRange:false,price:NaN,pct:NaN};
+  function simulateScenario(btcPrice,deltaBillions,slsCoef,opts){
+    opts=opts||{};
+    if(!(btcPrice>0)||!isFinite(deltaBillions)||!isFinite(slsCoef))return {valid:false,outOfRange:false,price:NaN,pct:NaN,warning:""};
+    var capB=opts.totalCapBillions||0;
+    var extremeCoef=Math.abs(slsCoef)>5000;
     var simPrice=btcPrice+deltaBillions*slsCoef;
+    var pct=(simPrice-btcPrice)/btcPrice;
+    var warn="";
+    if(extremeCoef)warn="当前采用系数偏高（>$5,000/$1B），短期极端系数不适合直接线性外推，建议改用「历史中位」或 30D/90D 系数。";
     if(!isFinite(simPrice)||simPrice<=0){
-      return {valid:true,outOfRange:true,price:simPrice,pct:NaN,message:"超出模型适用范围"};
+      return {valid:true,outOfRange:true,price:simPrice,pct:NaN,message:"超出模型适用范围（模拟价格 ≤ $0）",warning:warn};
     }
-    return {valid:true,outOfRange:false,price:simPrice,pct:(simPrice-btcPrice)/btcPrice,message:""};
+    if(Math.abs(pct)>0.8||(capB>0&&Math.abs(deltaBillions)>capB*0.3)){
+      return {valid:true,outOfRange:true,price:simPrice,pct:pct,message:"超出线性模型有效范围（变动幅度过大，不输出失真预测）",warning:warn};
+    }
+    return {valid:true,outOfRange:false,price:simPrice,pct:pct,message:"",warning:warn};
   }
 
-  // --- Data fetching, site BTC reuse, VPS precompute sync, and local cache ---
-  function readCache(){try{var c=JSON.parse(localStorage.getItem(LS_KEY)||"null");return (c&&c.data&&Array.isArray(c.data.days)&&c.data.days.length>=120)?c:null}catch(e){return null}}
+  // --- Data fetching, site BTC reuse, VPS precompute sync, Safari CORS-safe ---
+  function readCache(){try{var c=JSON.parse(localStorage.getItem(LS_KEY)||"null");return (c&&c.data&&Array.isArray(c.data.days)&&Array.isArray(c.data.u)&&Array.isArray(c.data.c)&&c.data.days.length>=60)?c:null}catch(e){return null}}
   function writeCache(data,ts){try{localStorage.setItem(LS_KEY,JSON.stringify({ts:ts||Date.now(),data:data}))}catch(e){}}
   function getJson(url,ms){return typeof tryFetch==="function"?tryFetch(url,ms||20000):fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
   function parseLlamaAll(arr){
@@ -17808,19 +17958,23 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     }
     return m;
   }
-  function buildAlignedDataset(mAll,mUc,mP,ts,srcLabel){
-    var cut=utcToday(),days=[],a=[],uc=[],p=[];
+  function buildAlignedDataset(mAll,mU,mC,mP,ts,srcLabel){
+    var cut=utcToday(),days=[],a=[],uc=[],u=[],c=[],p=[];
     var keySet={};
     if(mAll)Object.keys(mAll).forEach(function(d){if(d>="2020-01-01"&&d<cut&&mAll[d]>0&&mP[d]>0)keySet[d]=1});
-    if(mUc)Object.keys(mUc).forEach(function(d){if(d>="2020-01-01"&&d<cut&&mUc[d]>0&&mP[d]>0)keySet[d]=1});
+    if(mU)Object.keys(mU).forEach(function(d){if(d>="2020-01-01"&&d<cut&&mU[d]>0&&mP[d]>0)keySet[d]=1});
+    if(mC)Object.keys(mC).forEach(function(d){if(d>="2020-01-01"&&d<cut&&mC[d]>0&&mP[d]>0)keySet[d]=1});
     Object.keys(keySet).sort().forEach(function(d){
+      var uv=mU&&mU[d]>0?mU[d]:0,cv=mC&&mC[d]>0?mC[d]:0;
       days.push(d);
       a.push(mAll&&mAll[d]>0?mAll[d]:0);
-      uc.push(mUc&&mUc[d]>0?mUc[d]:0);
+      u.push(uv);
+      c.push(cv);
+      uc.push(uv>0&&cv>0?uv+cv:0);
       p.push(mP[d]);
     });
     if(days.length<60)return null;
-    return {ts:ts||Date.now(),src:srcLabel||"DefiLlama",days:days,a:a,uc:uc,p:p};
+    return {ts:ts||Date.now(),src:srcLabel||"DefiLlama",days:days,a:a,uc:uc,u:u,c:c,p:p};
   }
   async function loadData(force){
     if(state.loading)return;
@@ -17830,9 +17984,8 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       state.stale=false;state.staleReason="";render();return;
     }
     state.loading=true;
-    var _s=$("slsSubline");if(_s)_s.textContent="SLS · 更新中…";
+    var _s=$("slsSubline");if(_s)_s.textContent="全球稳定币总市值 · 更新中…";
     try{
-      // 1. Read VPS / GitHub Actions precomputed data/stablecoins.json first (same-origin, zero CORS issues)
       var pre=null;
       try{
         pre=window.__sgV28?await window.__sgV28.json("./data/stablecoins.json",!!force,7000):await fetch("./data/stablecoins.json",{cache:force?"reload":"default"}).then(function(r){return r.ok?r.json():null});
@@ -17841,46 +17994,39 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       var hasPreAll=hasPreBase&&Array.isArray(pre.a)&&pre.a.length===pre.days.length&&pre.a.some(function(v){return +v>0});
       var preFresh=hasPreBase&&(Date.now()-(+pre.ts||0)<36*3600*1000);
 
-      // Fast path: precomputed file already has BOTH global 'a' and USDT+USDC
       if(!force&&preFresh&&hasPreAll){
-        var mAll0={},mUc0={},mP0={};
+        var mAll0={},mU0={},mC0={},mP0={};
         for(var i=0;i<pre.days.length;i++){
           var d=pre.days[i];
           if(+pre.a[i]>0)mAll0[d]=+pre.a[i];
-          if(+pre.u[i]>0&&+pre.c[i]>0)mUc0[d]=+pre.u[i]+(+pre.c[i]);
+          if(+pre.u[i]>0)mU0[d]=+pre.u[i];
+          if(+pre.c[i]>0)mC0[d]=+pre.c[i];
           if(+pre.p[i]>0)mP0[d]=+pre.p[i];
         }
-        var ds0=buildAlignedDataset(mAll0,mUc0,mP0,+pre.ts,"预计算同步（DefiLlama）");
+        var ds0=buildAlignedDataset(mAll0,mU0,mC0,mP0,+pre.ts,"预计算同步（DefiLlama）");
         if(ds0){
           state.data=ds0;state.stale=false;state.staleReason="";seriesCache={};
           writeCache(ds0,ds0.ts);state.loading=false;render();return;
         }
       }
 
-      // 2. Live DefiLlama (only CORS-safe endpoints with single ACAO:*) + site BTC prices
-      // Note: /stablecoincharts/all?stablecoin=1 returns duplicate "ACAO: *,*" rejected by Safari; use /stablecoin/1 & /stablecoin/2 instead!
-      var mUcPre={};
+      var mUPre={},mCPre={};
       if(hasPreBase){
         for(var j=0;j<pre.days.length;j++){
-          if(+pre.u[j]>0&&+pre.c[j]>0)mUcPre[pre.days[j]]=+pre.u[j]+(+pre.c[j]);
+          if(+pre.u[j]>0)mUPre[pre.days[j]]=+pre.u[j];
+          if(+pre.c[j]>0)mCPre[pre.days[j]]=+pre.c[j];
         }
       }
+      var hasPreUC=Object.keys(mUPre).length>=60&&Object.keys(mCPre).length>=60;
       var res=await Promise.all([
         getJson("https://stablecoins.llama.fi/stablecoincharts/all",20000).then(parseLlamaAll).catch(function(){return null}),
-        (!force&&hasPreBase&&Object.keys(mUcPre).length>=60)?Promise.resolve(null):getJson("https://stablecoins.llama.fi/stablecoin/1",22000).then(parseLlamaSingle).catch(function(){return null}),
-        (!force&&hasPreBase&&Object.keys(mUcPre).length>=60)?Promise.resolve(null):getJson("https://stablecoins.llama.fi/stablecoin/2",22000).then(parseLlamaSingle).catch(function(){return null}),
+        (!force&&hasPreUC)?Promise.resolve(null):getJson("https://stablecoins.llama.fi/stablecoin/1",22000).then(parseLlamaSingle).catch(function(){return null}),
+        (!force&&hasPreUC)?Promise.resolve(null):getJson("https://stablecoins.llama.fi/stablecoin/2",22000).then(parseLlamaSingle).catch(function(){return null}),
         loadSiteBtcMap(pre)
       ]);
-      var mAll=res[0],mU=res[1],mC=res[2],mP=res[3]||{};
-      var mUc=null;
-      if(mU&&mC){
-        mUc={};Object.keys(mU).forEach(function(d){if(mC[d]>0)mUc[d]=mU[d]+mC[d]});
-      }else if(Object.keys(mUcPre).length>=60){
-        mUc=mUcPre;
-      }
-      var ds=buildAlignedDataset(mAll,mUc,mP,Date.now(),mAll?"DefiLlama + 本站日线":"本站同步（USDT+USDC）");
+      var mAll=res[0],mU=res[1]||(hasPreUC?mUPre:null),mC=res[2]||(hasPreUC?mCPre:null),mP=res[3]||{};
+      var ds=buildAlignedDataset(mAll,mU,mC,mP,Date.now(),mAll?"DefiLlama + 本站日线":"本站同步（USDT+USDC）");
       if(!ds)throw new Error("no valid aligned dataset");
-      // If global total unavailable right now, auto-switch active tab to USDT+USDC so card displays cleanly
       var hasAll=ds.a.some(function(v){return v>0});
       if(!hasAll&&state.scope==="all"){
         state.scope="usdt_usdc";
@@ -17908,7 +18054,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     if(!state.data)return null;
     var k=scope+"_"+win+"_"+MIN_DELTA_USD;
     if(seriesCache[k])return seriesCache[k];
-    var rawSc=scope==="usdt_usdc"?state.data.uc:state.data.a;
+    var rawSc=scope==="usdt_usdc"?state.data.uc:(scope==="usdt"?state.data.u:(scope==="usdc"?state.data.c:state.data.a));if(!rawSc)return null;
     var d2=[],s2=[],p2=[];
     for(var i=0;i<state.data.days.length;i++){
       if(rawSc[i]>0&&state.data.p[i]>0){d2.push(state.data.days[i]);s2.push(rawSc[i]);p2.push(state.data.p[i])}
@@ -17918,18 +18064,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     seriesCache[k]=st;
     return st;
   }
-  function setFreshBadge(text,kind){
-    var el=$("freshSls");if(!el)return;
-    el.textContent=text;
-    el.className="fresh-badge"+(kind?" "+kind:"");
-  }
-  function fmtTs(ts){
-    if(!ts)return "尚未同步";
-    var d=new Date(ts),mm=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0"),hh=String(d.getHours()).padStart(2,"0"),mi=String(d.getMinutes()).padStart(2,"0");
-    return "更新于 "+mm+"-"+dd+" "+hh+":"+mi;
-  }
 
-  // --- Historical SLS Trend Chart (minimalist Apple editorial style) ---
   function drawChart(st){
     var cv=$("slsChartCv");if(!cv||!st||!st.rows.length)return;
     var box=cv.parentElement,W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
@@ -17950,7 +18085,6 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var FONT=css("--font-sans","-apple-system,system-ui,sans-serif");
     var tx3=css("--text-tertiary","#8e8e93"),grid=css("--border-subtle","rgba(128,128,128,.14)");
 
-    // 1. Soft mint-green theoretical $2,000-$3,000 band
     var yTop=Y(BAND_HI),yBot=Y(BAND_LO);
     c.fillStyle="rgba(24,160,88,0.09)";
     c.fillRect(padL,yTop,pw,Math.max(1,yBot-yTop));
@@ -17958,7 +18092,6 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     [yTop,yBot].forEach(function(yy){c.beginPath();c.moveTo(padL,yy);c.lineTo(padL+pw,yy);c.stroke()});
     c.restore();
 
-    // 2. Clean Y-axis ticks ($0, $1K, $2K, $3K, $4K...)
     c.font="10.5px "+FONT;c.fillStyle=tx3;c.textAlign="right";c.textBaseline="middle";
     var step=(hi-lo)>5000?2000:1000;
     for(var tv=lo;tv<=hi;tv+=step){
@@ -17969,7 +18102,6 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       c.fillText(lbl,padL-6,yy);
     }
 
-    // 3. Crisp warm orange SLS line
     c.strokeStyle="#d97706";c.lineWidth=2;c.lineJoin="round";c.beginPath();
     var started=false,lastX=null,lastY=null;
     for(var i=0;i<n;i++){
@@ -17980,37 +18112,36 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       lastX=xx;lastY=yy;
     }
     c.stroke();
-    if(lastX!==null){
-      c.fillStyle="#d97706";c.beginPath();c.arc(lastX,lastY,3.8,0,Math.PI*2);c.fill();
-    }
+    if(lastX!==null){c.fillStyle="#d97706";c.beginPath();c.arc(lastX,lastY,3.8,0,Math.PI*2);c.fill()}
 
-    // 4. Minimalist X-axis labels (90天前 / 60天前 / 30天前 / 当前)
     c.fillStyle=tx3;c.textBaseline="top";
-    var xMarks=[[0,"90天前","left"],[Math.floor(n/3),"60天前","center"],[Math.floor(n*2/3),"30天前","center"],[n-1,"当前","right"]];
-    xMarks.forEach(function(m){
+    [[0,"90天前","left"],[Math.floor(n/3),"60天前","center"],[Math.floor(n*2/3),"30天前","center"],[n-1,"当前","right"]].forEach(function(m){
       c.textAlign=m[2];c.fillText(m[1],X(m[0]),padT+ph+6);
     });
 
-    // 5. Hover marker
     if(state.hoverIdx>=0&&state.hoverIdx<n){
       var hr=rows[state.hoverIdx],hx=X(state.hoverIdx);
       c.strokeStyle="rgba(217,119,6,.45)";c.lineWidth=1;
       c.beginPath();c.moveTo(hx,padT);c.lineTo(hx,padT+ph);c.stroke();
-      if(hr.sls!==null&&isFinite(hr.sls)){
-        c.fillStyle="#d97706";c.beginPath();c.arc(hx,Y(hr.sls),4,0,Math.PI*2);c.fill();
-      }
-      var tip=$("slsChartTip");
-      if(tip)tip.textContent=hr.day.slice(5)+" · "+fmtSls(hr.sls);
+      if(hr.sls!==null&&isFinite(hr.sls)){c.fillStyle="#d97706";c.beginPath();c.arc(hx,Y(hr.sls),4,0,Math.PI*2);c.fill()}
+      var tip=$("slsChartTip");if(tip)tip.textContent=hr.day.slice(5)+" · "+fmtSls(hr.sls);
     }
   }
 
   function renderSim(){
-    var st=getStats(state.scope,state.win);
-    var coefInp=$("slsSimCoef"),deltaInp=$("slsSimDelta");
-    var spot=(window.S&&+window.S.price>0)?+window.S.price:(st&&st.latest?st.latest.p:NaN);
+    var stAdv=getStats(state.scope,state.advWin);
+    var coefInp=$("slsSimCoef"),deltaInp=$("slsSimDelta"),warnEl=$("slsSimWarn");
+    var spot=(window.S&&+window.S.price>0)?+window.S.price:(stAdv&&stAdv.latest?stAdv.latest.p:NaN);
+    var capB=(stAdv&&stAdv.latest)?stAdv.latest.sc/1e9:0;
     if(state.simMode!=="custom"&&state.data){
-      var ms=getStats(state.scope,+state.simMode);
-      var mv=(ms&&ms.latest&&ms.latest.sls!==null)?Math.round(ms.latest.sls):"";
+      var mv="";
+      if(state.simMode==="med"){
+        var s30=getStats(state.scope,30);
+        mv=(s30&&isFinite(s30.med))?Math.round(s30.med):"";
+      }else{
+        var ms=getStats(state.scope,+state.simMode);
+        mv=(ms&&ms.latest&&ms.latest.sls!==null)?Math.round(ms.latest.sls):"";
+      }
       if(coefInp){coefInp.value=mv;coefInp.readOnly=true}
     }else if(coefInp){
       coefInp.readOnly=false;
@@ -18019,83 +18150,120 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var coef=parseFloat(coefInp?coefInp.value:"");
     var outP=$("slsSimPrice"),outC=$("slsSimChg"),outM=$("slsSimMeta");
     if(!isFinite(spot)||!isFinite(delta)||!isFinite(coef)){
-      if(outP){outP.textContent=state.simMode!=="custom"?"当前周期 SLS 为 N/A，请切至自定义":"请输入有效数值";outP.className="sls-sim-price warn"}
+      if(warnEl){warnEl.textContent="";warnEl.className="sls-sim-warn"}
+      if(outP){outP.textContent=state.simMode!=="custom"?"当前周期系数为 N/A，请改用「历史中位」或自定义":"请输入有效数值";outP.className="sls-sim-price warn"}
       if(outC){outC.textContent="--";outC.className="sls-sim-chg"}
       if(outM)outM.textContent="现价 "+fmtUsd(spot,0)+" · 公式：现价 + 稳定币变化($B) × SLS";
       return;
     }
-    var res=simulateScenario(spot,delta,coef);
+    var res=simulateScenario(spot,delta,coef,{totalCapBillions:capB});
+    if(warnEl){
+      if(res.warning){warnEl.textContent=res.warning;warnEl.className="sls-sim-warn show"}
+      else{warnEl.textContent="";warnEl.className="sls-sim-warn"}
+    }
     if(res.outOfRange){
-      if(outP){outP.textContent="超出模型适用范围";outP.className="sls-sim-price warn"}
-      if(outC){outC.textContent="模拟价 ≤ $0";outC.className="sls-sim-chg neg"}
+      if(outP){outP.textContent=res.message;outP.className="sls-sim-price warn"}
+      if(outC){outC.textContent="风险提示";outC.className="sls-sim-chg sls-neg"}
     }else{
       if(outP){outP.textContent=fmtUsd(res.price,0);outP.className="sls-sim-price"}
-      if(outC){outC.textContent=fmtPct(res.pct,2);outC.className="sls-sim-chg "+(res.pct>=0?"pos":"neg")}
+      if(outC){outC.textContent=fmtPct(res.pct,2);outC.className="sls-sim-chg "+(res.pct>=0?"sls-pos":"sls-neg")}
     }
     if(outM)outM.textContent="现价 "+fmtUsd(spot,0)+" · "+(delta>=0?"增发 +":"赎回 −")+"$"+Math.abs(delta).toFixed(1).replace(/\.0$/,"")+"B × "+fmtSignedUsd(coef,0);
   }
 
   function render(){
-    var st=getStats(state.scope,state.win);
+    var st7=getStats(state.scope,7),st30=getStats(state.scope,30),st180=getStats(state.scope,180);
+    var stAdv=getStats(state.scope,state.advWin);
     var bar=$("slsStaleBar"),sub=$("slsSubline");
     if(bar){
       if(state.stale&&state.staleReason){bar.textContent=state.staleReason;bar.className="sls-stale-bar show"}
       else{bar.textContent="";bar.className="sls-stale-bar"}
     }
-    if(!st||!st.latest){
-      if(sub)sub.textContent=state.stale?"SLS · 暂不可用":"SLS · 等待完整 UTC 日数据";
+    if(!st7||!st7.latest){
+      if(sub)sub.textContent=state.stale?"稳定币数据暂不可用":"全球稳定币总市值 · 等待数据";
       return;
     }
-    var lat=st.latest,mmdd=lat.day.slice(5);
-    var scopeLbl=state.scope==="usdt_usdc"?"USDT+USDC":"全球总市值";
-    if(sub){
-      sub.innerHTML="SLS · "+scopeLbl+" "+fmtB(lat.sc,false)+" · "+(state.stale?'<span class="sls-stale-dot">滞后 · '+mmdd+'</span>':"数据日 · "+mmdd);
-    }
+    var lat=st7.latest,mmdd=lat.day.slice(5);
+    var scopeLbl=state.scope==="usdt_usdc"?"USDT + USDC 合计市值":(state.scope==="usdt"?"USDT 流通市值":(state.scope==="usdc"?"USDC 流通市值":"全球稳定币总市值"));
+    if(sub)sub.innerHTML=scopeLbl+" · "+(state.stale?'<span class="sls-stale-dot">滞后 · '+mmdd+'</span>':mmdd);
+    $("slsCapVal").textContent=fmtB(lat.sc,false);
 
-    var nv=$("slsNowVal"),ns=$("slsNowSub");
-    if(lat.sls===null){
-      nv.textContent="N/A";
-      ns.textContent="周期稳定币净变化不足 $1 亿（"+fmtB(lat.dSc,true)+"），已过滤失真";
+    // Core Sensitivity Multiplier (7D primary; fallback display note if 7D N/A)
+    var sens=classifySensitivity(lat.mult,st7.multThresholds);
+    var sv=$("slsSensVal"),sb=$("slsSensBadge"),ptr=$("slsPointer");
+    if(lat.mult===null||!isFinite(lat.mult)){
+      sv.textContent="N/A";sv.className="sls-sens-val num";
+      sb.textContent="净变化不足 $1 亿";sb.className="sls-badge";
+      if(ptr)ptr.style.left="12%";
     }else{
-      nv.textContent=fmtUsd(lat.sls,0);
-      ns.textContent="每 10 亿美元稳定币市值变化对应的 BTC 价格变化";
+      sv.textContent=lat.mult.toFixed(2)+"×";
+      sv.className="sls-sens-val num "+sens.cls;
+      sb.textContent=sens.label;
+      sb.className="sls-badge "+sens.cls;
+      if(ptr)ptr.style.left=sens.posPct.toFixed(1)+"%";
     }
 
-    $("slsScChgLbl").textContent="稳定币净变化（"+st.win+"D）";
-    $("slsScChgVal").textContent=fmtB(lat.dSc,true);
-    $("slsScChgVal").className="sls-stat-val num "+(lat.dSc>=0?"pos":"neg");
-    $("slsScChgPct").textContent="变化率 "+fmtPct(lat.scPct,2);
+    // Fixed 3-period comparison table (7D / 30D / 180D)
+    var cmpRows=[["7天",st7&&st7.latest],["30天",st30&&st30.latest],["6个月",st180&&st180.latest]];
+    var tbody=$("slsCmpBody");
+    if(tbody){
+      tbody.innerHTML=cmpRows.map(function(item){
+        var lbl=item[0],r=item[1];
+        if(!r)return "<tr><td>"+lbl+"</td><td><span class='sls-cell-main'>--</span><span class='sls-cell-sub'>--</span></td><td><span class='sls-cell-main'>--</span></td></tr>";
+        var scCls=r.dSc>=0?"sls-pos":"sls-neg",btcCls=r.btcPct>=0?"sls-pos":"sls-neg";
+        return "<tr><td>"+lbl+"</td><td><span class='sls-cell-main "+scCls+"'>"+fmtB(r.dSc,true)+"</span><span class='sls-cell-sub'>"+fmtPct(r.scPct,2)+"</span></td><td><span class='sls-cell-main "+btcCls+"'>"+fmtPct(r.btcPct,2)+"</span></td></tr>";
+      }).join("");
+    }
 
-    $("slsBtcChgLbl").textContent="BTC 价格变化（"+st.win+"D）";
-    $("slsBtcChgPct").textContent=fmtPct(lat.btcPct,2);
-    $("slsBtcChgPct").className="sls-stat-val num "+(lat.btcPct>=0?"pos":"neg");
-    $("slsBtcSpotSub").textContent="现价 "+fmtUsd(lat.p,0);
+    // USDT / USDC separate breakdown (always visible at a glance)
+    var fillSplit=function(scKey,capId,d7Id,d30Id){
+      var s7=getStats(scKey,7),s30=getStats(scKey,30);
+      var capEl=$(capId),e7=$(d7Id),e30=$(d30Id);
+      if(s7&&s7.latest){
+        if(capEl)capEl.textContent=fmtB(s7.latest.sc,false);
+        if(e7){e7.textContent=fmtB(s7.latest.dSc,true)+" ("+fmtPct(s7.latest.scPct,1)+")";e7.className=s7.latest.dSc>=0?"sls-pos":"sls-neg"}
+      }
+      if(s30&&s30.latest&&e30){
+        e30.textContent=fmtB(s30.latest.dSc,true)+" ("+fmtPct(s30.latest.scPct,1)+")";
+        e30.className=s30.latest.dSc>=0?"sls-pos":"sls-neg";
+      }
+    };
+    fillSplit("usdt","slsUsdtCap","slsUsdt7","slsUsdt30");
+    fillSplit("usdc","slsUsdcCap","slsUsdc7","slsUsdc30");
 
-    $("slsBtcChgVal").textContent=fmtSignedUsd(lat.dBtc,0);
+    // Auto market interpretation
+    $("slsReadText").textContent=buildMarketInterpretation(st7.latest,st30&&st30.latest,st180&&st180.latest,sens);
 
-    if(state.hoverIdx<0)$("slsChartTip").textContent="";
-    drawChart(st);
-    renderSim();
+    // Advanced analysis section
+    if(stAdv&&stAdv.latest){
+      $("slsRawVal").textContent=fmtSls(stAdv.latest.sls);
+      var pctTxt=isFinite(stAdv.curPctRank)?Math.round(stAdv.curPctRank*100)+"% 分位":"N/A";
+      $("slsRawSub").textContent=stAdv.win+"D · 历史 "+pctTxt+" · 理论区间 $2,000–$3,000";
+      var th=st7.multThresholds;
+      if(th&&isFinite(th.p25)){
+        $("slsFormulaText").innerHTML=
+          "<code>SLS = ΔBTC价格 ÷ (Δ稳定币市值 ÷ 10⁹)</code>（<code>|Δ稳定币| &lt; $1亿</code> 时记为 N/A）。<br/>"+
+          "<code>敏感度倍数 = |SLS| ÷ $2,500</code>；2020 至今 7D 历史分位阈值：低敏感 &lt; "+th.p25.toFixed(2)+"×，正常 "+th.p25.toFixed(2)+"–"+th.p75.toFixed(2)+"×，高敏感 "+th.p75.toFixed(2)+"–"+th.p90.toFixed(2)+"×，极端 ≥ "+th.p90.toFixed(2)+"×。";
+      }
+      if($("slsAdvFold")&&$("slsAdvFold").open)drawChart(stAdv);
+      renderSim();
 
-    // Backtest metrics
-    $("slsBtCorrPair").textContent=fmtCorr(st.corr90)+" / "+fmtCorr(st.corrAll);
-    $("slsBtMed").textContent=isFinite(st.med)?fmtSignedUsd(st.med,0):"--";
-    $("slsBtPct").textContent=(isFinite(st.curPctRank)?Math.round(st.curPctRank*100)+"%":"N/A")+"（"+fmtSignedUsd(st.p25,0)+" ~ "+fmtSignedUsd(st.p75,0)+"）";
-    $("slsBtSame").textContent=isFinite(st.sameDirPct)?(st.sameDirPct*100).toFixed(1)+"%":"--";
-    $("slsBtBand").textContent=isFinite(st.inBandPct)?(st.inBandPct*100).toFixed(1)+"%":"--";
-    $("slsLead1").textContent=fmtCorr(st.leads[1]);
-    $("slsLead3").textContent=fmtCorr(st.leads[3]);
-    $("slsLead7").textContent=fmtCorr(st.leads[7]);
-    $("slsLead14").textContent=fmtCorr(st.leads[14]);
-
-    var tb=$("slsOosBody");
-    if(tb&&st.oos){
-      tb.innerHTML=
-        "<tr><td>SLS 线性模型</td><td>"+(st.oos.rmseModel*100).toFixed(2)+"%</td><td>"+(st.oos.r2>=0?"+":"−")+Math.abs(st.oos.r2).toFixed(4)+"</td><td>"+(st.oos.dirModel*100).toFixed(1)+"%</td></tr>"+
-        "<tr><td>历史均值基准</td><td>"+(st.oos.rmseBase*100).toFixed(2)+"%</td><td>0.0000</td><td>"+(st.oos.dirBase*100).toFixed(1)+"%</td></tr>";
-      var strongSync=isFinite(st.corrAll)&&st.corrAll>=0.25;
-      var weakPred=!(st.oos.r2>0.02);
-      $("slsBtNote").textContent=st.firstDay+" 至 "+st.lastDay+"（"+st.oos.n+" 日样本外）：稳定币与 BTC 存在"+(strongSync?"明显":"一定")+"同期相关性（r="+fmtCorr(st.corrAll)+"），但领先预测能力"+(weakPred?"较弱（样本外 R²="+st.oos.r2.toFixed(4)+"，与均值基准接近）":"具一定增量")+"，宜作流动性状态刻画而非择时信号。";
+      $("slsBtCorrPair").textContent=fmtCorr(stAdv.corr90)+" / "+fmtCorr(stAdv.corrAll);
+      $("slsBtMed").textContent=isFinite(stAdv.med)?fmtSignedUsd(stAdv.med,0):"--";
+      $("slsBtPct").textContent=(isFinite(stAdv.curPctRank)?Math.round(stAdv.curPctRank*100)+"%":"N/A")+"（"+fmtSignedUsd(stAdv.p25,0)+" ~ "+fmtSignedUsd(stAdv.p75,0)+"）";
+      $("slsBtSame").textContent=isFinite(stAdv.sameDirPct)?(stAdv.sameDirPct*100).toFixed(1)+"%":"--";
+      $("slsBtBand").textContent=isFinite(stAdv.inBandPct)?(stAdv.inBandPct*100).toFixed(1)+"%":"--";
+      $("slsLead1").textContent=fmtCorr(stAdv.leads[1]);
+      $("slsLead3").textContent=fmtCorr(stAdv.leads[3]);
+      $("slsLead7").textContent=fmtCorr(stAdv.leads[7]);
+      $("slsLead14").textContent=fmtCorr(stAdv.leads[14]);
+      var tb=$("slsOosBody");
+      if(tb&&stAdv.oos){
+        tb.innerHTML=
+          "<tr><td>SLS 线性模型</td><td>"+(stAdv.oos.rmseModel*100).toFixed(2)+"%</td><td>"+(stAdv.oos.r2>=0?"+":"−")+Math.abs(stAdv.oos.r2).toFixed(4)+"</td><td>"+(stAdv.oos.dirModel*100).toFixed(1)+"%</td></tr>"+
+          "<tr><td>历史均值基准</td><td>"+(stAdv.oos.rmseBase*100).toFixed(2)+"%</td><td>0.0000</td><td>"+(stAdv.oos.dirBase*100).toFixed(1)+"%</td></tr>";
+        $("slsBtNote").textContent=stAdv.firstDay+" 至 "+stAdv.lastDay+"（"+stAdv.oos.n+" 日样本外）：稳定币与 BTC 存在明显同期相关性（全样本 r="+fmtCorr(stAdv.corrAll)+"），但领先预测能力较弱（样本外 R²="+stAdv.oos.r2.toFixed(4)+"），相关性不代表因果关系。";
+      }
     }
   }
 
@@ -18120,13 +18288,8 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var winSeg=$("slsWinSeg");
     if(winSeg)winSeg.addEventListener("click",function(e){
       var b=e.target.closest("button[data-win]");if(!b)return;
-      state.win=+b.getAttribute("data-win");state.hoverIdx=-1;
+      state.advWin=+b.getAttribute("data-win");state.hoverIdx=-1;
       winSeg.querySelectorAll("button").forEach(function(x){var on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-selected",on?"true":"false")});
-      if(state.simMode!=="custom"){
-        state.simMode=String(state.win);
-        var sm=$("slsSimModes");
-        if(sm)sm.querySelectorAll("button").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-mode")===state.simMode)});
-      }
       render();
     });
     var simModes=$("slsSimModes");
@@ -18155,7 +18318,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var cv=$("slsChartCv");
     if(cv){
       var onMove=function(clientX){
-        var st=getStats(state.scope,state.win);if(!st||!st.rows.length)return;
+        var st=getStats(state.scope,state.advWin);if(!st||!st.rows.length)return;
         var rect=cv.getBoundingClientRect(),n=Math.min(90,st.rows.length);
         var padL=48,padR=10,pw=rect.width-padL-padR;
         var rel=(clientX-rect.left-padL)/Math.max(1,pw);
@@ -18164,17 +18327,15 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       };
       cv.addEventListener("mousemove",function(e){onMove(e.clientX)});
       cv.addEventListener("touchmove",function(e){if(e.touches&&e.touches[0])onMove(e.touches[0].clientX)},{passive:true});
-      cv.addEventListener("mouseleave",function(){state.hoverIdx=-1;var st=getStats(state.scope,state.win);if(st)drawChart(st)});
+      cv.addEventListener("mouseleave",function(){state.hoverIdx=-1;var st=getStats(state.scope,state.advWin);if(st)drawChart(st)});
     }
-    var simFold=$("slsSimFold");
-    if(simFold)simFold.addEventListener("toggle",function(){
-      var h=simFold.querySelector(".sls-fold-hint");if(h)h.textContent=simFold.open?"收起":"展开";
+    var advFold=$("slsAdvFold");
+    if(advFold)advFold.addEventListener("toggle",function(){
+      var h=advFold.querySelector(".sls-fold-hint");
+      if(h)h.textContent=advFold.open?"收起":"公式 · 趋势 · 计算器 · 回测";
+      if(advFold.open){var st=getStats(state.scope,state.advWin);if(st)drawChart(st)}
     });
-    var btFold=$("slsBtFold");
-    if(btFold)btFold.addEventListener("toggle",function(){
-      var h=btFold.querySelector(".sls-fold-hint");if(h)h.textContent=btFold.open?"收起":"2020 至今";
-    });
-    window.addEventListener("resize",function(){var st=getStats(state.scope,state.win);if(st)drawChart(st)});
+    window.addEventListener("resize",function(){if($("slsAdvFold")&&$("slsAdvFold").open){var st=getStats(state.scope,state.advWin);if(st)drawChart(st)}});
   }
 
   window.__sgSLS={
@@ -18182,6 +18343,8 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     setMinDeltaUsd:function(v){if(typeof v==="number"&&v>=0){MIN_DELTA_USD=v;seriesCache={};if(state.data)render()}},
     alignSeries:alignSeries,
     computeSlsPoint:computeSlsPoint,
+    classifySensitivity:classifySensitivity,
+    buildMarketInterpretation:buildMarketInterpretation,
     computeWindowSeries:computeWindowSeries,
     simulateScenario:simulateScenario,
     pearson:pearson,
