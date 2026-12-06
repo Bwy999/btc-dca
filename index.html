@@ -487,7 +487,8 @@ window.__sgV28=(function(){
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
-  <meta name="theme-color" id="themeColorMeta" content="#090c11" />
+  <meta name="theme-color" id="themeColorMeta" content="#101012" />
+  <script>(function(){var m=document.getElementById("themeColorMeta");if(m)m.content=document.documentElement.dataset.theme==="light"?"#F4F4F6":"#101012";})();</script>
   
   <title>Sats Garden · 比特币价格与 AHR999</title>
   <meta name="description" content="查看比特币价格与 AHR999 指数，切换经典与新拟合模型，记录定投进度；按需展开链上成本与市场分析。" />
@@ -505,7 +506,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.8510aa373c.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.c9f0824162.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -556,123 +557,141 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.4d35d712aa.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.0bb45fb7da.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
 <main class="w scroll-area">
-<div class="home-left" data-tab="now">
-<div class="aurum-hero" id="today">
-  <div class="hero-aura" id="heroAura" aria-hidden="true"></div>
-  <header class="hdr">
-    <div class="brand-row">
-      <div class="brand-lockup">
-        <span class="brand-mark" aria-hidden="true"><b>₿</b></span>
-        <div class="brand-copy"><h1>Bitcoin</h1><small>VALUATION · CYCLE</small></div>
-      </div>
-      
-      <div class="hdr-tools"><div class="lang-toggle" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" lang="zh-CN">中</button><button type="button" data-lang-btn="en" lang="en">EN</button></div><button class="theme-toggle" id="themeToggle" type="button" aria-label="切换明暗主题" aria-pressed="false"><span class="tt-orb" aria-hidden="true"></span><span class="tt-label">夜晚</span></button></div>
+<header class="sg-brand-bar" id="sgBrandBar" aria-label="Sats Garden 全局品牌工具栏">
+  <div class="sg-brand-lockup">
+    <img class="sg-brand-logo" src="./btc-logo.png" alt="" width="26" height="26">
+    <h1 class="sg-brand-title" translate="no">Sats Garden</h1>
+  </div>
+  <div class="sg-brand-tools">
+    <div class="lang-toggle" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" lang="zh-CN">中</button><button type="button" data-lang-btn="en" lang="en">EN</button></div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换明暗主题" aria-pressed="false"><svg class="tt-ico tt-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg><svg class="tt-ico tt-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.5 8.5 0 1 0 11 11z"/></svg><span class="tt-orb" aria-hidden="true" hidden></span><span class="tt-label">夜晚</span></button>
+    <button class="btn-refresh" id="refreshBtn" type="button" aria-label="更新数据" onclick="fetchLive(true)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+  </div>
+</header>
+
+<section class="aurum-hero sg-card" id="today" data-tab="now" aria-label="Bitcoin 实时行情与 AHR999 估值">
+  <div class="sg-card-head">
+    <div class="sg-hero-title-wrap">
+      <h2 class="sg-card-title">Bitcoin 实时行情</h2>
+      <span id="homeManualPrice" class="focus-manual" hidden>手动试算</span>
     </div>
-    <div class="price-cluster"><div class="price-unit"><span class="hero-live-dot" aria-hidden="true"></span>比特币 · 实时价格 <span id="homeManualPrice" class="focus-manual" hidden>手动试算</span></div>
+    <div class="sg-live-meta">
+      <span class="status-info" aria-hidden="true"><span class="dotwrap"><span class="dot status-dot" id="ldot"></span><span id="lpulse"></span></span></span>
+      <button class="status-main" id="lupdated" type="button" aria-label="查看数据状态" onclick="openHealthPanel()">等待加载</button>
+    </div>
+  </div>
+  <div class="sg-hero-grid">
+    <div class="price-cluster">
+      <span class="sg-field-k">现价 · USD</span>
       <div class="price-row"><div class="price-big price-line num"><span class="price-sym" aria-hidden="true">$</span><input class="price-val" id="bp" type="text" inputmode="numeric" value="" placeholder="--" onfocus="beginPriceEdit(this)" onblur="endPriceEdit(this)" oninput="onP()" aria-label="现价" /></div></div>
       <div class="delta-row" aria-label="BTC 涨跌幅"><span class="chip chip-up num" id="pc24"><i>24 小时</i><b id="pc24Value">--</b></span><span class="chip chip-up num" id="pc30"><i>30 日</i><b id="pc30Value">--</b></span></div>
     </div>
     <div class="hero-ahr" id="heroAhr" aria-label="AHR999 当前位置">
-      <div class="hero-ahr-row"><span><span class="hero-ahr-k">AHR999 · <span id="heroAhrModel">新拟合</span></span><b class="hero-ahr-v num" id="ahrBig">--</b></span><span class="hero-ahr-pill" id="ahrZone">等待数据</span></div>
+      <div class="hero-ahr-row"><div class="hero-ahr-main"><span class="sg-field-k">AHR999 估值 · <span id="heroAhrModel">新拟合</span></span><b class="hero-ahr-v num" id="ahrBig">--</b></div><span class="hero-ahr-pill" id="ahrZone">等待数据</span></div>
       <div class="hero-spec">
-        <div class="hero-spec-bar" id="homeAhrSpectrum" role="img" aria-label="等待估值分区"><div style="flex:30.4;background:var(--market-positive)"></div><div style="flex:19.9;background:var(--market-positive-emphasis)"></div><div style="flex:28.9;background:var(--market-caution)"></div><div style="flex:20.8;background:var(--market-negative)"></div></div>
+        <div class="hero-spec-bar" id="homeAhrSpectrum" role="img" aria-label="等待估值分区"><div style="flex:30.4;background:var(--market-positive)"></div><div style="flex:19.9;background:var(--sg-zone-val)"></div><div style="flex:28.9;background:var(--market-caution)"></div><div style="flex:20.8;background:var(--market-negative)"></div></div>
         <span class="hero-spec-cur" id="ahrCur"></span>
-        <span class="hero-spec-tick" style="left:30.4%">0.45</span><span class="hero-spec-tick" style="left:50.3%">1.2</span><span class="hero-spec-tick" style="left:79.2%">5</span>
+        <span class="hero-spec-tick num" style="left:30.4%">0.45</span><span class="hero-spec-tick num" style="left:50.3%">1.2</span><span class="hero-spec-tick num" style="left:79.2%">5</span>
       </div>
       <p class="hero-ahr-plain" id="heroAhrPlain">等待 AHR999 数据</p>
       <div class="hero-ahr-dist"><span id="heroAhrDeepK">距深度低估线</span><b class="num" id="heroAhrDeep">--</b></div>
     </div>
-    
-    
-    <div class="focus-chart-reading" id="homePriceReading" aria-live="polite" aria-atomic="true"><span id="homePriceReadDate">价格 · USD</span><b class="num" id="homePriceReadValue">--</b></div>
-    <div class="price-spark-wrap" aria-label="BTC 近30日价格走势">
-      <svg class="price-spark" id="priceSparkGraphic" role="img" tabindex="0" aria-label="等待 BTC 历史" aria-describedby="homePriceChartMeta" aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape" hidden></svg>
-      <div class="focus-chart-empty" id="homePriceEmpty" role="status"><span id="homePriceEmptyText">价格历史尚未就绪</span><button type="button" data-focus-retry="price" onclick="retryFocusChart('price')">重试历史</button></div>
-    </div>
-    <p class="focus-chart-meta" id="homePriceChartMeta">近30日价格 · 等待历史</p>
-    <div class="focus-chart-feedback" id="homePriceFeedback" role="status" hidden><span></span><button type="button" data-focus-retry="price" onclick="retryFocusChart('price')">重试历史</button></div>
-    <div class="fetchbar-track"><div class="fetchbar" id="fetchBar"></div></div>
-  </header>
-
-  <div class="live-row">
-    <span class="status-info" aria-hidden="true"><span class="dotwrap"><span class="dot status-dot" id="ldot"></span><span id="lpulse"></span></span></span>
-    <button class="status-main" id="lupdated" type="button" aria-label="查看数据状态" onclick="openHealthPanel()">等待加载</button>
-    
-    
-    <button class="btn-refresh" id="refreshBtn" type="button" aria-label="更新数据" onclick="fetchLive(true)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
   </div>
+  <div class="focus-chart-reading" id="homePriceReading" aria-live="polite" aria-atomic="true"><span id="homePriceReadDate">价格 · USD</span><b class="num" id="homePriceReadValue">--</b></div>
+  <div class="price-spark-wrap" aria-label="BTC 近30日价格走势">
+    <svg class="price-spark" id="priceSparkGraphic" role="img" tabindex="0" aria-label="等待 BTC 历史" aria-describedby="homePriceChartMeta" aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape" hidden></svg>
+    <div class="focus-chart-empty" id="homePriceEmpty" role="status"><span id="homePriceEmptyText">价格历史尚未就绪</span><button type="button" data-focus-retry="price" onclick="retryFocusChart('price')">重试历史</button></div>
+  </div>
+  <p class="focus-chart-meta" id="homePriceChartMeta">近30日价格 · 等待历史</p>
+  <div class="focus-chart-feedback" id="homePriceFeedback" role="status" hidden><span></span><button type="button" data-focus-retry="price" onclick="retryFocusChart('price')">重试历史</button></div>
+  <div class="fetchbar-track"><div class="fetchbar" id="fetchBar"></div></div>
   <div class="update-notice" id="updateBanner"><span id="updateText">有新版本。</span><button onclick="reloadLatest()">更新</button></div>
   <div class="update-notice" id="backupBanner"><span id="backupText">建议导出备份。</span><button onclick="exportBackup()">导出</button></div>
+</section>
 
-  
+<section class="today-verdict sg-card" id="todayVerdict" data-tab="now" aria-label="今日市场结论">
+  <div class="tv-head sg-card-head"><h2>今日市场结论</h2><small class="num" id="tvDate"></small></div>
+  <div class="tv-verdict-row"><p class="tv-main" id="tvMain">计算中…</p><span class="tv-act" id="tvAct"><i></i><span>--</span></span></div>
+  <div class="tv-chips">
+    <button class="tv-chip" type="button" data-go="ahr"><small>AHR999</small><b class="num" id="tvAhr">--</b></button>
+    <button class="tv-chip" type="button" data-go="tb"><small>顶底区间</small><b class="num" id="tvTb">--</b></button>
+    <button class="tv-chip" type="button" data-go="risk"><small>牛市风控</small><b class="num" id="tvRisk">--</b></button>
   </div>
-  <section class="today-verdict" id="todayVerdict" data-tab="now" aria-label="今日结论"><div class="tv-head"><h2>今日结论</h2><small id="tvDate"></small></div><p class="tv-main" id="tvMain">计算中…</p><span class="tv-act" id="tvAct"><i></i><span>--</span></span><div class="tv-chips"><button class="tv-chip" type="button" data-go="ahr"><small>AHR999</small><b id="tvAhr">--</b></button><button class="tv-chip" type="button" data-go="tb"><small>顶底区间</small><b id="tvTb">--</b></button><button class="tv-chip" type="button" data-go="risk"><small>牛市风控</small><b id="tvRisk">--</b></button></div><div class="tv-why" id="tvWhy" hidden></div><p class="tv-note">按本站规则汇总，不构成投资建议。</p></section>
-</div><!-- /home-left -->
-<section class="rs-sync-card" id="homeResonanceBar" aria-label="三层共振联动">
-  <div class="rs-sync-head">
-    <div class="rs-sync-title"><span>三层共振联动</span></div>
-    <div class="rs-sync-pills">
-      <span class="rs-sync-pill" id="homeRsCrash">大跌预警 计算中</span>
-      <span class="rs-sync-pill" id="homeRsRally">大涨启动 计算中</span>
+  <div class="tv-why" id="tvWhy" hidden></div>
+  <p class="tv-note">按本站规则汇总，不构成投资建议。</p>
+</section>
+
+<section class="rs-sync-card sg-card" id="homeResonanceBar" data-tab="now" aria-label="三层共振联动">
+  <div class="rs-head-solo"><h2 class="sg-card-title">三层共振联动</h2></div>
+  <div class="sg-rs-cols">
+    <div class="sg-rs-col">
+      <div class="sg-rs-col-hd"><span class="sg-rs-col-title">大跌风险</span><span class="sg-rs-score num" id="homeRsCrashCnt">--/2</span></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">当前信号</span><span class="rs-sync-pill" id="homeRsCrash">计算中</span></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">触发条件</span><span class="sg-rs-v" id="homeRsCrashCond">PiCycle &gt; 0.88 且现价跌破 20 日均线</span></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">历史回测胜率</span><span class="sg-rs-v num" id="homeRsCrashRate">统计同步中…</span></div>
+    </div>
+    <div class="sg-rs-col">
+      <div class="sg-rs-col-hd"><span class="sg-rs-col-title">上涨信号</span><span class="sg-rs-score num" id="homeRsRallyCnt">--/3</span></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">当前信号</span><span class="rs-sync-pill" id="homeRsRally">计算中</span></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">触发条件</span><span class="sg-rs-v" id="homeRsRallyCond">AHR999 &lt; 0.45 + RSI14 &lt; 35 + 现价站上 20 日均线</span></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">历史回测胜率</span><span class="sg-rs-v num" id="homeRsRallyRate">统计同步中…</span></div>
     </div>
   </div>
-  <div class="rs-sync-msg" id="homeRsMsg">正在同步资金情绪与链上共振状态…</div>
+  <p class="rs-sync-msg" id="homeRsMsg">正在同步资金情绪与链上共振状态…</p>
+  <p class="sg-rs-method" id="homeRsMethod">统计口径：日线去重触发样本，计算触发后 30/90/180 日同向收盘比例。历史回测胜率不代表未来涨跌概率。</p>
   <div class="rs-sync-foot">
-    <span>30/90日极端共振 · 回测跑赢基准才激活</span>
-    <button type="button" class="rs-link-btn" id="homeRsJump">查看三层明细 →</button>
+    <span class="num" id="homeRsDate">等待链上与行情数据</span>
+    <button type="button" class="rs-link-btn" id="homeRsJump">三层共振明细 →</button>
   </div>
 </section>
-<section class="sec" id="ahr" aria-label="AHR999 周期估值">
-    <div class="focus-ahr-head"><h2 class="sec-title">AHR999 走势</h2><div class="focus-model-tabs" role="group" aria-label="AHR999 显示模型"><button type="button" data-focus-model="refit" aria-pressed="true" onclick="setFocusAhrModel('refit')">新拟合</button><button type="button" data-focus-model="classic" aria-pressed="false" onclick="setFocusAhrModel('classic')">经典</button></div></div>
-    <div class="focus-ahr-meta hero-meta"><span id="homeAhrModelName">2026 新拟合</span><span class="fresh-badge" id="freshAhr">等待数据</span></div>
-    <div class="focus-history-head"><span>指数走势</span><div class="focus-history-ranges" role="group" aria-label="AHR999 历史范围"><button type="button" data-focus-range="30" aria-pressed="false" onclick="setFocusAhrRange(30)">30日</button><button type="button" data-focus-range="90" aria-pressed="true" onclick="setFocusAhrRange(90)">90日</button><button type="button" data-focus-range="365" aria-pressed="false" onclick="setFocusAhrRange(365)">1年</button><button type="button" data-focus-range="730" aria-pressed="false" onclick="setFocusAhrRange(730)">2年</button><button type="button" data-focus-range="1460" aria-pressed="false" onclick="setFocusAhrRange(1460)">4年</button><button type="button" data-focus-range="0" aria-pressed="false" onclick="setFocusAhrRange(0)">全部</button></div></div>
-    <div class="focus-chart-reading" id="homeAhrReading" aria-live="polite" aria-atomic="true"><span id="homeAhrReadDate">收盘指数</span><b class="num" id="homeAhrReadValue">--</b></div>
-    <svg class="focus-ahr-chart" id="homeAhrChart" role="img" tabindex="0" aria-label="等待 AHR999 历史" aria-describedby="homeAhrChartHint" aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape" hidden></svg>
-    <div class="focus-chart-empty" id="homeAhrEmpty" role="status"><span id="homeAhrEmptyText">日线历史尚未就绪</span><button type="button" data-focus-retry="ahr" onclick="retryFocusChart('ahr')">重试历史</button></div>
-    <div class="focus-chart-feedback" id="homeAhrFeedback" role="status" hidden><span></span><button type="button" data-focus-retry="ahr" onclick="retryFocusChart('ahr')">重试历史</button></div>
-    <div class="focus-chart-legend" aria-label="估值分区"><span><i></i>深度低估</span><span><i></i>长期低估</span><span><i></i>估值偏热</span><span><i></i>高估风险</span></div>
-    <p class="focus-chart-meta" id="homeAhrChartMeta">收盘指数与当前实时值分开显示</p>
-    <p class="focus-chart-hint" id="homeAhrChartHint">按住查看，松开恢复最新 · 键盘可用左右方向键</p>
-    <div class="ahr-pct" id="ahrPct" hidden aria-live="polite">
-      <div class="ahr-pct-head"><span>历史分位</span><b class="num" id="ahrPctVal">--</b></div>
-      <div class="ahr-pct-track" aria-hidden="true"><i class="ahr-pct-fill" id="ahrPctFill"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em><span class="ahr-pct-knob" id="ahrPctKnob"></span></div>
-      <div class="ahr-pct-scale" aria-hidden="true"><span>便宜</span><span>中位</span><span>昂贵</span></div>
-      <p class="ahr-pct-note" id="ahrPctNote"></p>
+
+<section class="sec sg-card" id="ahr" data-tab="now" aria-label="AHR999 历史走势">
+  <div class="focus-ahr-head sg-card-head">
+    <div class="sg-title-group">
+      <h2 class="sec-title sg-card-title">AHR999 历史走势</h2>
+      <span class="fresh-badge num" id="freshAhr">等待数据</span>
+      <span id="homeAhrModelName" hidden>2026 新拟合</span>
     </div>
-    <div class="halving-bar" id="halvingHero" hidden aria-label="比特币下次减半倒计时">
-      <div class="hb-head"><span>距下次减半</span><b class="num"><span id="hhDays">--</span><small>天</small></b></div>
-      <div class="hb-track" aria-hidden="true"><i class="hb-fill" id="hhFill"></i><span class="hb-knob" id="hhKnob"></span></div>
-      <div class="hb-ends" aria-hidden="true"><span>2024 年 4 月<br>第 840,000 块</span><span id="hhEnd">预计 --<br>第 1,050,000 块</span></div>
-      <div class="hb-meta"><span>本轮已完成 <b class="num" id="hhPct">--</b></span><span>剩余 <b class="num" id="hhBlocks">--</b> 区块</span></div>
-      <div class="hb-chain-head"><span>最新区块</span><b class="num" id="hhHeight">--</b></div>
-      <div class="hb-chain" id="hhChain" aria-live="polite"><div class="hb-strip" id="hhStrip"></div></div>
-      <p class="hb-note">区块奖励将从 3.125 降至 1.5625 BTC。区块数据来自 mempool.space，每 30 秒更新。</p>
-    </div>
-    <div id="ahrLadder" aria-label="AHR999 分区对应价格"></div>
-    <details class="focus-method"><summary>指标说明与计算口径</summary>
-      <p>新拟合采用2026幂律模型，经典版采用2018模型。切换只影响此卡片的显示，不改变定投、回测或其他指标的计算口径。</p>
-      <p>两种模型都使用固定分界 0.45 / 1.2 / 5。新拟合指数约为经典的 <b class="num" id="ahrShiftNote">--</b> 倍，因此同一分界在新拟合下对应的价格更低，判断更严格。200日成本使用每日价格的调和平均。</p>
-      <div class="ahr-side"><div class="ahr-kv"><span class="ahr-k">经典指数参考</span><span class="ahr-v num" id="ahrC">--</span></div><div class="ahr-kv"><span class="ahr-k">新拟合幂律估值</span><span class="ahr-v num" id="ahrPL">--</span></div><div class="ahr-kv"><span class="ahr-k">200日定投成本</span><span class="ahr-v num" id="ahrDMA">--</span></div></div>
-      <p>分区价格是当前成本与模型参数下的换算值，并非固定买点或价格预测。数据不足时不绘制模拟曲线。</p>
-      <p>“重试历史”仅更新图表；当前估值仍以卡片标示的数据日为准。</p>
-    </details>
-  </section>
-<a class="tribute-entry" id="tributeEntry" href="./ahr999.html" aria-label="打开 AHR999 致敬专页">
-  <span class="te-mark" aria-hidden="true">999</span>
-  <span class="te-text"><b>AHR999 致敬专页</b><small>公式、完整历史轨迹与名字的由来</small></span>
-  <span class="te-go" aria-hidden="true">›</span>
-</a>
-<section class="sec" id="homeLadder" aria-label="价格关键位">
-  <div class="lad-head">
-    <h2 class="sec-title">价格关键位</h2>
-    <span class="lad-status" id="ladderStatus">等待数据</span>
+    <div class="focus-model-tabs" role="group" aria-label="AHR999 显示模型"><button type="button" data-focus-model="refit" aria-pressed="true" onclick="setFocusAhrModel('refit')">新拟合</button><button type="button" data-focus-model="classic" aria-pressed="false" onclick="setFocusAhrModel('classic')">经典</button></div>
   </div>
-  <p class="lad-lead" id="ladderLead">等待价格与成本数据。</p>
+  <div class="focus-history-head"><div class="focus-history-ranges" role="group" aria-label="AHR999 历史范围"><button type="button" data-focus-range="30" aria-pressed="false" onclick="setFocusAhrRange(30)">30日</button><button type="button" data-focus-range="90" aria-pressed="true" onclick="setFocusAhrRange(90)">90日</button><button type="button" data-focus-range="365" aria-pressed="false" onclick="setFocusAhrRange(365)">1年</button><button type="button" data-focus-range="730" aria-pressed="false" onclick="setFocusAhrRange(730)">2年</button><button type="button" data-focus-range="1460" aria-pressed="false" onclick="setFocusAhrRange(1460)">4年</button><button type="button" data-focus-range="0" aria-pressed="false" onclick="setFocusAhrRange(0)">全部</button></div></div>
+  <div class="focus-chart-reading" id="homeAhrReading" aria-live="polite" aria-atomic="true"><span id="homeAhrReadDate">收盘指数</span><b class="num" id="homeAhrReadValue">--</b></div>
+  <svg class="focus-ahr-chart" id="homeAhrChart" role="img" tabindex="0" aria-label="等待 AHR999 历史" aria-describedby="homeAhrChartMeta" aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape" hidden></svg>
+  <div class="focus-chart-empty" id="homeAhrEmpty" role="status"><span id="homeAhrEmptyText">日线历史尚未就绪</span><button type="button" data-focus-retry="ahr" onclick="retryFocusChart('ahr')">重试历史</button></div>
+  <div class="focus-chart-feedback" id="homeAhrFeedback" role="status" hidden><span></span><button type="button" data-focus-retry="ahr" onclick="retryFocusChart('ahr')">重试历史</button></div>
+  <div class="focus-chart-legend" aria-label="估值分区"><span><i></i>&lt;0.45 深度低估</span><span><i></i>0.45–1.2 长期低估</span><span><i></i>1.2–5 估值偏热</span><span><i></i>≥5 高估风险</span></div>
+  <p class="focus-chart-meta num" id="homeAhrChartMeta">收盘指数与当前实时值分开显示 · 固定阈值 0.45 / 1.2 / 5</p>
+  <p class="focus-chart-hint" id="homeAhrChartHint" hidden>按住查看，松开恢复最新 · 键盘可用左右方向键</p>
+  <div class="ahr-pct" id="ahrPct" hidden aria-live="polite">
+    <div class="ahr-pct-head"><span>历史分位（只读定位）</span><b class="num" id="ahrPctVal">--</b></div>
+    <div class="ahr-pct-track" aria-hidden="true"><i class="ahr-pct-fill" id="ahrPctFill"></i><em style="left:0%"></em><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em><em style="left:100%"></em><span class="ahr-pct-knob" id="ahrPctKnob"></span></div>
+    <div class="ahr-pct-scale num" aria-hidden="true"><span>0% 低估端</span><span>25%</span><span>50% 中位</span><span>75%</span><span>100% 高估端</span></div>
+    <p class="ahr-pct-note" id="ahrPctNote"></p>
+  </div>
+  <div id="ahrLadder" aria-label="AHR999 分区对应价格"></div>
+  <details class="focus-method"><summary>指标说明与计算口径</summary>
+    <p>新拟合采用2026幂律模型，经典版采用2018模型。切换只影响此卡片的显示，不改变定投、回测或其他指标的计算口径。</p>
+    <p>两种模型都使用固定分界 0.45 / 1.2 / 5。新拟合指数约为经典的 <b class="num" id="ahrShiftNote">--</b> 倍，因此同一分界在新拟合下对应的价格更低，判断更严格。200日成本使用每日价格的调和平均。</p>
+    <div class="ahr-side"><div class="ahr-kv"><span class="ahr-k">经典指数参考</span><span class="ahr-v num" id="ahrC">--</span></div><div class="ahr-kv"><span class="ahr-k">新拟合幂律估值</span><span class="ahr-v num" id="ahrPL">--</span></div><div class="ahr-kv"><span class="ahr-k">200日定投成本</span><span class="ahr-v num" id="ahrDMA">--</span></div></div>
+    <p>分区价格是当前成本与模型参数下的换算值，并非固定买点或价格预测。数据不足时不绘制模拟曲线。</p>
+    <p>“重试历史”仅更新图表；当前估值仍以卡片标示的数据日为准。</p>
+  </details>
+</section>
+
+<section class="sec sg-card" id="homeLadder" data-tab="now" aria-label="价格关键位">
+  <div class="lad-head sg-card-head">
+    <h2 class="sec-title sg-card-title">价格关键位</h2>
+    <span class="lad-status num" id="ladderStatus">等待数据</span>
+  </div>
+  <div class="lad-subbar">
+    <p class="lad-lead" id="ladderLead">等待价格与成本数据。</p>
+    <span class="lad-scale-note" id="ladderScaleNote">按价格高低排序 · 非比例坐标轴</span>
+  </div>
   <div class="lad-seg" id="ladderFilters" role="group" aria-label="筛选关键位">
     <button type="button" data-lad-filter="all" aria-pressed="true">全部</button>
     <button type="button" data-lad-filter="ahr" aria-pressed="false"><i style="background:var(--lad-ahr)"></i>AHR</button>
@@ -682,19 +701,49 @@ function calculateLedger(ledger, currentRate, price) {
     <button type="button" data-lad-filter="model" aria-pressed="false"><i style="background:var(--lad-model)"></i>幂律</button>
   </div>
   <div class="lad-chart" id="ladderChart">
-    <svg id="ladderSvg" width="100%" height="440" aria-hidden="true"></svg>
+    <svg id="ladderSvg" width="100%" height="0" aria-hidden="true"></svg>
     <div class="lad-rows" id="ladderRows"></div>
     <p class="lad-empty" id="ladderEmpty">等待价格与成本数据；数据不足时不绘制。</p>
   </div>
-  <button type="button" class="lad-more" id="ladderMore" hidden>查看全部</button>
-  <div class="lad-off" id="ladderOff"></div>
+  <button type="button" class="lad-btm-pin" id="ladderBtmPin" hidden></button>
+  <button type="button" class="lad-more sg-expand-btn" id="ladderMore" hidden>展开其余关键位</button>
+  <div class="lad-off" id="ladderOff" hidden></div>
   <div class="lad-detail" id="ladderDetail" aria-live="polite"></div>
-  <p class="lad-note">竖轴按真实价格比例排列；竖轴上的紫色光带越亮，代表该价位附近重叠的关键位越多。各线数据日不同，滞后超过 3 天以琥珀色小点标出。关键位用于结构观察，不是买卖信号。</p>
+  <p class="lad-note" id="ladderNote">垂直轴按价格高低等距排序（非比例坐标轴），橙色仅标示当前价格，其余模型采用低饱和度分类色。默认展示距现价最近的 5 个关键位。数据滞后超 3 天以琥珀色提示；关键位仅供结构观察，不是买卖信号。</p>
 </section>
-<footer class="home-foot hf3" id="homeFoot">
-  <div class="hf-brand"><img src="./btc-logo.png" alt="" width="20" height="20" loading="lazy"><b>Sats Garden</b></div>
-  <p class="hf-src">数据来自 Binance · OKX · Coinbase · Bitview 等 · 不构成投资建议</p>
-  <button class="hf-ver" type="button" id="homeFootBuild" onclick="try{openHealthPanel()}catch(e){}" aria-label="查看版本与数据健康">--</button>
+
+<section class="sec sg-card" id="homeHalving" data-tab="now" aria-label="比特币减半周期及实时区块">
+  <div class="sg-card-head">
+    <h2 class="sg-card-title">比特币减半周期</h2>
+    <span class="sg-aux num" id="hhEndMeta">第 4 轮减半周期</span>
+  </div>
+  <div class="halving-bar" id="halvingHero" aria-label="比特币下次减半倒计时">
+    <div class="sg-hv-kpi-row">
+      <div class="sg-hv-kpi-main"><span class="sg-field-k">距下次减半预计剩余</span><b class="sg-kpi num"><span id="hhDays">--</span><small id="hhDaysUnit">天</small></b></div>
+      <div class="sg-hv-kpi-side num"><span>已完成 <b id="hhPct">--</b></span><span>剩余 <b id="hhBlocks">--</b> 区块</span></div>
+    </div>
+    <div class="hb-track" aria-hidden="true"><i class="hb-fill" id="hhFill"></i></div>
+    <div class="hb-ends num"><span>起始 #840,000（2024-04）</span><span id="hhEnd">目标 #1,050,000（预计 --）</span></div>
+    <div class="hb-chain-head"><span id="hhLatestTime">最新区块 · 等待同步</span><b class="num" id="hhHeight">--</b></div>
+    <div class="hb-chain" id="hhChain" aria-live="polite"><div class="hb-strip" id="hhStrip"></div></div>
+    <p class="hb-note">下次减半区块奖励将从 3.125 降至 1.5625 BTC · 实时区块来自 mempool.space（每 30 秒同步）</p>
+  </div>
+</section>
+
+<a class="tribute-entry sg-card" id="tributeEntry" data-tab="now" href="./ahr999.html" aria-label="打开 AHR999 致敬专页">
+  <span class="te-mark num" aria-hidden="true">999</span>
+  <span class="te-text"><b>AHR999 致敬专页</b><small>公式、完整历史轨迹与名字的由来</small></span>
+  <span class="te-go" aria-hidden="true">›</span>
+</a>
+
+<footer class="home-foot sg-home-foot" id="homeFoot" data-tab="now">
+  <div class="hf-top">
+    <div class="hf-brand"><img src="./btc-logo.png" alt="" width="18" height="18" loading="lazy"><b translate="no">Sats Garden</b></div>
+    <span class="hf-sep" aria-hidden="true">·</span>
+    <button class="hf-ver num" type="button" id="homeFootBuild" onclick="try{openHealthPanel()}catch(e){}" aria-label="查看版本与数据健康">--</button>
+  </div>
+  <p class="hf-src">数据来源：Binance · OKX · Coinbase · Bitview · mempool.space · CoinMetrics · Farside</p>
+  <p class="hf-disc">本站指标与回测仅供周期研究与客观参考，不构成任何投资建议。</p>
 </footer>
 
 <header class="focus-page-intro" id="analysisIntro"><h1>分析</h1><p>按需查看估值、周期与资金面。AHR999 仍是首页的主指标。</p></header>
@@ -2844,6 +2893,7 @@ function calculateLedger(ledger, currentRate, price) {
         <a href="#healthPanel" data-section="healthPanel" data-keywords="数据 健康 可用性 延迟 缓存 冲突 数据源"><b>健康</b><small>数据诊断</small></a>
         <a href="#ahr" data-section="ahr" data-keywords="AHR999 周期 估值"><b>周期</b><small>AHR999</small></a>
         <a href="#homeLadder" data-section="homeLadder" data-keywords="关键位 阶梯 支撑 成本线 底价 价格"><b>关键位</b><small>价格阶梯</small></a>
+        <a href="#homeHalving" data-section="homeHalving" data-keywords="减半 周期 倒计时 区块 840000 1050000 Halving"><b>减半</b><small>周期与区块</small></a>
         <a href="#twentyone" data-section="twentyone" data-keywords="21M 持仓 囤币 目标"><b>21M</b><small>长期积累</small></a>
         <a href="#decision" data-section="decision" data-keywords="市场 图谱 结构 价格"><b>图谱</b><small>市场结构</small></a>
         <a href="#powerlaw" data-section="powerlaw" data-keywords="幂律 Power Law 长期"><b>幂律</b><small>长期走廊</small></a>
@@ -2913,7 +2963,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.4d35d712aa.js" data-inline="app"></script>
+<script defer src="assets/app.0bb45fb7da.js" data-inline="app"></script>
 
 
 
@@ -2931,7 +2981,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script defer src="assets/insight.651e4596d8.js" data-inline="ext"></script>
+<script defer src="assets/insight.f546db8eac.js" data-inline="ext"></script>
 
 
 
@@ -2946,7 +2996,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.ac93542479.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.d8d75974e2.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
@@ -2955,7 +3005,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.081dbcbd9b.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.f3390a94ff.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>
