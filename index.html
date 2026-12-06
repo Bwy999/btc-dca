@@ -506,7 +506,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.c9f0824162.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.00ea950310.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -557,7 +557,7 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.0bb45fb7da.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.fc4e7bdd47.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -2933,7 +2933,9 @@ function calculateLedger(ledger, currentRate, price) {
       <p class="indicator-empty" id="indicatorEmpty" hidden>没有找到相关指标</p>
     </nav>
 
-    <nav class="tab-bar tabbar-pill" id="tabBar" aria-label="主分区">
+    <nav class="tab-bar tabbar-pill" id="tabBar" data-glass-host="" aria-label="主分区">
+      <span class="tabbar-glass-bg" aria-hidden="true"></span>
+      <span class="tab-lens" aria-hidden="true"><i data-glass-highlight=""></i></span>
       <button class="tab" type="button" data-tab="now" aria-current="page" onclick="setTab('now')"><span class="tab-icon-wrap" aria-hidden="true"><svg class="ico-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 17.2 8.4 12l3.4 2.9 7.6-8.3"/><path d="M15.4 6.6h4v4"/></svg><svg class="ico-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 20.2v-3l4.8-5.2 3.4 2.9 7.6-8.3v13.6z" fill="currentColor" stroke="none" opacity=".22"/><path d="M3.6 17.2 8.4 12l3.4 2.9 7.6-8.3"/><path d="M15.4 6.6h4v4"/></svg></span><span>行情</span></button>
       <button class="tab" type="button" data-tab="value" onclick="setTab('value')"><span class="tab-icon-wrap" aria-hidden="true"><svg class="ico-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 16.6a8.2 8.2 0 1 1 16.4 0"/><path d="M12 16.6l3.4-4.4"/><circle cx="12" cy="16.6" r="1.25" fill="currentColor" stroke="none"/></svg><svg class="ico-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.1 17.2a8.9 8.9 0 0 1 17.8 0z" fill="currentColor" stroke="none"/><path d="M12 16.6l3.4-4.4" stroke="var(--tab-cut)" stroke-width="1.9"/><circle cx="12" cy="16.6" r="1.5" fill="var(--tab-cut)" stroke="none"/></svg></span><span>分析</span></button>
       <button class="tab" type="button" data-tab="chain" onclick="setTab('chain')"><span class="tab-icon-wrap" aria-hidden="true"><svg class="ico-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.3 19.4 7.6v8.8L12 20.7l-7.4-4.3V7.6z"/><path d="M4.6 7.6 12 11.9l7.4-4.3M12 11.9v8.8"/></svg><svg class="ico-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.3 19.4 7.6 12 11.9 4.6 7.6z" fill="currentColor" stroke="none"/><path d="M4.6 7.6 12 11.9v8.8l-7.4-4.3z" fill="currentColor" stroke="none" opacity=".72"/><path d="M19.4 7.6 12 11.9v8.8l7.4-4.3z" fill="currentColor" stroke="none" opacity=".48"/></svg></span><span>链上</span></button>
@@ -2963,7 +2965,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.0bb45fb7da.js" data-inline="app"></script>
+<script defer src="assets/app.fc4e7bdd47.js" data-inline="app"></script>
 
 
 
@@ -3005,7 +3007,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.f3390a94ff.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.fad1cba013.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>
