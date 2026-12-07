@@ -4644,11 +4644,11 @@ body{background:var(--page-bg)!important}
 /* —— V28.0.2.3：日期标签统一 ——
    折叠栏：标题和日期在同一行（日期是小号文字 + 状态圆点，不再是大胶囊），说明文字在下一行；
    所有日期统一写法：正常「11-05」，滞后「滞后 · 11-01」，月度数据「11 月」。 */
-.module-fold > summary > span{display:grid!important;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:3px}
+.module-fold > summary > span{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:7px;row-gap:2px}
 .module-fold > summary > span > b{grid-column:1;grid-row:1}
 .module-fold > summary > span > .fold-date{grid-column:2;grid-row:1;justify-self:start}
 .module-fold > summary > span > small{grid-column:1 / 3;grid-row:2}
-.module-fold > summary .fold-date{display:inline-flex!important;align-items:center;gap:5px;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:12px!important;font-weight:500!important;color:var(--text-tertiary)!important;white-space:nowrap}
+.module-fold > summary .fold-date{display:inline-flex;align-items:center;gap:4px;margin:0;padding:0;background:none;border:0;box-shadow:none;font-size:var(--sg-fs-status,11px);font-weight:500;line-height:1.35;color:var(--text-tertiary);white-space:nowrap}
 .module-fold > summary .fold-date::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--market-positive)}
 .module-fold > summary .fold-date.warn{color:var(--market-caution)!important}.module-fold > summary .fold-date.warn::before{background:var(--market-caution)}
 .module-fold > summary .fold-date.bad{color:var(--market-negative)!important}.module-fold > summary .fold-date.bad::before{background:var(--market-negative)}
@@ -4934,9 +4934,8 @@ html,body{background:var(--page-bg)!important;color:var(--text-primary);font-siz
 .num,input,table,.sg-kpi{font-variant-numeric:tabular-nums}
 
 /* Unified viewport shell & safe-area adaptation */
-body.focus-layout{padding:0 12px 0!important;--module-gap:12px}
-@media (min-width:400px){body.focus-layout{padding:0 16px 0!important}}
-@media (min-width:768px){body.focus-layout{padding:0 24px 0!important}}
+body.focus-layout{padding:0 16px 0;--module-gap:12px}
+@media (min-width:768px){body.focus-layout{padding:0 24px 0}}
 
 body.focus-layout .w.scroll-area,
 html[data-tab="now"] body.focus-layout .w.scroll-area,
@@ -4957,8 +4956,8 @@ html:not([data-tab="now"]) body.focus-layout .w>:not(.nav-dock):not(.sg-brand-ba
 html:not([data-tab="now"]) :is(#today,#todayVerdict,#homeResonanceBar,#ahr,#homeLadder,#homeHalving,#tributeEntry,#homeFoot){display:none!important}
 
 /* Global card unification (20px radius, 16px pad, 12px gap, flat crisp border, no shadow) */
-:root .focus-layout :is(.aurum-hero,#today,#todayVerdict,#homeResonanceBar,#ahr,#homeLadder,#homeHalving,#tributeEntry,.today-verdict,.sec:not(details .sec):not(details.sec),.rs-sync-card,.rs-backup-card,.tribute-entry,.module-fold,.focus-plan,.sp-card),
-:root[data-theme="dark"] .focus-layout :is(.aurum-hero,#today,#todayVerdict,#homeResonanceBar,#ahr,#homeLadder,#homeHalving,#tributeEntry,.today-verdict,.sec:not(details .sec):not(details.sec),.rs-sync-card,.rs-backup-card,.tribute-entry,.module-fold,.focus-plan,.sp-card){
+:root .focus-layout :is(.aurum-hero,#today,#todayVerdict,#homeResonanceBar,#ahr,#homeLadder,#homeHalving,#tributeEntry,.today-verdict,.sec:not(details .sec):not(details.sec),.rs-sync-card,.rs-backup-card,.tribute-entry,.w>.module-fold,.focus-plan,.sp-card),
+:root[data-theme="dark"] .focus-layout :is(.aurum-hero,#today,#todayVerdict,#homeResonanceBar,#ahr,#homeLadder,#homeHalving,#tributeEntry,.today-verdict,.sec:not(details .sec):not(details.sec),.rs-sync-card,.rs-backup-card,.tribute-entry,.w>.module-fold,.focus-plan,.sp-card){
   border-radius:var(--sg-radius-card)!important;
   background:var(--surface-0)!important;
   border:1px solid var(--sg-border)!important;
@@ -6817,286 +6816,339 @@ html[lang^="en"] .focus-layout .nav-dock>.tabbar-pill .tab>span:last-child{
 }
 .toast{bottom:calc(var(--sg-nav-h,64px) + var(--sg-dock-bottom,12px) + 14px)!important}
 
-/* ─── V2.1 Site-Wide iOS Inset Grouped List System ─── */
+/* ─── V2.2 Site-Wide iOS Inset Grouped List System (Design Tokens, Compact Financial Density) ─── */
 :root{
-  --sg-list-sep:rgba(60,60,67,.14);
+  --sg-list-radius:14px;
+  --sg-kpi-radius:10px;
+  --sg-list-px:14px;
+  --sg-list-gap:16px;
+  --sg-list-sep:rgba(60,60,67,.12);
+  --sg-list-tap:rgba(60,60,67,.05);
+  --sg-fs-page:22px;
+  --sg-fs-group:13px;
+  --sg-fs-row-title:14px;
+  --sg-fs-row-sub:12px;
+  --sg-fs-kpi-label:11.5px;
+  --sg-fs-kpi-val:clamp(14px,4.1vw,17px);
+  --sg-fs-status:11px;
+  --sg-row-min-h:44px;
+  --sg-row-sub-min-h:54px;
 }
 :root[data-theme="dark"]{
-  --sg-list-sep:rgba(255,255,255,.10);
+  --sg-list-sep:rgba(255,255,255,.09);
+  --sg-list-tap:rgba(255,255,255,.05);
 }
 
-/* Unified 16px mobile page margin & iOS Safari Safe Area bottom clearance */
-body.focus-layout{padding:0 16px 0!important}
-@media (min-width:768px){body.focus-layout{padding:0 24px 0!important}}
+/* Unified 16px mobile margin & single-source-of-truth iOS Safari Safe Area bottom clearance */
+body.focus-layout{padding:0 16px 0}
+@media (min-width:768px){body.focus-layout{padding:0 24px 0}}
 body.focus-layout .w.scroll-area,
 html[data-tab="now"] body.focus-layout .w.scroll-area,
 html.pwa-standalone body.focus-layout .w.scroll-area,
 html.pwa-standalone:not(.pwa-nonhome) body.focus-layout .w.scroll-area{
-  padding-bottom:calc(var(--sg-nav-h,64px) + max(16px,env(safe-area-inset-bottom,0px)) + 36px)!important;
+  padding-bottom:calc(var(--sg-nav-h,64px) + var(--sg-dock-bottom,12px) + 28px)!important;
 }
 
-/* Outer grouped containers: 20px radius, 16px internal horizontal padding, 16px vertical rhythm */
-:root .focus-layout :is(.chain-card,.sg-list-group),
-:root[data-theme="dark"] .focus-layout :is(.chain-card,.sg-list-group){
-  margin:16px 0!important;
-  border-radius:20px!important;
-  background:var(--surface-0)!important;
-  border:1px solid var(--sg-border)!important;
-  box-shadow:none!important;
+/* Compact page header */
+body.focus-layout .focus-page-intro{margin:14px 0 12px}
+body.focus-layout .focus-page-intro h1{
+  margin:0;
+  font-size:var(--sg-fs-page);
+  font-weight:700;
+  line-height:1.25;
+  letter-spacing:-.02em;
+  color:var(--text-primary);
+}
+
+/* Outer Inset Grouped List containers (14px radius, 16px vertical rhythm, crisp hairline border) */
+body.focus-layout .chain-card,
+body.focus-layout .sg-list-group,
+:root[data-theme="dark"] body.focus-layout .chain-card,
+:root[data-theme="dark"] body.focus-layout .sg-list-group{
+  margin:var(--sg-list-gap) 0;
+  padding:0;
+  border-radius:var(--sg-list-radius);
+  background:var(--surface-0);
+  border:1px solid var(--sg-border);
+  box-shadow:none;
+  overflow:clip;
+}
+body.focus-layout .chain-card,
+:root[data-theme="dark"] body.focus-layout .chain-card{
+  padding:var(--sg-list-px) 0 0;
+}
+
+/* Group heading & 3-column equal-height KPI grid inside .chain-card */
+body.focus-layout .chain-card .cc-title{
+  margin:0 0 10px;
+  padding:0 var(--sg-list-px);
+  font-size:var(--sg-fs-group);
+  font-weight:600;
+  line-height:1.3;
+  letter-spacing:.01em;
+  color:var(--text-secondary);
+}
+body.focus-layout .chain-card .qr-head{
+  margin:0 0 10px;
+  padding:0 var(--sg-list-px);
+}
+body.focus-layout .chain-card .qr-head .cc-title{
+  margin:0;
+  padding:0;
+}
+body.focus-layout .chain-card .qr-alert{
+  margin:0 var(--sg-list-px) 10px;
+}
+body.focus-layout .chain-card .cc-kpis{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+  margin:0 0 12px;
+  padding:0 var(--sg-list-px);
+}
+body.focus-layout .chain-card .cc-k{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-width:0;
+  padding:9px 10px;
+  border-radius:var(--sg-kpi-radius);
+  background:var(--surface-tint);
+  border:0;
+  box-shadow:none;
+}
+body.focus-layout .chain-card .cc-k small{
+  display:block;
+  font-size:var(--sg-fs-kpi-label);
+  font-weight:400;
+  line-height:1.3;
+  height:auto;
+  color:var(--text-tertiary);
+  white-space:normal;
+  overflow-wrap:break-word;
   overflow:visible;
+  text-overflow:clip;
 }
-:root .focus-layout .chain-card,
-:root[data-theme="dark"] .focus-layout .chain-card{
-  padding:16px 16px 0!important;
-}
-:root .focus-layout .sg-list-group,
-:root[data-theme="dark"] .focus-layout .sg-list-group{
-  padding:0 16px!important;
-}
-
-/* Top KPI header & tiles inside .chain-card: 12px radius, flush with 16px card padding */
-.chain-card .cc-title{
-  margin:0 0 12px!important;
-  font-size:13px!important;
-  font-weight:600!important;
-  line-height:1.3!important;
-  letter-spacing:.01em!important;
-  color:var(--text-secondary)!important;
-}
-.chain-card .qr-head{margin:0 0 12px!important}
-.chain-card .qr-head .cc-title{margin:0!important}
-.chain-card .cc-kpis{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:8px!important;
-  margin:0 0 12px!important;
-}
-.chain-card .cc-k{
-  min-width:0!important;
-  padding:10px 11px!important;
-  border-radius:12px!important;
-  background:var(--surface-tint)!important;
-  border:0!important;
-  box-shadow:none!important;
-}
-.chain-card .cc-k small{
+body.focus-layout .chain-card .cc-k b{
   display:block;
-  font-size:11px!important;
-  font-weight:400!important;
-  color:var(--text-tertiary)!important;
-  line-height:1.35!important;
-  height:auto!important;
-}
-.chain-card .cc-k b{
-  display:block;
-  margin-top:3px!important;
-  font-size:16px!important;
-  font-weight:700!important;
-  line-height:1.25!important;
-  height:auto!important;
-  letter-spacing:-.015em!important;
+  margin-top:4px;
+  font-size:var(--sg-fs-kpi-val);
+  font-weight:700;
+  line-height:1.2;
+  height:auto;
+  letter-spacing:-.015em;
   font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 
-/* Eliminate ALL nested card chrome on inner list rows */
-:root .focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone),
-:root[data-theme="dark"] .focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone){
-  position:relative!important;
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
+/* Inner list rows: zero nested card chrome */
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone),
+:root[data-theme="dark"] body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone){
+  position:relative;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
 }
 
-/* 0.5px low-contrast hairlines; last item has NO bottom divider */
-:root .focus-layout .chain-card > :is(.module-fold,.qr-fold),
-:root[data-theme="dark"] .focus-layout .chain-card > :is(.module-fold,.qr-fold){
-  border-top:.5px solid var(--sg-list-sep)!important;
-  border-bottom:0!important;
-}
-:root .focus-layout .sg-list-group > :is(.module-fold,.personal-zone):not(:first-child),
-:root[data-theme="dark"] .focus-layout .sg-list-group > :is(.module-fold,.personal-zone):not(:first-child){
-  border-top:.5px solid var(--sg-list-sep)!important;
-  border-bottom:0!important;
-}
-:root .focus-layout .sg-list-group > :is(.module-fold,.personal-zone):first-child,
-:root[data-theme="dark"] .focus-layout .sg-list-group > :is(.module-fold,.personal-zone):first-child{
-  border-top:0!important;
-}
-:root .focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone):last-child,
-:root[data-theme="dark"] .focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone):last-child{
-  border-bottom:0!important;
+/* Inset 0.5px low-contrast hairlines aligned to container padding; last row has NO bottom divider */
+body.focus-layout .chain-card > :is(.module-fold,.qr-fold)::before,
+body.focus-layout .sg-list-group > :is(.module-fold,.personal-zone):not(:first-child)::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:var(--sg-list-px);
+  right:var(--sg-list-px);
+  height:.5px;
+  background:var(--sg-list-sep);
+  pointer-events:none;
 }
 
-/* Unified list row layout, flush alignment & heights (50px title-only, 62px with subtitle) */
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row{
-  position:relative!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:10px!important;
-  min-height:50px!important;
-  padding:13px 24px 13px 0!important;
-  margin:0!important;
-  border:0!important;
-  background:transparent!important;
-  text-decoration:none!important;
-  color:inherit!important;
+/* Full-width clickable list rows (44px single-line, 54px dual-line min-height, natural multi-line expansion) */
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  box-sizing:border-box;
+  min-height:var(--sg-row-min-h);
+  padding:11px calc(var(--sg-list-px) + 20px) 11px var(--sg-list-px);
+  margin:0;
+  border:0;
+  background:transparent;
+  text-decoration:none;
+  color:inherit;
   cursor:pointer;
-  list-style:none!important;
+  list-style:none;
   -webkit-tap-highlight-color:transparent;
+  transition:background-color .14s ease;
 }
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary::-webkit-details-marker{display:none!important}
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary::-webkit-details-marker{display:none}
 
-/* Subtitle-bearing rows: 60–64px */
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > summary:has(small.live),
-.focus-layout :is(.chain-card,.sg-list-group) > .qr-fold > summary,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row{
-  min-height:62px!important;
-  padding:11px 24px 11px 0!important;
-}
-
-/* Open row with refresh button */
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold[open]:has(>.fold-refresh-btn) > summary,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold[open]:has(>section.sec:first-of-type>:is(.module-head,.capitalized-head):first-child .mini-toggle) > summary{
-  padding-right:76px!important;
-}
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > .fold-refresh-btn,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > .sec > :is(.module-head,.capitalized-head):first-child .mini-toggle,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > #cycleDrawdown #cycleRefresh,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > #dcalab > .module-head .module-title-row > .dcaexp-refresh{
-  right:26px!important;
-  top:9px!important;
-  min-height:36px!important;
-  min-width:36px!important;
+/* Dual-line rows with visible subtitle */
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > summary:has(small.live),
+body.focus-layout :is(.chain-card,.sg-list-group) > .qr-fold > summary,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row{
+  min-height:var(--sg-row-sub-min-h);
+  padding:9px calc(var(--sg-list-px) + 20px) 9px var(--sg-list-px);
 }
 
-/* Row text container & typography hierarchy (15.5px/500 title, 12.5px/400 subtitle) */
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary > span:first-child,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row > span{
-  flex:1 1 auto!important;
-  min-width:0!important;
-  display:grid!important;
-  grid-template-columns:minmax(0,auto) minmax(0,1fr)!important;
-  align-items:center!important;
-  column-gap:8px!important;
-  row-gap:2px!important;
+/* Open row with inline refresh action */
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold[open]:has(>.fold-refresh-btn) > summary,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold[open]:has(>section.sec:first-of-type>:is(.module-head,.capitalized-head):first-child .mini-toggle) > summary{
+  padding-right:calc(var(--sg-list-px) + 68px);
 }
-.focus-layout :is(.chain-card,.sg-list-group) > .personal-zone > summary > span:last-child:not(:first-child){
-  display:none!important;
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > .fold-refresh-btn,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > .sec > :is(.module-head,.capitalized-head):first-child .mini-toggle,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > #cycleDrawdown #cycleRefresh,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > #dcalab > .module-head .module-title-row > .dcaexp-refresh{
+  right:calc(var(--sg-list-px) + 22px);
+  top:6px;
+  min-height:36px;
+  min-width:36px;
 }
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary b,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row b{
+
+/* Row text grid: main title + baseline-aligned lag/status badge + compact subtitle */
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary > span:first-child,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row > span{
+  flex:1 1 auto;
+  min-width:0;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:baseline;
+  column-gap:7px;
+  row-gap:2px;
+}
+body.focus-layout :is(.chain-card,.sg-list-group) > .personal-zone > summary > span:last-child:not(:first-child){
+  display:none;
+}
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary b,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row b{
   grid-column:1;
   grid-row:1;
-  display:inline-flex!important;
-  align-items:center!important;
-  min-width:0!important;
-  font-size:15.5px!important;
-  font-weight:500!important;
-  line-height:1.35!important;
-  letter-spacing:-.01em!important;
-  color:var(--text-primary)!important;
+  display:inline-flex;
+  align-items:center;
+  min-width:0;
+  font-size:var(--sg-fs-row-title);
+  font-weight:500;
+  line-height:1.35;
+  letter-spacing:-.01em;
+  color:var(--text-primary);
 }
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary small,
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary small[data-fold-live].live,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row small{
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > summary > span > .fold-date{
+  grid-column:2;
+  grid-row:1;
+  justify-self:start;
+  align-self:baseline;
+  font-size:var(--sg-fs-status);
+  font-weight:500;
+  line-height:1.35;
+  white-space:nowrap;
+}
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary small,
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary small[data-fold-live].live,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row small{
   grid-column:1 / 3;
   grid-row:2;
   display:block;
-  margin-top:1px!important;
-  font-size:12.5px!important;
-  font-weight:400!important;
-  line-height:1.38!important;
-  color:var(--text-secondary)!important;
+  margin-top:1px;
+  font-size:var(--sg-fs-row-sub);
+  font-weight:400;
+  line-height:1.38;
+  color:var(--text-secondary);
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
-.focus-layout .module-fold > summary b .fold-sig-dot{
+body.focus-layout .module-fold > summary b .fold-sig-dot{
   flex:none;
-  width:7px;
-  height:7px;
-  margin-right:7px;
+  width:6px;
+  height:6px;
+  margin-right:6px;
   vertical-align:0;
 }
 
-/* Unified 13px thin-stroke Chevron Right (flush with right edge, vertically centered) */
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary::after,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row::after,
-.focus-layout #healthPanel > summary::after{
-  content:""!important;
-  position:absolute!important;
-  top:50%!important;
-  right:0!important;
-  left:auto!important;
-  width:13px!important;
-  height:13px!important;
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background-color:var(--text-tertiary)!important;
-  opacity:.72!important;
-  transform:translateY(-50%)!important;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M6 3.25L10.75 8L6 12.75' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat!important;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M6 3.25L10.75 8L6 12.75' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat!important;
-  transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .2s ease!important;
+/* Unified 12px thin-stroke Chevron Right aligned flush with right container edge */
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary::after,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row::after,
+body.focus-layout #healthPanel > summary::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  right:var(--sg-list-px);
+  left:auto;
+  width:12px;
+  height:12px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background-color:var(--text-tertiary);
+  opacity:.68;
+  transform:translateY(-50%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M6 3.25L10.75 8L6 12.75' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M6 3.25L10.75 8L6 12.75' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .2s ease;
   pointer-events:none;
 }
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone)[open] > summary::after,
-.focus-layout #healthPanel[open] > summary::after{
-  transform:translateY(-50%) rotate(90deg)!important;
-  opacity:.95!important;
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone)[open] > summary::after,
+body.focus-layout #healthPanel[open] > summary::after{
+  transform:translateY(-50%) rotate(90deg);
+  opacity:.92;
 }
-.focus-layout #healthPanel > summary{
+body.focus-layout #healthPanel{
+  border-radius:var(--sg-list-radius);
+}
+body.focus-layout #healthPanel > summary{
   position:relative;
-  padding-right:34px!important;
-}
-.focus-layout #healthPanel > summary::after{
-  right:16px!important;
+  padding-right:calc(var(--sg-list-px) + 20px);
 }
 
-/* Clean tap feedback without breaking edge alignment */
-@media (prefers-reduced-motion:no-preference){
-  .focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary:active,
-  .focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row:active{
-    transform:none!important;
-    opacity:.68;
+/* Native iOS full-row tap highlight */
+body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary:active,
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row:active{
+  transform:none;
+  background-color:var(--sg-list-tap);
+}
+@media (hover:hover){
+  body.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary:hover,
+  body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row:hover{
+    background-color:var(--sg-list-tap);
   }
 }
-.focus-layout :is(.chain-card,.sg-list-group) > :is(.module-fold,.qr-fold,.personal-zone) > summary:hover,
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > a.sg-link-row:hover{
-  background:transparent!important;
+
+/* Expanded panel inside grouped rows */
+body.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > :is(section,.sec,.today-card),
+body.focus-layout .sg-list-group > .personal-zone > .personal-zone-inner{
+  margin:0;
+  padding:var(--sg-list-px);
+  border-top:.5px solid var(--sg-list-sep);
+}
+body.focus-layout .chain-card > .qr-fold[open]{
+  padding:0 var(--sg-list-px) var(--sg-list-px);
+}
+body.focus-layout .chain-card > .qr-fold[open] > summary{
+  margin:0 calc(var(--sg-list-px) * -1);
+  width:calc(100% + var(--sg-list-px) * 2);
+}
+body.focus-layout .chain-card > .qr-fold[open] > .qr-kn{
+  margin-top:8px;
 }
 
-/* Expanded body inside grouped rows */
-.focus-layout :is(.chain-card,.sg-list-group) > .module-fold > :is(section,.sec,.today-card),
-.focus-layout .sg-list-group > .personal-zone > .personal-zone-inner{
-  margin-left:-16px!important;
-  margin-right:-16px!important;
-  padding:14px 16px 16px!important;
-  border-top:.5px solid var(--sg-list-sep)!important;
-}
-.focus-layout .chain-card > .qr-fold[open] > .qr-kn{
-  margin-top:8px!important;
-}
-.focus-layout .chain-card > .qr-fold[open]{
-  padding-bottom:14px!important;
+@media (max-width:359px){
+  :root{--sg-list-px:12px}
+  body.focus-layout .chain-card .cc-kpis{gap:6px}
+  body.focus-layout .chain-card .cc-k{padding:8px}
 }
 @media (min-width:1024px){
-  :root .focus-layout .chain-card,
-  :root[data-theme="dark"] .focus-layout .chain-card{padding:16px 18px 0!important}
-  :root .focus-layout .sg-list-group,
-  :root[data-theme="dark"] .focus-layout .sg-list-group{padding:0 18px!important}
-  .focus-layout :is(.chain-card,.sg-list-group) > .module-fold > :is(section,.sec,.today-card),
-  .focus-layout .sg-list-group > .personal-zone > .personal-zone-inner{
-    margin-left:-18px!important;
-    margin-right:-18px!important;
-    padding:14px 18px 16px!important;
-  }
+  :root{--sg-list-px:16px}
 }
 </style>
 <script id="dcaLedgerCore">
