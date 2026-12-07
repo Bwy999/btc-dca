@@ -506,7 +506,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.00ea950310.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.2f801a5c4f.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -557,7 +557,7 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.fc4e7bdd47.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.28f5b284d1.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -614,39 +614,69 @@ function calculateLedger(ledger, currentRate, price) {
   <div class="update-notice" id="backupBanner"><span id="backupText">建议导出备份。</span><button onclick="exportBackup()">导出</button></div>
 </section>
 
-<section class="today-verdict sg-card" id="todayVerdict" data-tab="now" aria-label="今日市场结论">
-  <div class="tv-head sg-card-head"><h2>今日市场结论</h2><small class="num" id="tvDate"></small></div>
-  <div class="tv-verdict-row"><p class="tv-main" id="tvMain">计算中…</p><span class="tv-act" id="tvAct"><i></i><span>--</span></span></div>
+<section class="today-verdict sg-card" id="todayVerdict" data-tab="now" aria-label="市场概览">
+  <div class="tv-head sg-card-head">
+    <h2>市场概览</h2>
+    <button type="button" class="tv-date-link num" id="tvDate" data-go="tb" aria-label="查看分析详情">-- ›</button>
+  </div>
+  <div class="tv-verdict-row">
+    <p class="tv-main" id="tvMain">计算中…</p>
+    <span class="tv-act" id="tvAct"><i></i><span>--</span></span>
+  </div>
+  <div class="tv-core-grid">
+    <button class="tv-core-tile" type="button" data-go="price">
+      <span class="tv-core-lbl">BTC 价格</span>
+      <b class="tv-core-val num" id="tvPrice">--</b>
+      <span class="tv-core-sub num" id="tvPriceDelta"></span>
+    </button>
+    <button class="tv-core-tile" type="button" data-go="ahr">
+      <span class="tv-core-lbl">AHR999</span>
+      <b class="tv-core-val num" id="tvAhr">--</b>
+      <span class="tv-core-sub num" id="tvAhrDelta"></span>
+    </button>
+  </div>
   <div class="tv-chips">
-    <button class="tv-chip" type="button" data-go="ahr"><small>AHR999</small><b class="num" id="tvAhr">--</b></button>
-    <button class="tv-chip" type="button" data-go="tb"><small>顶底区间</small><b class="num" id="tvTb">--</b></button>
+    <button class="tv-chip" type="button" data-go="tb"><small>周期位置</small><b class="num" id="tvTb">--</b></button>
     <button class="tv-chip" type="button" data-go="risk"><small>牛市风控</small><b class="num" id="tvRisk">--</b></button>
+    <button class="tv-chip" type="button" data-go="tb"><small>顶部信号</small><b class="num" id="tvTopSig">--</b></button>
   </div>
   <div class="tv-why" id="tvWhy" hidden></div>
-  <p class="tv-note">按本站规则汇总，不构成投资建议。</p>
 </section>
 
-<section class="rs-sync-card sg-card" id="homeResonanceBar" data-tab="now" aria-label="三层共振联动">
-  <div class="rs-head-solo"><h2 class="sg-card-title">三层共振联动</h2></div>
+<section class="rs-sync-card sg-card" id="homeResonanceBar" data-tab="now" aria-label="周期信号">
+  <div class="rs-head">
+    <h2 class="sg-card-title">周期信号</h2>
+    <button type="button" class="rs-date-link num" id="homeRsDate" aria-label="查看信号详情">-- ›</button>
+  </div>
   <div class="sg-rs-cols">
     <div class="sg-rs-col">
-      <div class="sg-rs-col-hd"><span class="sg-rs-col-title">大跌风险</span><span class="sg-rs-score num" id="homeRsCrashCnt">--/2</span></div>
-      <div class="sg-rs-kv"><span class="sg-rs-k">当前信号</span><span class="rs-sync-pill" id="homeRsCrash">计算中</span></div>
-      <div class="sg-rs-kv"><span class="sg-rs-k">触发条件</span><span class="sg-rs-v" id="homeRsCrashCond">PiCycle &gt; 0.88 且现价跌破 20 日均线</span></div>
-      <div class="sg-rs-kv"><span class="sg-rs-k">历史回测胜率</span><span class="sg-rs-v num" id="homeRsCrashRate">统计同步中…</span></div>
+      <div class="sg-rs-col-title">高位风险信号</div>
+      <div class="sg-rs-big num" id="homeRsCrashCnt"><b>--</b><span>/ 2</span></div>
+      <div class="sg-rs-segs seg-2" id="homeRsCrashSegs" aria-hidden="true"><i></i><i></i></div>
+      <div class="sg-rs-status" id="homeRsCrash"><i></i><span>计算中</span></div>
+      <div class="sg-rs-div" aria-hidden="true"></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">Pi Cycle</span><b class="sg-rs-metric num" id="homeRsCrashCond">--</b></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k" id="homeRsCrashRateLbl">历史 30日收跌比例</span><div class="sg-rs-rate num" id="homeRsCrashRate"><b>--</b><em></em></div></div>
     </div>
     <div class="sg-rs-col">
-      <div class="sg-rs-col-hd"><span class="sg-rs-col-title">上涨信号</span><span class="sg-rs-score num" id="homeRsRallyCnt">--/3</span></div>
-      <div class="sg-rs-kv"><span class="sg-rs-k">当前信号</span><span class="rs-sync-pill" id="homeRsRally">计算中</span></div>
-      <div class="sg-rs-kv"><span class="sg-rs-k">触发条件</span><span class="sg-rs-v" id="homeRsRallyCond">AHR999 &lt; 0.45 + RSI14 &lt; 35 + 现价站上 20 日均线</span></div>
-      <div class="sg-rs-kv"><span class="sg-rs-k">历史回测胜率</span><span class="sg-rs-v num" id="homeRsRallyRate">统计同步中…</span></div>
+      <div class="sg-rs-col-title">上涨信号</div>
+      <div class="sg-rs-big num" id="homeRsRallyCnt"><b>--</b><span>/ 3</span></div>
+      <div class="sg-rs-segs seg-3" id="homeRsRallySegs" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="sg-rs-status" id="homeRsRally"><i></i><span>计算中</span></div>
+      <div class="sg-rs-div" aria-hidden="true"></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k">AHR999 / RSI</span><b class="sg-rs-metric num" id="homeRsRallyCond">--</b></div>
+      <div class="sg-rs-kv"><span class="sg-rs-k" id="homeRsRallyRateLbl">历史 90日收涨比例</span><div class="sg-rs-rate num" id="homeRsRallyRate"><b>--</b><em></em></div></div>
     </div>
   </div>
-  <p class="rs-sync-msg" id="homeRsMsg">正在同步资金情绪与链上共振状态…</p>
-  <p class="sg-rs-method" id="homeRsMethod">统计口径：日线去重触发样本，计算触发后 30/90/180 日同向收盘比例。历史回测胜率不代表未来涨跌概率。</p>
+  <div class="sg-rs-chk" id="homeRsChecklist">
+    <div class="sg-rs-chk-hd">上涨信号确认进度</div>
+    <div class="sg-rs-chk-row" id="homeRsChk1"><span class="sg-rs-chk-l"><span class="sg-rs-ico" aria-hidden="true"></span><span>估值低估</span></span><span class="sg-rs-chk-r">待确认</span></div>
+    <div class="sg-rs-chk-row" id="homeRsChk2"><span class="sg-rs-chk-l"><span class="sg-rs-ico" aria-hidden="true"></span><span>技术超卖</span></span><span class="sg-rs-chk-r">待确认</span></div>
+    <div class="sg-rs-chk-row" id="homeRsChk3"><span class="sg-rs-chk-l"><span class="sg-rs-ico" aria-hidden="true"></span><span>站上20日均线</span></span><span class="sg-rs-chk-r">待确认</span></div>
+  </div>
   <div class="rs-sync-foot">
-    <span class="num" id="homeRsDate">等待链上与行情数据</span>
-    <button type="button" class="rs-link-btn" id="homeRsJump">三层共振明细 →</button>
+    <span class="sg-rs-foot-note">历史统计不代表未来概率</span>
+    <button type="button" class="rs-link-btn" id="homeRsJump">信号详情 ›</button>
   </div>
 </section>
 
@@ -747,6 +777,7 @@ function calculateLedger(ledger, currentRate, price) {
 </footer>
 
 <header class="focus-page-intro" id="analysisIntro"><h1>分析</h1><p>按需查看估值、周期与资金面。AHR999 仍是首页的主指标。</p></header>
+<div class="sg-list-group" id="valueListGroup" data-tab="value">
 <details class="module-fold" data-module="cycleZones" open><summary><span><b>顶底评分</b><small data-fold-live="zones" data-fold-default="底部看综合分，顶部看 Reserve Risk">底部看综合分，顶部看 Reserve Risk</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="ctTopRefreshBtn">更新</button><section class="sec" id="cycleThermo" aria-labelledby="ctTitle">
     <div class="ct-head"><h2 class="sec-title" id="ctTitle">顶底评分</h2><span class="fresh-badge" id="ctFresh">等待数据</span></div>
     <p class="ct-sub">5 类指标合成：底部看综合分，顶部看 Reserve Risk。</p>
@@ -812,7 +843,7 @@ function calculateLedger(ledger, currentRate, price) {
         <div class="rs-bars">
           <div class="rs-bar-item"><div class="rs-bar-lbl"><span>PiCycle</span><span id="rsCL1">—</span></div><div class="rs-bar-track"><div class="rs-bar-fill crash" id="rsCB1"></div></div></div>
           <div class="rs-bar-item"><div class="rs-bar-lbl"><span>SMA20</span><span id="rsCL2">—</span></div><div class="rs-bar-track"><div class="rs-bar-fill crash" id="rsCB2"></div></div></div>
-          <div class="rs-bar-item"><div class="rs-bar-lbl"><span>30日胜率</span><span id="rsCL3">—</span></div><div class="rs-bar-track"><div class="rs-bar-fill crash" id="rsCB3"></div></div></div>
+          <div class="rs-bar-item"><div class="rs-bar-lbl"><span>30日收跌比例</span><span id="rsCL3">—</span></div><div class="rs-bar-track"><div class="rs-bar-fill crash" id="rsCB3"></div></div></div>
         </div>
       </div>
       <div class="rs-box" id="rsRallyBox">
@@ -858,7 +889,7 @@ function calculateLedger(ledger, currentRate, price) {
         <span class="rs-bt-title">历史回测验证（2014 至今真实日线）</span>
         <span class="rs-bt-hd-r"><span class="rs-bt-sub" id="rsBtMeta">正在计算…</span><i class="rs-bt-caret" aria-hidden="true"></i></span>
       </summary>
-      <div id="rsBtBody" style="font-size:11px;color:var(--text-secondary)">同步全历史日线后自动计算 30 / 90 / 180 天真实涨跌中位数与胜率…</div>
+      <div id="rsBtBody" style="font-size:11px;color:var(--text-secondary)">同步全历史日线后自动计算 30 / 90 / 180 天真实涨跌中位数与收涨/收跌比例…</div>
     </details>
 
     <div class="rs-foot">
@@ -1563,7 +1594,8 @@ function calculateLedger(ledger, currentRate, price) {
       </div>
     </div></section></details>
 
-<div class="module-fold" id="oldCoinsEntry" data-module="oldcoins"><a href="./old-coins.html" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;text-decoration:none;color:inherit;min-height:66px;"><div><b style="display:block;font-size:14px;font-weight:700;line-height:1.4;color:var(--text-primary);">老比特币异动筛选器</b><small style="display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--text-secondary);margin-top:3px;">2011 至今全历史 · 自定义币龄、移动量与 LTH 利润筛选</small></div><span style="font-size:18px;color:var(--text-tertiary);line-height:1;">›</span></a></div>
+<div class="module-fold" id="oldCoinsEntry" data-module="oldcoins"><a class="sg-link-row" href="./old-coins.html"><span><b>老币异动筛选</b><small>2011 至今 · 按币龄、移动量与利润筛选</small></span></a></div>
+</div>
 
 <details class="health health-center" id="healthPanel">
     <summary><span>数据健康中心</span><span id="healthSummary">等待检查</span></summary>
@@ -2171,7 +2203,7 @@ function calculateLedger(ledger, currentRate, price) {
     <div class="hd-rows" id="hdRows"><div class="hd-empty">等待数据</div></div>
   </div>
 </section></details>
-<details class="module-fold" data-module="whaleSupply" id="whaleSupplyFold"><summary><span><b>大户持币总量走势</b><small data-fold-live="whaleSupply" data-fold-default="10k~100k BTC 持币总量 vs BTC 价格 · Bitview">10k~100k BTC 持币总量 vs BTC 价格 · Bitview</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="wsRefreshBtn">更新</button><section class="sec" id="whaleSupplySec" aria-label="持币数量 10k~100k 的持币总量">
+<details class="module-fold" data-module="whaleSupply" id="whaleSupplyFold"><summary><span><b>大户持币走势</b><small data-fold-live="whaleSupply" data-fold-default="10k~100k BTC 持币总量 vs BTC 价格 · Bitview">10k~100k BTC 持币总量 vs BTC 价格 · Bitview</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="wsRefreshBtn">更新</button><section class="sec" id="whaleSupplySec" aria-label="持币数量 10k~100k 的持币总量">
   <div class="ws-wrap">
     <div class="ws-bar">
       <div class="ws-seg" id="wsCohortSeg" role="tablist" aria-label="持币区间">
@@ -2208,7 +2240,7 @@ function calculateLedger(ledger, currentRate, price) {
     </div>
   </div>
 </section></details>
-<details class="module-fold" data-module="lthPlRatio" id="lthPlRatioFold"><summary><span><b>长期持有者已实现利润/亏损比</b><small data-fold-live="lthPlRatio" data-fold-default="365日均线 · 蓝线上穿黄线标注周期熊底 · Bitview">365日均线 · 蓝线上穿黄线标注周期熊底 · Bitview</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="lplRefreshBtn">更新</button><section class="sec" id="lthPlRatioSec" aria-label="长期持有者已实现利润与亏损比">
+<details class="module-fold" data-module="lthPlRatio" id="lthPlRatioFold"><summary><span><b>LTH 已实现盈亏比</b><small data-fold-live="lthPlRatio" data-fold-default="365日均线 · 蓝线上穿黄线标注周期熊底 · Bitview">365日均线 · 蓝线上穿黄线标注周期熊底 · Bitview</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="lplRefreshBtn">更新</button><section class="sec" id="lthPlRatioSec" aria-label="长期持有者已实现利润与亏损比">
   <div class="ws-wrap">
     <div class="lpl-kpis">
       <div class="lpl-kpi"><small id="lplRatioL">LTH 盈亏比</small><b id="lplRatioV">--</b><span id="lplRatioS">等待数据</span></div>
@@ -2251,7 +2283,7 @@ function calculateLedger(ledger, currentRate, price) {
     </div>
   </div>
 </section></details>
-<details class="module-fold" data-module="lthProfitPct" id="lthProfitPctFold"><summary><span><b>长期持有者盈利中的百分比</b><small data-fold-live="lthProfitPct" data-fold-default="≤58% 绿色底部带标注历轮熊底 · Bitview">≤58% 绿色底部带标注历轮熊底 · Bitview</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="lppRefreshBtn">更新</button><section class="sec" id="lthProfitPctSec" aria-label="长期持有者盈利中的百分比">
+<details class="module-fold" data-module="lthProfitPct" id="lthProfitPctFold"><summary><span><b>LTH 盈利筹码占比</b><small data-fold-live="lthProfitPct" data-fold-default="≤58% 绿色底部带标注历轮熊底 · Bitview">≤58% 绿色底部带标注历轮熊底 · Bitview</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="lppRefreshBtn">更新</button><section class="sec" id="lthProfitPctSec" aria-label="长期持有者盈利中的百分比">
   <div class="ws-wrap">
     <div class="lpl-kpis">
       <div class="lpl-kpi"><small id="lppNowL">盈利中的百分比</small><b id="lppNowV">--</b><span id="lppNowS">等待数据</span></div>
@@ -2294,7 +2326,7 @@ function calculateLedger(ledger, currentRate, price) {
     </div>
   </div>
 </section></details>
-<details class="module-fold" data-module="accumFlow" id="accumFlowFold"><summary><span><b>屯币吸收与 30 日净流入</b><small data-fold-live="accumFlow" data-fold-default="BTC 价格按 30 日净流入/流出 4 色着色 · 锁定筹码 / LTH / 非流动性">BTC 价格按 30 日净流入/流出 4 色着色 · 锁定筹码 / LTH / 非流动性</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="afRefreshBtn">更新</button><section class="sec" id="accumFlowSec" aria-label="屯币吸收与 30 日净流入">
+<details class="module-fold" data-module="accumFlow" id="accumFlowFold"><summary><span><b>屯币吸收 · 30D 净流</b><small data-fold-live="accumFlow" data-fold-default="BTC 价格按 30 日净流入/流出 4 色着色 · 锁定筹码 / LTH / 非流动性">BTC 价格按 30 日净流入/流出 4 色着色 · 锁定筹码 / LTH / 非流动性</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="afRefreshBtn">更新</button><section class="sec" id="accumFlowSec" aria-label="屯币吸收与 30 日净流入">
   <div class="ws-wrap">
     <div class="af-sync" id="afSyncBox" aria-live="polite">
       <div class="af-sync-top"><span class="af-sync-badge" id="afSyncBadge">三口径共振</span><span class="af-sync-meta" id="afSyncMeta"></span></div>
@@ -2539,6 +2571,74 @@ function calculateLedger(ledger, currentRate, price) {
     <button type="button" class="rs-link-btn" id="dcaRsJump">展开共振面板 →</button>
   </div>
 </section>
+<div class="sg-list-group" id="dcaListGroup" data-tab="dca">
+<details class="module-fold" data-module="dcalab"><summary><span><b>定投策略对比</b><small>普通定投、AHR999与滚动回测</small></span></summary><section class="sec m21-section" id="dcalab" aria-label="AHR999 定投策略对比">
+    <div class="module-head">
+      <div class="module-title-row"><h2 class="sec-title">AHR999 定投策略对比</h2><button class="mini-toggle dcaexp-refresh" type="button" onclick="refreshDcaLab(true)" aria-label="更新定投回测数据">更新</button></div>
+      <div class="module-meta-row"><details class="module-explainer"><summary>指标说明</summary><div class="section-kicker">DCA LAB · CLASSIC / REFIT</div><div class="sec-sub">用相同预算和相同起点，对比四种策略：普通定投、经典 AHR999、新拟合 AHR999 和连续加权。</div></details><div class="module-status"><span class="fresh-badge warn" id="freshDcaLab">等待历史</span></div></div>
+    </div>
+
+    <div class="dcaexp-controls">
+      <label class="dcaexp-field" for="dcaLabStarts"><span class="dcaexp-label">起投时点</span><span class="dcaexp-input select"><select id="dcaLabStarts" aria-label="选择起投时点"><option>等待历史</option></select></span></label>
+      <label class="dcaexp-field" for="dcaLabMonthly"><span class="dcaexp-label">每月基准（CNY）</span><span class="dcaexp-input money"><span class="dcaexp-currency" aria-hidden="true">¥</span><input class="num" id="dcaLabMonthly" type="number" inputmode="numeric" min="100" step="100" value="2000" onchange="setDcaLabMonthly()" aria-label="定投回测月度预算" /></span></label>
+    </div>
+
+    <div class="dcaexp-strategy-legend dcaexp-overview-legend" aria-label="策略颜色">
+      <span style="color:var(--dca-uniform)"><i></i>平价 DCA</span><span style="color:var(--dca-classic)"><i></i>AHR999 经典</span><span style="color:var(--dca-refit)"><i></i>新拟合 AHR999</span><span style="color:var(--dca-smooth)"><i></i>连续加权</span>
+    </div>
+    <div class="dcaexp-kpis" id="dcaLabCards"></div>
+    <div class="dcalab-delta" id="dcaLabDelta" hidden><i aria-hidden="true"></i><p></p></div>
+
+    <div class="dcaexp-section-title"><b>累计持币量（BTC）</b><span id="dcaHoldingsMeta">等待历史路径</span></div>
+    <div class="dcaexp-chart-card">
+      <div class="dcaexp-strategy-legend" style="margin:0 4px 2px" aria-hidden="true"><span style="color:var(--dca-uniform)"><i></i>平价</span><span style="color:var(--dca-classic)"><i></i>经典</span><span style="color:var(--dca-refit)"><i></i>新拟合</span><span style="color:var(--dca-smooth)"><i></i>连续</span></div>
+      <div class="dcaexp-chart-shell" id="dcaHoldingsChartShell"><canvas id="dcaHoldingsChart"></canvas><div class="dcalab-tooltip" id="dcaHoldingsTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaHoldingsEmpty">正在补齐月度历史<br>历史不足时无法回测</div></div>
+    </div>
+
+    <div class="dcaexp-section-title"><b>AHR999 指数路径</b><span id="dcaAhrChartMeta">虚线为 0.45 / 1.20 分界</span></div>
+    <div class="dcaexp-chart-card">
+      <div class="dcaexp-strategy-legend" style="margin:0 4px 2px" aria-hidden="true"><span style="color:var(--dca-classic)"><i></i>经典值</span><span style="color:var(--dca-refit)"><i></i>2026 新拟合值</span><span style="color:var(--text-tertiary)">虚线：经典边界 · 点线：新拟合对齐边界</span></div>
+      <div class="dcaexp-chart-shell" id="dcaAhrChartShell"><canvas id="dcaAhrChart"></canvas><div class="dcalab-tooltip" id="dcaAhrTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaAhrEmpty">等待 AHR999 历史</div></div>
+    </div>
+    <details class="dca-assumptions"><summary>回测假设：汇率与费用</summary><div class="form-row"><label for="dcaLabFx">固定 USD/CNY<input id="dcaLabFx" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" onchange="setDcaLabAssumptions()" /></label><label for="dcaLabFee">买入费率（%）<input id="dcaLabFee" type="number" min="0" max="5" step="0.01" inputmode="decimal" onchange="setDcaLabAssumptions()" /></label></div><p class="data-note">每期总支出包含买入费用；默认 0% 为无费用假设。固定汇率不是历史汇率，不包含滑点、税费、卖出费与现金利息。</p><p class="data-note" id="dcaLabRates"></p></details>
+    <div class="dcaexp-equivalence"><b>口径校验：</b>新拟合值约等于经典值 × ahrShift；把 0.45 / 1.20 / 5.00 同步平移后，两种离散分区应给出相同决策。页面仍独立计算并展示两套结果，用来发现公式或阈值实现偏差；连续加权则给出不跳档的第三种 AHR999 路径。2026 拟合参数用于历史重放，不能当成当年已知参数或样本外验证。</div>
+
+    <details class="dcaexp-method" id="dcaDetailPanel">
+      <summary>查看策略净值、回撤与每期投入</summary>
+      <div class="chart-card" style="margin-top:10px">
+        <div class="chart-toolbar"><div class="chart-live num" id="dcaLabChartLive">等待历史</div><div class="range-tabs" role="group" aria-label="切换回测视图"><button class="range-btn active" type="button" data-dcalab-view="net" aria-pressed="true">净值</button><button class="range-btn" type="button" data-dcalab-view="dd" aria-pressed="false">回撤</button><button class="range-btn" type="button" data-dcalab-view="buy" aria-pressed="false">每期投入</button></div></div>
+        <div class="chart-legend" id="dcaLabLegend"></div>
+        <div class="chart-shell dcalab-shell" id="dcaLabChartShell"><canvas id="dcaLabChart"></canvas><div class="dcalab-tooltip" id="dcaLabTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaLabEmpty">正在补齐 2021 年以来的日线<br>历史不足时无法回测</div></div>
+      </div>
+    </details>
+
+    <details class="dcaexp-method" id="dcaRulePanel">
+      <summary>查看分区倍数与连续加权规则</summary>
+      <div class="dcalab-bar-wrap"><div class="ahr-bar" id="dcaLabBar"></div><div class="zcursor-track"><div class="zcursor" id="dcaLabCursor"></div></div><div class="ahr-lbls" id="dcaLabLbls"></div></div>
+      <div class="dcalab-rules" id="dcaLabRules"></div>
+    </details>
+
+    <details class="dcaexp-rolling" id="dcaRollingPanel">
+      <summary><span>跨起点滚动检验</span><small>保留原有完整月检验 · 默认比较经典分区与平价 DCA</small></summary>
+      <div class="dcaroll-head">
+        <div><div class="m21-subtitle">每个历史月份都重新起投</div><small>只使用完整自然月；每个样本拥有完全相同的投入期数与累计预算。</small></div>
+        <div class="dcaroll-periods" id="dcaRollPeriods" role="group" aria-label="选择滚动持有期"><button type="button" data-dcaroll-months="24">24期</button><button class="active" type="button" data-dcaroll-months="36">36期</button><button type="button" data-dcaroll-months="48">48期</button></div>
+      </div>
+      <div class="dcaroll-cards" id="dcaRollCards"></div>
+      <div class="dcaroll-verdict" id="dcaRollVerdict" hidden><i aria-hidden="true"></i><div><b></b><span></span></div></div>
+      <div class="chart-card" style="margin-top:10px">
+        <div class="chart-toolbar"><div class="chart-live num" id="dcaRollMeta">等待完整月历史</div><div class="chart-legend"><span class="legend-item" style="color:var(--market-positive)"><i class="legend-swatch"></i>经典分区占优</span><span class="legend-item" style="color:var(--market-negative)"><i class="legend-swatch"></i>平价 DCA 占优</span></div></div>
+        <div class="chart-shell dcaroll-shell" id="dcaRollChartShell"><canvas id="dcaRollChart"></canvas><div class="dcalab-tooltip" id="dcaRollTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaRollEmpty">完整月份不足<br>暂时无法形成滚动窗口</div></div>
+      </div>
+      <div class="dcaroll-extremes" id="dcaRollTable"></div>
+    </details>
+
+    <div class="dcalab-audit" id="dcaLabAudit" aria-label="回测自检状态"></div>
+    <div class="m21-note">只统计已结束的完整自然月：前一日 AHR999 信号，月末收盘价模拟成交。历史缺月时不拼接跳算。卡片收益率为期末资产／累计投入 − 1；净值与最大回撤使用剔除入金影响的份额净值，按月采样，不反映月内最大跌幅。现金计入资产、不计利息；年化按实际日期 XIRR。固定汇率、费用假设可在上方调整。这是历史机械回测，不是未来收益保证。</div>
+    <div class="m21-actions"><span>倍数和起投设置仅保存在本机，不影响真实预算、DCA 账本或个人持仓。</span><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost sm" href="./vhe.html" style="text-decoration:none">波动增币 ↗</a><button class="btn ghost sm" type="button" onclick="resetDcaLab()">恢复默认参数</button></div></div>
+  </section></details>
+<div class="module-fold" id="vheEntry" data-module="vheEntry"><a class="sg-link-row" href="./vhe.html"><span><b>波动增币</b><small>验证波段交易能否增加 BTC</small></span></a></div>
+</div>
 
 <header class="focus-page-intro" id="mineIntro"><h1>我的</h1><p>核对本月计划，记录实际投入。</p></header>
 <section class="focus-plan" id="homePlan" aria-label="本月定投进度">
@@ -2569,6 +2669,7 @@ function calculateLedger(ledger, currentRate, price) {
   <div class="rs-bk-status" id="rsBkStatus"></div>
 </section>
 
+<div class="sg-list-group" id="mineListGroup" data-tab="mine">
 <details class="module-fold" data-module="coststate"><summary><span><b>定投执行</b><small data-fold-live="state" data-fold-default="本期基础定投与额外加仓">本期基础定投与额外加仓</small></span></summary><section class="sec cost-state-section" id="coststate" aria-label="BTC 成本结构状态机">
     <div class="module-head">
       <div class="module-title-row"><h2 class="sec-title">定投执行</h2><div class="module-status head-status"><span class="fresh-badge warn" id="freshCostState">等待数据</span></div><button class="mini-toggle" id="costStateRefresh" type="button" onclick="refreshCostStructureState(true)">更新</button></div>
@@ -2796,72 +2897,6 @@ function calculateLedger(ledger, currentRate, price) {
 
     <div class="m21-actions"><span>持仓来源与“个人定投与持仓”完全一致，不统计杠杆、IBIT 或网格仓位。</span><button class="btn ghost sm" type="button" onclick="oe()">编辑现货持仓</button></div>
   </section></details>
-<details class="module-fold" data-module="dcalab"><summary><span><b>定投策略对比</b><small>普通定投、AHR999与滚动回测</small></span></summary><section class="sec m21-section" id="dcalab" aria-label="AHR999 定投策略对比">
-    <div class="module-head">
-      <div class="module-title-row"><h2 class="sec-title">AHR999 定投策略对比</h2><button class="mini-toggle dcaexp-refresh" type="button" onclick="refreshDcaLab(true)" aria-label="更新定投回测数据">更新</button></div>
-      <div class="module-meta-row"><details class="module-explainer"><summary>指标说明</summary><div class="section-kicker">DCA LAB · CLASSIC / REFIT</div><div class="sec-sub">用相同预算和相同起点，对比四种策略：普通定投、经典 AHR999、新拟合 AHR999 和连续加权。</div></details><div class="module-status"><span class="fresh-badge warn" id="freshDcaLab">等待历史</span></div></div>
-    </div>
-
-    <div class="dcaexp-controls">
-      <label class="dcaexp-field" for="dcaLabStarts"><span class="dcaexp-label">起投时点</span><span class="dcaexp-input select"><select id="dcaLabStarts" aria-label="选择起投时点"><option>等待历史</option></select></span></label>
-      <label class="dcaexp-field" for="dcaLabMonthly"><span class="dcaexp-label">每月基准（CNY）</span><span class="dcaexp-input money"><span class="dcaexp-currency" aria-hidden="true">¥</span><input class="num" id="dcaLabMonthly" type="number" inputmode="numeric" min="100" step="100" value="2000" onchange="setDcaLabMonthly()" aria-label="定投回测月度预算" /></span></label>
-    </div>
-
-    <div class="dcaexp-strategy-legend dcaexp-overview-legend" aria-label="策略颜色">
-      <span style="color:var(--dca-uniform)"><i></i>平价 DCA</span><span style="color:var(--dca-classic)"><i></i>AHR999 经典</span><span style="color:var(--dca-refit)"><i></i>新拟合 AHR999</span><span style="color:var(--dca-smooth)"><i></i>连续加权</span>
-    </div>
-    <div class="dcaexp-kpis" id="dcaLabCards"></div>
-    <div class="dcalab-delta" id="dcaLabDelta" hidden><i aria-hidden="true"></i><p></p></div>
-
-    <div class="dcaexp-section-title"><b>累计持币量（BTC）</b><span id="dcaHoldingsMeta">等待历史路径</span></div>
-    <div class="dcaexp-chart-card">
-      <div class="dcaexp-strategy-legend" style="margin:0 4px 2px" aria-hidden="true"><span style="color:var(--dca-uniform)"><i></i>平价</span><span style="color:var(--dca-classic)"><i></i>经典</span><span style="color:var(--dca-refit)"><i></i>新拟合</span><span style="color:var(--dca-smooth)"><i></i>连续</span></div>
-      <div class="dcaexp-chart-shell" id="dcaHoldingsChartShell"><canvas id="dcaHoldingsChart"></canvas><div class="dcalab-tooltip" id="dcaHoldingsTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaHoldingsEmpty">正在补齐月度历史<br>历史不足时无法回测</div></div>
-    </div>
-
-    <div class="dcaexp-section-title"><b>AHR999 指数路径</b><span id="dcaAhrChartMeta">虚线为 0.45 / 1.20 分界</span></div>
-    <div class="dcaexp-chart-card">
-      <div class="dcaexp-strategy-legend" style="margin:0 4px 2px" aria-hidden="true"><span style="color:var(--dca-classic)"><i></i>经典值</span><span style="color:var(--dca-refit)"><i></i>2026 新拟合值</span><span style="color:var(--text-tertiary)">虚线：经典边界 · 点线：新拟合对齐边界</span></div>
-      <div class="dcaexp-chart-shell" id="dcaAhrChartShell"><canvas id="dcaAhrChart"></canvas><div class="dcalab-tooltip" id="dcaAhrTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaAhrEmpty">等待 AHR999 历史</div></div>
-    </div>
-    <details class="dca-assumptions"><summary>回测假设：汇率与费用</summary><div class="form-row"><label for="dcaLabFx">固定 USD/CNY<input id="dcaLabFx" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" onchange="setDcaLabAssumptions()" /></label><label for="dcaLabFee">买入费率（%）<input id="dcaLabFee" type="number" min="0" max="5" step="0.01" inputmode="decimal" onchange="setDcaLabAssumptions()" /></label></div><p class="data-note">每期总支出包含买入费用；默认 0% 为无费用假设。固定汇率不是历史汇率，不包含滑点、税费、卖出费与现金利息。</p><p class="data-note" id="dcaLabRates"></p></details>
-    <div class="dcaexp-equivalence"><b>口径校验：</b>新拟合值约等于经典值 × ahrShift；把 0.45 / 1.20 / 5.00 同步平移后，两种离散分区应给出相同决策。页面仍独立计算并展示两套结果，用来发现公式或阈值实现偏差；连续加权则给出不跳档的第三种 AHR999 路径。2026 拟合参数用于历史重放，不能当成当年已知参数或样本外验证。</div>
-
-    <details class="dcaexp-method" id="dcaDetailPanel">
-      <summary>查看策略净值、回撤与每期投入</summary>
-      <div class="chart-card" style="margin-top:10px">
-        <div class="chart-toolbar"><div class="chart-live num" id="dcaLabChartLive">等待历史</div><div class="range-tabs" role="group" aria-label="切换回测视图"><button class="range-btn active" type="button" data-dcalab-view="net" aria-pressed="true">净值</button><button class="range-btn" type="button" data-dcalab-view="dd" aria-pressed="false">回撤</button><button class="range-btn" type="button" data-dcalab-view="buy" aria-pressed="false">每期投入</button></div></div>
-        <div class="chart-legend" id="dcaLabLegend"></div>
-        <div class="chart-shell dcalab-shell" id="dcaLabChartShell"><canvas id="dcaLabChart"></canvas><div class="dcalab-tooltip" id="dcaLabTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaLabEmpty">正在补齐 2021 年以来的日线<br>历史不足时无法回测</div></div>
-      </div>
-    </details>
-
-    <details class="dcaexp-method" id="dcaRulePanel">
-      <summary>查看分区倍数与连续加权规则</summary>
-      <div class="dcalab-bar-wrap"><div class="ahr-bar" id="dcaLabBar"></div><div class="zcursor-track"><div class="zcursor" id="dcaLabCursor"></div></div><div class="ahr-lbls" id="dcaLabLbls"></div></div>
-      <div class="dcalab-rules" id="dcaLabRules"></div>
-    </details>
-
-    <details class="dcaexp-rolling" id="dcaRollingPanel">
-      <summary><span>跨起点滚动检验</span><small>保留原有完整月检验 · 默认比较经典分区与平价 DCA</small></summary>
-      <div class="dcaroll-head">
-        <div><div class="m21-subtitle">每个历史月份都重新起投</div><small>只使用完整自然月；每个样本拥有完全相同的投入期数与累计预算。</small></div>
-        <div class="dcaroll-periods" id="dcaRollPeriods" role="group" aria-label="选择滚动持有期"><button type="button" data-dcaroll-months="24">24期</button><button class="active" type="button" data-dcaroll-months="36">36期</button><button type="button" data-dcaroll-months="48">48期</button></div>
-      </div>
-      <div class="dcaroll-cards" id="dcaRollCards"></div>
-      <div class="dcaroll-verdict" id="dcaRollVerdict" hidden><i aria-hidden="true"></i><div><b></b><span></span></div></div>
-      <div class="chart-card" style="margin-top:10px">
-        <div class="chart-toolbar"><div class="chart-live num" id="dcaRollMeta">等待完整月历史</div><div class="chart-legend"><span class="legend-item" style="color:var(--market-positive)"><i class="legend-swatch"></i>经典分区占优</span><span class="legend-item" style="color:var(--market-negative)"><i class="legend-swatch"></i>平价 DCA 占优</span></div></div>
-        <div class="chart-shell dcaroll-shell" id="dcaRollChartShell"><canvas id="dcaRollChart"></canvas><div class="dcalab-tooltip" id="dcaRollTooltip" aria-hidden="true"></div><div class="chart-empty on" id="dcaRollEmpty">完整月份不足<br>暂时无法形成滚动窗口</div></div>
-      </div>
-      <div class="dcaroll-extremes" id="dcaRollTable"></div>
-    </details>
-
-    <div class="dcalab-audit" id="dcaLabAudit" aria-label="回测自检状态"></div>
-    <div class="m21-note">只统计已结束的完整自然月：前一日 AHR999 信号，月末收盘价模拟成交。历史缺月时不拼接跳算。卡片收益率为期末资产／累计投入 − 1；净值与最大回撤使用剔除入金影响的份额净值，按月采样，不反映月内最大跌幅。现金计入资产、不计利息；年化按实际日期 XIRR。固定汇率、费用假设可在上方调整。这是历史机械回测，不是未来收益保证。</div>
-    <div class="m21-actions"><span>倍数和起投设置仅保存在本机，不影响真实预算、DCA 账本或个人持仓。</span><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost sm" href="./vhe.html" style="text-decoration:none">波动增币 ↗</a><button class="btn ghost sm" type="button" onclick="resetDcaLab()">恢复默认参数</button></div></div>
-  </section></details>
-<div class="module-fold" id="vheEntry" data-module="vheEntry"><a href="./vhe.html" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;text-decoration:none;color:inherit;min-height:64px;"><div><b style="display:block;font-size:14px;font-weight:700;line-height:1.4;color:var(--text-primary);">波动增币</b><small style="display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--text-secondary);margin-top:3px;">验证波段交易能否增加 BTC</small></div><span style="font-size:18px;color:var(--text-tertiary);line-height:1;" aria-hidden="true">›</span></a></div>
 <details class="module-fold" data-module="custody"><summary><span><b>自托管操作窗口</b><small>链上费率与内存池状态</small></span></summary><section class="sec custody-section" id="custody" aria-label="比特币自托管操作窗口">
     <div class="module-head">
       <div class="module-title-row"><h2 class="sec-title">自托管操作窗口</h2><div class="module-status head-status"><span class="fresh-badge warn" id="freshCustody">等待数据</span></div><button class="mini-toggle" type="button" onclick="refreshCustodyWindow(true)">更新</button></div>
@@ -2878,6 +2913,7 @@ function calculateLedger(ledger, currentRate, price) {
       <div class="custody-foot"><span id="custodySource">数据源 · Bitview / Bitcoin Research Kit</span><span>实际手续费还取决于输入输出数量；发送前仍应以钱包当时估算为准。</span></div>
     </div>
   </section></details>
+</div>
 <div class="nav-dock tabbar" data-nav-build="23.0-source-convergence" aria-label="页面导航">
     <button class="indicator-scrim" type="button" aria-label="关闭指标浏览" onclick="closeIndicatorNav()"></button>
 
@@ -2965,7 +3001,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.fc4e7bdd47.js" data-inline="app"></script>
+<script defer src="assets/app.28f5b284d1.js" data-inline="app"></script>
 
 
 
@@ -2983,7 +3019,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script defer src="assets/insight.f546db8eac.js" data-inline="ext"></script>
+<script defer src="assets/insight.651e4596d8.js" data-inline="ext"></script>
 
 
 
@@ -2998,7 +3034,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.d8d75974e2.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.7048f700d1.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
@@ -3007,7 +3043,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.fad1cba013.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.0c43ba9637.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>
