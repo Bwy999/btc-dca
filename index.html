@@ -506,7 +506,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.bf91b51770.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.7cbf36a903.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -557,7 +557,7 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.28f5b284d1.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.d69776673e.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -623,20 +623,8 @@ function calculateLedger(ledger, currentRate, price) {
     <p class="tv-main" id="tvMain">计算中…</p>
     <span class="tv-act" id="tvAct"><i></i><span>--</span></span>
   </div>
-  <div class="tv-core-grid">
-    <button class="tv-core-tile" type="button" data-go="price">
-      <span class="tv-core-lbl">BTC 价格</span>
-      <b class="tv-core-val num" id="tvPrice">--</b>
-      <span class="tv-core-sub num" id="tvPriceDelta"></span>
-    </button>
-    <button class="tv-core-tile" type="button" data-go="ahr">
-      <span class="tv-core-lbl">AHR999</span>
-      <b class="tv-core-val num" id="tvAhr">--</b>
-      <span class="tv-core-sub num" id="tvAhrDelta"></span>
-    </button>
-  </div>
   <div class="tv-chips">
-    <button class="tv-chip" type="button" data-go="tb"><small>周期位置</small><b class="num" id="tvTb">--</b></button>
+    <button class="tv-chip" type="button" data-go="tb"><small>周期评分</small><b class="num tv-score" id="tvTb">--</b></button>
     <button class="tv-chip" type="button" data-go="risk"><small>牛市风控</small><b class="num" id="tvRisk">--</b></button>
     <button class="tv-chip" type="button" data-go="tb"><small>顶部信号</small><b class="num" id="tvTopSig">--</b></button>
   </div>
@@ -777,7 +765,7 @@ function calculateLedger(ledger, currentRate, price) {
 </footer>
 
 <header class="focus-page-intro" id="analysisIntro"><h1>分析</h1><p>按需查看估值、周期与资金面。AHR999 仍是首页的主指标。</p></header>
-<div class="sg-list-group" id="valueListGroup" data-tab="value">
+<section class="sg-settings-section" id="valGrpJudge" data-tab="value"><h2 class="sg-group-label">市场研判</h2><div class="sg-list-group">
 <details class="module-fold" data-module="cycleZones" open><summary><span><b>顶底评分</b><small data-fold-live="zones" data-fold-default="底部看综合分，顶部看 Reserve Risk">底部看综合分，顶部看 Reserve Risk</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="ctTopRefreshBtn">更新</button><section class="sec" id="cycleThermo" aria-labelledby="ctTitle">
     <div class="ct-head"><h2 class="sec-title" id="ctTitle">顶底评分</h2><span class="fresh-badge" id="ctFresh">等待数据</span></div>
     <p class="ct-sub">5 类指标合成：底部看综合分，顶部看 Reserve Risk。</p>
@@ -1052,6 +1040,8 @@ function calculateLedger(ledger, currentRate, price) {
     <div class="radar-grid" id="radarGrid"><div class="radar-empty">正在建立指标历史…</div></div>
   </section></details>
 
+</div></section>
+<section class="sg-settings-section" id="valGrpCycle" data-tab="value"><h2 class="sg-group-label">周期与估值</h2><div class="sg-list-group">
 <details class="module-fold" data-module="decision"><summary><span><b>长期趋势</b><small data-fold-live="trend" data-fold-default="价格结构、均线与幂律走廊">价格结构、均线与幂律走廊</small></span></summary><section class="sec decision-section" id="decision" aria-label="BTC 市场结构图谱">
     <div class="module-head">
       <div class="module-title-row"><h2 class="sec-title">市场结构图谱</h2><div class="module-status head-status"><div class="decision-status"><span class="dot" id="decisionDot"></span><span class="fresh-badge" id="decisionFresh">等待数据</span></div></div></div>
@@ -1313,6 +1303,8 @@ function calculateLedger(ledger, currentRate, price) {
     </div>
   </section></details>
 
+</div></section>
+<section class="sg-settings-section" id="valGrpFlow" data-tab="value"><h2 class="sg-group-label">资金与行为</h2><div class="sg-list-group">
 <details class="module-fold" data-module="liquidity"><summary><span><b>资金与情绪</b><small data-fold-live="fund" data-fold-default="恐惧贪婪、资金费率、稳定币与预测市场">恐惧贪婪、资金费率、稳定币与预测市场</small></span></summary><section class="sec" id="liquidity">
     <div class="module-head">
       <div class="module-title-row"><h2 class="sec-title">资金与情绪</h2></div>
@@ -1594,8 +1586,8 @@ function calculateLedger(ledger, currentRate, price) {
       </div>
     </div></section></details>
 
-<div class="module-fold" id="oldCoinsEntry" data-module="oldcoins"><a class="sg-link-row" href="./old-coins.html"><span><b>老币异动筛选</b><small>2011 至今 · 按币龄、移动量与利润筛选</small></span></a></div>
-</div>
+<div class="module-fold" id="oldCoinsEntry" data-module="oldcoins"><a class="sg-link-row" href="./old-coins.html"><span><b>老币异动筛选</b><small>2011 至今 · 币龄、移动量与利润</small></span></a></div>
+</div></section>
 
 <details class="health health-center" id="healthPanel">
     <summary><span>数据健康中心</span><span id="healthSummary">等待检查</span></summary>
@@ -1664,7 +1656,7 @@ function calculateLedger(ledger, currentRate, price) {
 <header class="focus-page-intro" id="chainIntro"><h1>链上</h1><p>按成本、持有者、矿工三组查看链上证据；周期结论以分析页的「顶底区间」为准。</p></header>
 
 
-<div class="chain-card" id="chainCard_cost" data-group="cost"><p class="cc-title">成本</p><div class="cc-kpis" id="cg_cost"><div class="cc-k" data-k="sth"><small>短期持有者成本</small><b>--</b></div><div class="cc-k" data-k="gap"><small>距现价</small><b>--</b></div><div class="cc-k" data-k="loss"><small>深度亏损筹码</small><b>--</b></div></div>
+<div class="chain-card" id="chainCard_cost" data-group="cost"><p class="cc-title">成本</p><div class="cc-kpis" id="cg_cost"><div class="cc-k" data-k="sth"><small>STH 成本</small><b>--</b></div><div class="cc-k" data-k="gap"><small>距现价</small><b>--</b></div><div class="cc-k" data-k="loss"><small>深亏筹码</small><b>--</b></div></div>
 <details class="module-fold" data-module="costbasis"><summary><span><b>成本线</b><small data-fold-live="cost" data-fold-default="STH、真实市场均价与资本化成本">STH、真实市场均价与资本化成本</small></span></summary><section class="sec capitalized-section costbasis-section" id="costbasis" aria-label="Bitview 短期持有者实现价格与 True Market Mean 历史图表">
     <div class="capitalized-head">
       <div class="compact-title-row">
@@ -1896,7 +1888,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<div class="chain-card" id="chainCard_holders" data-group="holders"><p class="cc-title">持有者</p><div class="cc-kpis" id="cg_holders"><div class="cc-k" data-k="psil"><small>长期持有者浮亏</small><b>--</b></div><div class="cc-k" data-k="rev"><small>老币重新流通</small><b>--</b></div><div class="cc-k" data-k="chips"><small>筹码集中度</small><b>--</b></div></div>
+<div class="chain-card" id="chainCard_holders" data-group="holders"><p class="cc-title">持有者</p><div class="cc-kpis" id="cg_holders"><div class="cc-k" data-k="psil"><small>LTH 浮亏</small><b>--</b></div><div class="cc-k" data-k="rev"><small>老币流通</small><b>--</b></div><div class="cc-k" data-k="chips"><small>筹码集中度</small><b>--</b></div></div>
 <details class="module-fold" data-module="lthpsil"><summary><span><b>长期持有者</b><small data-fold-live="lth" data-fold-default="浮亏、NUPL、老币流通、筹码集中度">浮亏、NUPL、老币流通、筹码集中度</small></span></summary><section class="sec psil-section" id="lthpsil" aria-label="长期持有者亏损供应占比历史图表">
     <div class="module-head">
       <div class="module-title-row"><h2 class="sec-title">LTH_PSIL · 长期持有者亏损供应</h2><div class="module-status head-status"><span class="fresh-badge warn" id="freshLthPsil">等待数据</span></div><button class="mini-toggle" type="button" onclick="refreshLthPsil(true)">更新</button></div>
@@ -2545,7 +2537,7 @@ function calculateLedger(ledger, currentRate, price) {
 </div>
 <div class="chain-card qr-card" id="chainCard_quantum" data-group="quantum"><div class="qr-head"><p class="cc-title">量子准备度</p><span id="qrChecked" hidden></span></div>
 <div class="qr-alert" id="qrAlert" hidden></div>
-<div class="cc-kpis" id="cg_quantum"><div class="cc-k" data-k="p2pk"><small>P2PK 早期地址</small><b>--</b></div><div class="cc-k" data-k="p2tr"><small>P2TR 地址</small><b>--</b></div><div class="cc-k" data-k="sum"><small>合计占比</small><b>--</b></div></div>
+<div class="cc-kpis" id="cg_quantum"><div class="cc-k" data-k="p2pk"><small>P2PK 地址</small><b>--</b></div><div class="cc-k" data-k="p2tr"><small>P2TR 地址</small><b>--</b></div><div class="cc-k" data-k="sum"><small>合计占比</small><b>--</b></div></div>
 <details class="qr-fold" id="qrFold"><summary><span><b id="qrFoldT">升级进度</b><small id="qrFoldS">主网未激活任何量子升级</small></span></summary>
 <p class="qr-kn" id="qrKn"></p>
 <div class="qr-list" id="qrList"></div>
@@ -3001,7 +2993,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.28f5b284d1.js" data-inline="app"></script>
+<script defer src="assets/app.d69776673e.js" data-inline="app"></script>
 
 
 
@@ -3034,7 +3026,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.7048f700d1.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.925457373a.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
@@ -3043,7 +3035,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.0c43ba9637.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.e6c47360e8.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>
