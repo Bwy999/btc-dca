@@ -506,7 +506,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.7cbf36a903.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.20f6c0fe4c.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -557,7 +557,7 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.d69776673e.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.94696d2ede.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -577,7 +577,7 @@ function calculateLedger(ledger, currentRate, price) {
 <section class="aurum-hero sg-card" id="today" data-tab="now" aria-label="Bitcoin 实时行情与 AHR999 估值">
   <div class="sg-card-head">
     <div class="sg-hero-title-wrap">
-      <h2 class="sg-card-title">Bitcoin 实时行情</h2>
+      <h2 class="sg-card-title">Bitcoin</h2>
       <span id="homeManualPrice" class="focus-manual" hidden>手动试算</span>
     </div>
     <div class="sg-live-meta">
@@ -587,19 +587,20 @@ function calculateLedger(ledger, currentRate, price) {
   </div>
   <div class="sg-hero-grid">
     <div class="price-cluster">
-      <span class="sg-field-k">现价 · USD</span>
       <div class="price-row"><div class="price-big price-line num"><span class="price-sym" aria-hidden="true">$</span><input class="price-val" id="bp" type="text" inputmode="numeric" value="" placeholder="--" onfocus="beginPriceEdit(this)" onblur="endPriceEdit(this)" oninput="onP()" aria-label="现价" /></div></div>
-      <div class="delta-row" aria-label="BTC 涨跌幅"><span class="chip chip-up num" id="pc24"><i>24 小时</i><b id="pc24Value">--</b></span><span class="chip chip-up num" id="pc30"><i>30 日</i><b id="pc30Value">--</b></span></div>
+      <div class="delta-row" aria-label="BTC 涨跌幅"><span class="chip chip-up num" id="pc24"><i>24H</i><b id="pc24Value">--</b></span><span class="chip chip-up num" id="pc30"><i>30D</i><b id="pc30Value">--</b></span></div>
     </div>
     <div class="hero-ahr" id="heroAhr" aria-label="AHR999 当前位置">
-      <div class="hero-ahr-row"><div class="hero-ahr-main"><span class="sg-field-k">AHR999 估值 · <span id="heroAhrModel">新拟合</span></span><b class="hero-ahr-v num" id="ahrBig">--</b></div><span class="hero-ahr-pill" id="ahrZone">等待数据</span></div>
+      <div class="hero-ahr-row"><div class="hero-ahr-main"><span class="sg-field-k">AHR999 · <span id="heroAhrModel">新拟合</span></span><b class="hero-ahr-v num" id="ahrBig">--</b></div><span class="hero-ahr-pill" id="ahrZone">等待数据</span></div>
       <div class="hero-spec">
         <div class="hero-spec-bar" id="homeAhrSpectrum" role="img" aria-label="等待估值分区"><div style="flex:30.4;background:var(--market-positive)"></div><div style="flex:19.9;background:var(--sg-zone-val)"></div><div style="flex:28.9;background:var(--market-caution)"></div><div style="flex:20.8;background:var(--market-negative)"></div></div>
         <span class="hero-spec-cur" id="ahrCur"></span>
         <span class="hero-spec-tick num" style="left:30.4%">0.45</span><span class="hero-spec-tick num" style="left:50.3%">1.2</span><span class="hero-spec-tick num" style="left:79.2%">5</span>
       </div>
-      <p class="hero-ahr-plain" id="heroAhrPlain">等待 AHR999 数据</p>
-      <div class="hero-ahr-dist"><span id="heroAhrDeepK">距深度低估线</span><b class="num" id="heroAhrDeep">--</b></div>
+      <div class="hero-ahr-metrics">
+        <div class="hero-ahr-m"><span id="heroAhrDeepLineK">深度低估线</span><b class="num" id="heroAhrDeepLine">--</b></div>
+        <div class="hero-ahr-m"><span id="heroAhrDeepGapK">距离估值线所需涨幅</span><b class="num" id="heroAhrDeepGap">--</b></div>
+      </div>
     </div>
   </div>
   <div class="focus-chart-reading" id="homePriceReading" aria-live="polite" aria-atomic="true"><span id="homePriceReadDate">价格 · USD</span><b class="num" id="homePriceReadValue">--</b></div>
@@ -614,17 +615,17 @@ function calculateLedger(ledger, currentRate, price) {
   <div class="update-notice" id="backupBanner"><span id="backupText">建议导出备份。</span><button onclick="exportBackup()">导出</button></div>
 </section>
 
-<section class="today-verdict sg-card" id="todayVerdict" data-tab="now" aria-label="市场概览">
+<section class="today-verdict sg-card" id="todayVerdict" data-tab="now" aria-label="市场周期">
   <div class="tv-head sg-card-head">
-    <h2>市场概览</h2>
-    <button type="button" class="tv-date-link num" id="tvDate" data-go="tb" aria-label="查看分析详情">-- ›</button>
+    <h2>市场周期</h2>
+    <button type="button" class="tv-date-link num" id="tvDate" data-go="tb" aria-label="查看周期详情">-- ›</button>
   </div>
-  <div class="tv-verdict-row">
-    <p class="tv-main" id="tvMain">计算中…</p>
-    <span class="tv-act" id="tvAct"><i></i><span>--</span></span>
+  <div class="tv-cycle-row">
+    <p class="tv-main" id="tvMain"><i class="tv-main-dot" id="tvMainDot"></i><span id="tvMainTxt">计算中…</span></p>
+    <button class="tv-score-inline num" type="button" data-go="tb" id="tvTb" aria-label="周期评分">--</button>
   </div>
-  <div class="tv-chips">
-    <button class="tv-chip" type="button" data-go="tb"><small>周期评分</small><b class="num tv-score" id="tvTb">--</b></button>
+  <div class="tv-score-bar" aria-hidden="true"><i id="tvScoreFill"></i></div>
+  <div class="tv-chips tv-chips-2">
     <button class="tv-chip" type="button" data-go="risk"><small>牛市风控</small><b class="num" id="tvRisk">--</b></button>
     <button class="tv-chip" type="button" data-go="tb"><small>顶部信号</small><b class="num" id="tvTopSig">--</b></button>
   </div>
@@ -2993,7 +2994,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.d69776673e.js" data-inline="app"></script>
+<script defer src="assets/app.94696d2ede.js" data-inline="app"></script>
 
 
 
@@ -3026,7 +3027,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.925457373a.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.8d659f3f08.js";if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>
 
 
 
@@ -3035,7 +3036,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.e6c47360e8.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.e18b69cf53.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>
