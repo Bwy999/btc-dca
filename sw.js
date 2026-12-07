@@ -6,7 +6,7 @@ const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.4cda533d6e.css",
+  "./assets/app.abcb100df6.css",
   "./assets/seed-cycle.5a6f45f52a.js",
   "./assets/app.00bd6a30dc.js",
   "./assets/insight.651e4596d8.js",

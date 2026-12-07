@@ -8940,7 +8940,7 @@ body.focus-layout .chain-card > .qr-fold[open] > .qr-kn{
 
 /* ── 3. AHR999 致敬专页 (#tributeEntry) ── */
 .focus-layout #tributeEntry.tribute-entry{
-  display:flex!important;
+  display:flex;
   align-items:center!important;
   gap:12px!important;
   min-height:68px!important;
@@ -9004,7 +9004,7 @@ body.focus-layout .chain-card > .qr-fold[open] > .qr-kn{
 
 /* ── 4. 网站页脚 (#homeFoot) ── */
 #homeFoot.home-foot{
-  display:flex!important;
+  display:flex;
   flex-direction:column!important;
   align-items:center!important;
   gap:6px!important;
@@ -9077,6 +9077,14 @@ body.focus-layout .chain-card > .qr-fold[open] > .qr-kn{
 #homeFoot .hf-link-btn:active{
   color:var(--text-primary);
   background:var(--sg-subtle-bg);
+}
+/* Strictly keep homepage bottom modules hidden on non-now tabs */
+:root:not([data-tab="now"]) #homeHalving,
+:root:not([data-tab="now"]) .focus-layout #tributeEntry.tribute-entry,
+:root:not([data-tab="now"]) #tributeEntry,
+:root:not([data-tab="now"]) #homeFoot.home-foot,
+:root:not([data-tab="now"]) #homeFoot{
+  display:none!important;
 }
 
 /* ── 5. Shared Lightweight iOS Bottom Sheet (#sgSheetBackdrop / #sgBottomSheet) ── */
