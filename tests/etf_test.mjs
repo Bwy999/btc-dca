@@ -104,4 +104,10 @@ assert.equal(api.ax$(500e6), "$500M");
 assert.equal(api.ax$(-1e9), "−$1B");
 assert.equal(api.ax$(0), "0");
 
-console.log("etf_test.mjs: ALL 7 SUITES PASSED");
+// 8. Verify trading-day-aware staleness (skips Sat/Sun)
+assert.equal(api.isStaleTradingDay("2026-12-04", Date.parse("2026-12-06T20:00:00Z")), false, "Friday data must not be stale on Sunday");
+assert.equal(api.isStaleTradingDay("2026-12-04", Date.parse("2026-12-07T20:00:00Z")), false, "Friday data must not be stale on Monday");
+assert.equal(api.isStaleTradingDay("2026-12-04", Date.parse("2026-12-08T20:00:00Z")), false, "Friday data within 2 trading days is not stale");
+assert.equal(api.isStaleTradingDay("2026-12-04", Date.parse("2026-12-09T20:00:00Z")), true, "Friday data missing 3+ trading days later must be stale");
+
+console.log("etf_test.mjs: ALL 8 SUITES PASSED");

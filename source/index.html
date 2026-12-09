@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.0-20261203 · SATS-GARDEN-V2.0 -->
+<!-- BUILD: 2.0-20261209 · SATS-GARDEN-V2.0 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="2.0-20261203" />
+  <meta name="btc-dca-build" content="2.0-20261209" />
   <link rel="preconnect" href="https://bitview.space" crossorigin />
   <link rel="preconnect" href="https://data-api.binance.vision" crossorigin />
   <link rel="dns-prefetch" href="https://www.okx.com" />
@@ -483,7 +483,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="2.0-20261203";const BUILD_LABEL="V2.0";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
+<script>const BUILD_ID="2.0-20261209";const BUILD_LABEL="V2.0";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -9351,9 +9351,105 @@ function calculateLedger(ledger, currentRate, price) {
     pools, alloc, currentRate, pending};
 }
 </script>
+<style id="sg-desktop-workspace">
+/* Sats Garden desktop workspace — layout only; mobile rules are untouched. */
+.sg-desktop-rail{display:none}
+@media (min-width:1024px){
+  :root{--sg-desktop-rail:0px;--sg-desktop-max:1840px;--sg-desktop-head:64px;--sg-desktop-gap:16px}
+  body.focus-layout{padding:0!important;--sg-radius-card:12px;--sg-pad-card:16px;--sg-list-radius:12px;--sg-list-gap:16px}
+  body.focus-layout::before{display:none!important}
+  html{scroll-padding-top:80px}
+  html body.focus-layout main.w.scroll-area.scroll-area.scroll-area{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:max-content;align-items:start;gap:var(--sg-desktop-gap);width:100%!important;max-width:var(--sg-desktop-max)!important;margin:0 auto!important;padding:calc(var(--sg-desktop-head) + 24px) 24px 36px calc(var(--sg-desktop-rail) + 24px)!important;box-sizing:border-box;min-height:100vh}
+  html body.focus-layout main.w.scroll-area>*{grid-column:1/-1;grid-row:auto;min-width:0;max-width:none!important;scroll-margin-top:80px!important}
+  html body.focus-layout main.w.scroll-area>:is(.sg-card,.focus-plan,.rs-sync-card,.rs-backup-card,.sg-settings-section,.chain-card,.sg-list-group,.focus-page-intro,.health){margin:0!important;width:100%;box-sizing:border-box}
+  body.focus-layout .w .sec,body.focus-layout .w .module-fold{scroll-margin-top:80px!important}
+  /* One persistent desktop toolbar, existing language/theme/refresh and tab handlers. */
+  html body.focus-layout #sgBrandBar{position:fixed!important;inset:0 0 auto!important;height:var(--sg-desktop-head);min-height:0;margin:0!important;padding:0 max(24px,calc((100vw - var(--sg-desktop-max))/2 + 24px));max-width:none!important;width:100%;box-sizing:border-box;background:var(--surface-0);border-bottom:1px solid var(--sg-border);z-index:440}
+  html body.focus-layout .nav-dock.tabbar,html body.focus-layout .nav-dock.tabbar.scroll-hidden:not(.indicators-open){top:10px!important;bottom:auto!important;left:50%!important;right:auto!important;width:540px!important;max-width:calc(100vw - 420px)!important;transform:translateX(-50%)!important;opacity:1!important;visibility:visible!important;transition:none!important;will-change:auto!important}
+  html body.focus-layout .nav-dock.tabbar::after{display:none!important;content:none!important}
+  html body.focus-layout .nav-dock>.tabbar-pill,html body.focus-layout .nav-dock.scroll-hidden:not(.indicators-open)>.tabbar-pill{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr)) 42px!important;gap:3px!important;height:44px!important;min-height:44px!important;padding:0!important;pointer-events:auto!important;background:transparent!important;border-radius:0!important}
+  html body.focus-layout .nav-dock>.tabbar-pill>:is(.tabbar-glass-bg,.tab-lens,canvas),html body.focus-layout .nav-dock>.tabbar-pill canvas{display:none!important}
+  html body.focus-layout .nav-dock>.tabbar-pill .tab:not(#indicatorTrigger),html body.focus-layout #indicatorTrigger{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:40px!important;min-height:0!important;border-radius:8px!important;padding:0 7px!important;margin:0!important;box-shadow:none!important;color:var(--text-secondary)!important;background:transparent!important}
+  html body.focus-layout .nav-dock>.tabbar-pill .tab .tab-icon-wrap,html body.focus-layout .nav-dock>.tabbar-pill .tab svg{width:18px!important;height:18px!important}
+  html body.focus-layout .nav-dock>.tabbar-pill .tab>span:last-child{font-size:13px!important;font-weight:500!important;color:inherit!important;white-space:nowrap}
+  html[data-tab] body.focus-layout .nav-dock>.tabbar-pill .tab:not(#indicatorTrigger)[aria-current="page"]{background:color-mix(in srgb,var(--brand) 12%,transparent)!important;color:var(--brand)!important}
+  html body.focus-layout .nav-dock>.tabbar-pill .tab:hover{background:var(--surface-tint)!important}
+  html body.focus-layout #indicatorTrigger>span:last-child{display:none!important}
+  html body.focus-layout .nav-dock>.section-nav{top:54px!important;bottom:auto!important;left:0!important;right:0!important;max-height:min(72vh,650px)!important}
+  html body.focus-layout .nav-dock .indicator-scrim{inset:-10px -100vw -100vh!important}
+  html body.focus-layout .nav-dock>.tabbar-pill .tab:not(#indicatorTrigger):focus-visible,html body.focus-layout #indicatorTrigger:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+  /* Homepage: existing single hero has both BTC and AHR, no duplicated values. */
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#today{grid-column:1/9;grid-row:1;align-self:stretch}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#todayVerdict{grid-column:9/-1;grid-row:1;align-self:stretch}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#ahr{grid-column:1/9;grid-row:2;align-self:start}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#homeLadder{grid-column:9/-1;grid-row:2;align-self:start;display:block;position:relative!important}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#homeResonanceBar{grid-column:1/9;grid-row:3;align-self:stretch}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#homeHalving{grid-column:9/-1;grid-row:3;align-self:stretch}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#tributeEntry{grid-column:1/-1;grid-row:4}
+  html[data-tab="now"] body.focus-layout main.w.scroll-area>#homeFoot{grid-column:1/-1;grid-row:5;margin:4px 0!important}
+  #today .sg-hero-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+  #today .price-cluster{flex-direction:column;align-items:flex-start;gap:10px}
+  #today .delta-row{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px}
+  #today .price-big input.price-val{max-width:100%}
+  #ahr .focus-ahr-chart{height:340px!important}
+  #ahr .focus-ahr-chart[hidden]{display:none!important}
+  #ahr #homeAhrEmpty:not([hidden]){min-height:340px}
+  #homeLadder .lad-seg{width:100%!important;max-width:none!important}
+  #homeLadder .lad-detail{position:static!important;top:auto!important}
+  #homeLadder .lad-cols-head,#homeLadder .lad-row{grid-template-columns:minmax(0,1fr) auto 55px!important;gap:5px!important;padding-left:2px!important;padding-right:2px!important}
+  #homeLadder .lad-nearest{gap:6px}
+  #homeLadder .lad-near-price{font-size:17px!important}
+  /* Research pages: wide evidence groups with 2-column secondary groups. */
+  html[data-tab="value"] body.focus-layout #valGrpJudge{grid-column:1/-1}
+  html[data-tab="value"] body.focus-layout #valGrpCycle{grid-column:1/7}
+  html[data-tab="value"] body.focus-layout #valGrpFlow{grid-column:7/-1}
+  html[data-tab="value"] body.focus-layout #valGrpCycle:has(details[open]),html[data-tab="value"] body.focus-layout #valGrpFlow:has(details[open]){grid-column:1/-1}
+  html[data-tab="chain"] body.focus-layout #chainCard_cost{grid-column:1/-1}
+  html[data-tab="chain"] body.focus-layout #chainCard_holders{grid-column:1/7}
+  html[data-tab="chain"] body.focus-layout #chainCard_miners{grid-column:7/-1}
+  html[data-tab="chain"] body.focus-layout #chainCard_quantum{grid-column:1/-1}
+  html[data-tab="chain"] body.focus-layout :is(#chainCard_holders,#chainCard_miners):has(details[open]){grid-column:1/-1}
+  html[data-tab="dca"] body.focus-layout #sigPlan{grid-column:1/7}
+  html[data-tab="dca"] body.focus-layout #dcaResonanceSync{grid-column:7/-1}
+  html[data-tab="mine"] body.focus-layout #homePlan{grid-column:1/8}
+  html[data-tab="mine"] body.focus-layout #backupCard{grid-column:8/-1}
+  html[data-tab="mine"] body.focus-layout #mineListGroup{grid-column:1/-1}
+  body.focus-layout .focus-page-intro h1{font-size:24px;letter-spacing:-.02em}
+  body.focus-layout .focus-page-intro p{font-size:13px;max-width:760px}
+  body.focus-layout .sg-group-label{font-size:13px;font-weight:600}
+  body.focus-layout :is(.sg-card,.chain-card,.sg-list-group) :is(button,a,input,summary):focus-visible,.sg-desktop-rail :is(button,a):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  body.focus-layout .toast{bottom:20px!important}
+  body.focus-layout .num{font-variant-numeric:tabular-nums}
+}
+@media(min-width:1280px){
+  :root{--sg-desktop-rail:208px}
+  .sg-desktop-rail{display:flex;flex-direction:column;position:fixed;z-index:80;top:64px;bottom:0;left:max(0px,calc((100vw - var(--sg-desktop-max))/2));width:var(--sg-desktop-rail);box-sizing:border-box;padding:24px 12px 18px 16px;background:var(--surface-0);border-right:1px solid var(--sg-border);overflow-y:auto;overscroll-behavior:contain;gap:22px}
+  .sg-desktop-rail .sg-rail-group{display:none;flex-direction:column;gap:3px}
+  html[data-tab="now"] .sg-desktop-rail [data-rail="now"],html[data-tab="value"] .sg-desktop-rail [data-rail="value"],html[data-tab="chain"] .sg-desktop-rail [data-rail="chain"],html[data-tab="dca"] .sg-desktop-rail [data-rail="dca"],html[data-tab="mine"] .sg-desktop-rail [data-rail="mine"],.sg-desktop-rail .sg-rail-common{display:flex}
+  .sg-desktop-rail .sg-rail-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--text-tertiary);margin:0 8px 6px}
+  .sg-desktop-rail :is(button,a){display:flex;align-items:center;min-height:36px;padding:7px 10px;box-sizing:border-box;border:0;border-radius:7px;background:transparent;color:var(--text-secondary);font:inherit;font-size:13px;text-decoration:none;text-align:left;cursor:pointer;gap:8px}
+  .sg-desktop-rail :is(button,a):hover{background:var(--surface-tint);color:var(--text-primary)}
+  .sg-desktop-rail .sg-rail-primary{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand);font-weight:600}
+  .sg-desktop-rail .sg-rail-footer{margin-top:auto;border-top:1px solid var(--sg-border);padding:12px 8px 0;font-size:11px;color:var(--text-tertiary)}
+  .sg-desktop-rail [lang="en"]{display:none}html[lang^="en"] .sg-desktop-rail [lang="en"]{display:inline}html[lang^="en"] .sg-desktop-rail [lang="zh-CN"]{display:none}
+}
+@media(min-width:1600px){
+  :root{--sg-desktop-rail:224px;--sg-desktop-gap:20px}
+  #ahr .focus-ahr-chart{height:400px!important}
+  #ahr #homeAhrEmpty:not([hidden]){min-height:400px}
+}
+
+</style>
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
+<aside class="sg-desktop-rail" aria-label="Research navigation" translate="no">
+<div class="sg-rail-group" data-rail="now"><p class="sg-rail-label"><span lang="zh-CN" translate="no">市场概览</span><span lang="en" translate="no">Market overview</span></p><button type="button" class="sg-rail-primary" onclick="setTab('now')"><span lang="zh-CN" translate="no">行情总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=ahr]').click()"><span lang="zh-CN" translate="no">AHR999 历史走势</span><span lang="en" translate="no">AHR999 history</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=homeLadder]').click()"><span lang="zh-CN" translate="no">价格关键位</span><span lang="en" translate="no">Price levels</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=homeHalving]').click()"><span lang="zh-CN" translate="no">减半周期</span><span lang="en" translate="no">Halving cycle</span></button></div>
+<div class="sg-rail-group" data-rail="value"><p class="sg-rail-label"><span lang="zh-CN" translate="no">市场研究</span><span lang="en" translate="no">Market research</span></p><button type="button" class="sg-rail-primary" onclick="setTab('value')"><span lang="zh-CN" translate="no">分析总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=cycleThermo]').click()"><span lang="zh-CN" translate="no">顶底评分</span><span lang="en" translate="no">Cycle scores</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=decision]').click()"><span lang="zh-CN" translate="no">市场结构</span><span lang="en" translate="no">Market structure</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=powerlaw]').click()"><span lang="zh-CN" translate="no">长期幂律</span><span lang="en" translate="no">Power law</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=floor]').click()"><span lang="zh-CN" translate="no">模型底价</span><span lang="en" translate="no">Floor models</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=bottomsSec]').click()"><span lang="zh-CN" translate="no">底价排行</span><span lang="en" translate="no">Floor ranking</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=etfX]').click()"><span lang="zh-CN" translate="no">ETF 资金流</span><span lang="en" translate="no">ETF flows</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=fundingX]').click()"><span lang="zh-CN" translate="no">资金费率</span><span lang="en" translate="no">Funding rates</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=liquidity]').click()"><span lang="zh-CN" translate="no">流动性</span><span lang="en" translate="no">Liquidity</span></button></div>
+<div class="sg-rail-group" data-rail="chain"><p class="sg-rail-label"><span lang="zh-CN" translate="no">链上研究</span><span lang="en" translate="no">On-chain research</span></p><button type="button" class="sg-rail-primary" onclick="setTab('chain')"><span lang="zh-CN" translate="no">链上总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=costbasis]').click()"><span lang="zh-CN" translate="no">成本基础</span><span lang="en" translate="no">Cost basis</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=distribution]').click()"><span lang="zh-CN" translate="no">筹码分布 URPD</span><span lang="en" translate="no">URPD distribution</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=lthpsil]').click()"><span lang="zh-CN" translate="no">长期持有者</span><span lang="en" translate="no">LTH losses</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=lthpulse]').click()"><span lang="zh-CN" translate="no">老币花费脉冲</span><span lang="en" translate="no">LTH spending</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=mining]').click()"><span lang="zh-CN" translate="no">矿工与算力</span><span lang="en" translate="no">Mining</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=whaleSupplySec]').click()"><span lang="zh-CN" translate="no">大户持仓</span><span lang="en" translate="no">Whale supply</span></button></div>
+<div class="sg-rail-group" data-rail="dca"><p class="sg-rail-label"><span lang="zh-CN" translate="no">策略研究</span><span lang="en" translate="no">Strategy research</span></p><button type="button" class="sg-rail-primary" onclick="setTab('dca')"><span lang="zh-CN" translate="no">定投总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=dcalab]').click()"><span lang="zh-CN" translate="no">策略对比</span><span lang="en" translate="no">DCA comparison</span></button><a href="./vhe.html"><span lang="zh-CN" translate="no">波动增币 VHE</span><span lang="en" translate="no">VHE lab</span> <span aria-hidden="true">↗</span></a></div>
+<div class="sg-rail-group" data-rail="mine"><p class="sg-rail-label"><span lang="zh-CN" translate="no">个人空间</span><span lang="en" translate="no">Portfolio</span></p><button type="button" class="sg-rail-primary" onclick="setTab('mine')"><span lang="zh-CN" translate="no">资产总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=personal]').click()"><span lang="zh-CN" translate="no">真实定投记录</span><span lang="en" translate="no">DCA ledger</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=twentyone]').click()"><span lang="zh-CN" translate="no">长期积累目标</span><span lang="en" translate="no">Accumulation target</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=custody]').click()"><span lang="zh-CN" translate="no">自托管</span><span lang="en" translate="no">Self-custody</span></button></div>
+<div class="sg-rail-group sg-rail-common"><p class="sg-rail-label"><span lang="zh-CN" translate="no">研究工具</span><span lang="en" translate="no">Tools</span></p><button type="button" onclick="toggleIndicatorNav()"><span lang="zh-CN" translate="no">搜索全部指标</span><span lang="en" translate="no">Search indicators</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=healthPanel]').click()"><span lang="zh-CN" translate="no">数据健康</span><span lang="en" translate="no">Data health</span></button><a href="./ahr999.html"><span lang="zh-CN" translate="no">AHR999 专页</span><span lang="en" translate="no">AHR999 guide</span> <span aria-hidden="true">↗</span></a><a href="./old-coins.html"><span lang="zh-CN" translate="no">老币筛选</span><span lang="en" translate="no">Old coins</span> <span aria-hidden="true">↗</span></a></div><div class="sg-rail-footer">SATS GARDEN · V2.0</div></aside>
 <main class="w scroll-area">
 <header class="sg-brand-bar" id="sgBrandBar" aria-label="Sats Garden 全局品牌工具栏">
   <div class="sg-brand-lockup">
@@ -16145,7 +16241,7 @@ function focusAhrChartRows(raw,model,range,now=Date.now()){
   return focusAhrHistory(raw,model,now).filter(r=>range===0||r.time>=today-range*FOCUS_DAY).map(r=>({...r,risk:r.high*5/1.2}));
 }
 function focusAhrGeometry(rows,width,range){
-  const height=200,left=4,right=width-42,top=12,bottom=174,log=range===0||range>90;
+  const height=typeof window!=="undefined"&&window.matchMedia?window.matchMedia("(min-width:1600px)").matches?400:window.matchMedia("(min-width:1024px)").matches?340:200:200,left=4,right=width-42,top=12,bottom=height-26,log=range===0||range>90;
   const vals=rows.map(r=>r.value).filter(v=>Number.isFinite(v)&&v>0);
   const dMin=vals.length?Math.min(...vals):0.1,dMax=vals.length?Math.max(...vals):1;
   let min,max;
@@ -18542,6 +18638,7 @@ function resetStandaloneTabTop(){
   setTimeout(()=>root.classList.remove("pwa-tab-reset"),420);
 }
 function appSectionTopOffset(force=false){
+  if(window.matchMedia("(min-width:1024px)").matches)return 80;
   if(isStandaloneApp())return appSafeTopInset(force)+22;
   return 18;
 }
@@ -27298,8 +27395,17 @@ mountGlassTabs();
       var p=(!force&&u===URL_LOCAL&&window.__sgV28)?window.__sgV28.json(URL_LOCAL,false,8000):fetch(u,{cache:force?"reload":"no-cache",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
       return p.then(function(j){var o=j&&pack(j);if(!ok(o))throw new Error("shape");return o});
     };
+    var pickNewer=function(a,b){
+      if(!a)return b;if(!b)return a;
+      var da=a.d[a.d.length-1]||"",db=b.d[b.d.length-1]||"";
+      return db>da?b:a;
+    };
     var req=force
-      ? getSrc(URL_ALL).catch(function(){return getSrc(URL_LOCAL)}).then(function(o){D=o;failed=false;staleMsg="";try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}})
+      ? Promise.all([getSrc(URL_LOCAL).catch(function(){return null}),getSrc(URL_ALL).catch(function(){return null})]).then(function(res){
+          var o=pickNewer(res[0],res[1]);
+          if(!o)throw new Error("both_failed");
+          D=o;failed=false;staleMsg="";try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+        })
       : getSrc(URL_LOCAL).then(function(o){
           D=o;failed=false;staleMsg="";try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
           if(isLag(o)){
@@ -27355,6 +27461,21 @@ mountGlassTabs();
     }
     return {list:L,g:g};
   }
+  function isStaleTradingDay(lastDate,nowMs){
+    if(!lastDate)return false;
+    var ldMs=Date.parse(lastDate+"T00:00:00Z");
+    if(!isFinite(ldMs))return false;
+    // Shift to US Eastern (UTC-5) and count Mon-Fri sessions strictly after lastDate
+    var etNow=new Date((nowMs||Date.now())-5*3600*1000);
+    var todayUtc=Date.UTC(etNow.getUTCFullYear(),etNow.getUTCMonth(),etNow.getUTCDate());
+    if(todayUtc<=ldMs)return false;
+    var wd=0;
+    for(var t=ldMs+864e5;t<=todayUtc;t+=864e5){
+      var dow=new Date(t).getUTCDay();
+      if(dow!==0&&dow!==6)wd++;
+    }
+    return wd>=3;
+  }
   function computeMetrics(data,targetKey,g,rangeDays){
     var cur=buckets(data,targetKey,g),m=cur.length;
     var lastB=m?cur[m-1]:null;
@@ -27391,7 +27512,7 @@ mountGlassTabs();
     }
     var cumAll=data.t.reduce(function(a,b){return a+(b||0)},0);
     var lastDate=data.d[data.d.length-1]||"";
-    var stale=lastDate?(Date.now()-Date.parse(lastDate+"T00:00:00Z"))>5*864e5:false;
+    var stale=isStaleTradingDay(lastDate,Date.now());
     return {
       lastB:lastB,latestVal:latestVal,status:status,
       sub1Val:sub1Val,sub2Val:sub2Val,
@@ -27567,7 +27688,7 @@ mountGlassTabs();
       +'<div class="stx-info-panel'+(infoOpen?" open":"")+'" id="etfInfoPanel">'
       +'<p><strong>'+(E?"Trading Days Only:":"实际交易日口径：")+'</strong>'+(E?"Tracks net USD inflows/outflows across US spot Bitcoin ETFs (Total, BlackRock IBIT, Fidelity FBTC) on actual US market trading days. Weekends and holidays are never fabricated.":"统计美国现货比特币 ETF（全部、贝莱德 IBIT、富达 FBTC）在美股实际交易日的净申赎资金，周末及休市日不虚构数据。")+'</p>'
       +'<p><strong>'+(E?"Granularity vs. Range:":"统计粒度与展示范围：")+'</strong>'+(E?"Use Day / Week / Month to set bar aggregation, and 1D–All to set the chart display window.":"上方「日 / 周 / 月」切换单根柱体的聚合周期，下方「1天–全部」切换图表展示的时间范围。")+'</p>'
-      +'<p><strong>'+(E?"Source:":"数据来源：")+'</strong>'+(E?"TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0), updated after US market close.":"TFTC · The Commoner Bitcoin ETF Tracker（CC BY 4.0），每个交易日收盘后更新。")+'</p>'
+      +'<p><strong>'+(E?"Source:":"数据来源：")+'</strong>'+(E?"TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0) with automatic Farside Investors backfill for the latest US trading sessions.":"TFTC · The Commoner Bitcoin ETF Tracker（CC BY 4.0），并由 Farside Investors 自动补齐最新美股交易日。")+'</p>'
       +'</div>';
 
     var tgtName=sel==="t"?(E?"All ETFs":"全部 ETF"):(sel==="i"?"IBIT":"FBTC");
@@ -27627,7 +27748,7 @@ mountGlassTabs();
       +'<div class="etf-foot-item"><small>'+(E?"Cumulative Net Inflow":"上市以来累计净流入")+'</small><b>'+m$(M.cumAll)+'</b></div>'
       +'<div class="etf-foot-item"><small>'+(E?"Total ETF AUM":"ETF 资产总规模")+'</small><b>'+(M.aum?m$(M.aum):"—")+'</b></div>'
       +'</div>'
-      +'<div class="etf-src">'+(E?"Source: ":"数据来源：")+'<a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0)</a></div>';
+      +'<div class="etf-src">'+(E?"Source: ":"数据来源：")+'<a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">TFTC (CC BY 4.0)</a> · <a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside Investors</a></div>';
 
     box.innerHTML=headHtml+coinRow+winRow+heroHtml+chartHtml+footHtml;
     draw();
@@ -27637,7 +27758,7 @@ mountGlassTabs();
   }
   window.__sgEtfFlow={
     RANGES:RANGES,pack:pack,buckets:buckets,filterByRange:filterByRange,
-    computeMetrics:computeMetrics,streak:streak,m$:m$,ax$:ax$,pct:pct
+    computeMetrics:computeMetrics,isStaleTradingDay:isStaleTradingDay,streak:streak,m$:m$,ax$:ax$,pct:pct
   };
   function init(){
     var box=$("etfX");if(!box)return;
