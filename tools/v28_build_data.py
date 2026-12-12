@@ -72,7 +72,7 @@ def bulk(index, names, start):
         out.setdefault("date", dates)
         if ref_start is None:
             ref_start = s0
-        if len(dates) != len(out["date"]) or s0 != ref_start:
+        if dates != out["date"] or s0 != ref_start:
             raise ValueError("bulk parts misaligned")
         n_len = len(dates)
         for n, col in zip(part, r[1:]):
@@ -230,20 +230,53 @@ ADDR_BANDS_12 = [
 
 
 def g_addr():
-    """持币地址分布：同时输出 7 档汇总与主站 12 档明细，零额外请求。"""
-    bands = [b for _, bs in ADDR_GROUPS for b in bs]
+    """32 UTC samples for 30 day-over-day bars even if the newest day is incomplete."""
+    from datetime import date
+    import math
+
+    bands = [b for bs in ADDR_BANDS_12 for b in bs]
     names = [f"balance_{b}_{suf}" for suf in ("address_count", "supply", "supply_delta_1m") for b in bands]
-    r = bulk("day1", names, -1)
-    last = lambda n: float(r[n][-1] or 0)
-    rows = [{"k": k, "addrs": round(sum(last(f"balance_{b}_address_count") for b in bs)),
-             "supply": round(sum(last(f"balance_{b}_supply") for b in bs)),
-             "d30": round(sum(last(f"balance_{b}_supply_delta_1m") for b in bs))} for k, bs in ADDR_GROUPS]
-    bands12 = [{"count": round(sum(last(f"balance_{b}_address_count") for b in bs)),
-                "supply": round(sum(last(f"balance_{b}_supply") for b in bs), 2)} for bs in ADDR_BANDS_12]
-    tot = sum(x["supply"] for x in rows)
-    if not 15e6 < tot < 22e6:
-        raise ValueError(f"addr supply total {tot}")
-    return {"day": r["date"][-1], "rows": rows, "bands12": bands12}
+    r = bulk("day1", names, -32)
+
+    def value(b, field, i):
+        x = r[f"balance_{b}_{field}"][i]
+        if x is None or isinstance(x, bool):
+            raise ValueError("missing balance")
+        x = float(x)
+        if not math.isfinite(x) or (field != "supply_delta_1m" and x < 0):
+            raise ValueError("invalid balance")
+        if field == "address_count" and not x.is_integer():
+            raise ValueError("noninteger count")
+        return x
+
+    def aggregate(bs, i):
+        return {"count": sum(int(value(b, "address_count", i)) for b in bs),
+                "supply": sum(round(value(b, "supply", i) * 10**8) for b in bs) / 10**8}
+
+    days = {}
+    for i, day in enumerate(r["date"]):
+        try:
+            if date.fromisoformat(day).isoformat() != day:
+                continue
+            snapshot = [aggregate(bs, i) for bs in ADDR_BANDS_12]
+        except (KeyError, IndexError, TypeError, ValueError, OverflowError):
+            continue
+        if 19e6 < sum(x["supply"] for x in snapshot) < 21.1e6 and sum(x["count"] for x in snapshot):
+            days[day] = (i, snapshot)
+    if not days:
+        raise ValueError("no complete address distribution")
+    latest = max(days)
+    idx, bands12 = days[latest]
+    rows = []
+    for k, bs in ADDR_GROUPS:
+        row = aggregate(bs, idx)
+        try:
+            delta = round(sum(value(b, "supply_delta_1m", idx) for b in bs))
+        except (KeyError, IndexError, TypeError, ValueError, OverflowError):
+            delta = None
+        rows.append({"k": k, "addrs": row["count"], "supply": round(row["supply"]), "d30": delta})
+    return {"day": latest, "rows": rows, "bands12": bands12,
+            "history12": [{"day": d, "bands12": days[d][1]} for d in sorted(days)]}
 
 
 def ahr_all(pa):
