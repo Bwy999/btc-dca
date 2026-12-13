@@ -3946,9 +3946,6 @@ if(window.innerWidth>=1024&&focusView.folds.cycleZones===undefined&&!location.ha
 const fold=document.querySelector('details[data-module="cycleZones"]');if(fold)fold.open=false;
 }
 focusAhrModel=focusView.model;focusAhrRange=focusView.range;
-if(innerWidth<1024&&!location.hash&&focusView.folds.walletdist===undefined){
-const wallet=document.querySelector('details[data-module="walletdist"]');if(wallet)wallet.open=true;
-}
 }
 function saveFocusView(){
 focusView.model=focusAhrModel;focusView.range=focusAhrRange;
@@ -3958,12 +3955,7 @@ function bindFocusFold(el){
 if(el.dataset.focusBound)return;el.dataset.focusBound="true";
 let previous=el.open;
 el.addEventListener("toggle",()=>{
-const automatic=el.dataset.v3Default===String(el.open);
-delete el.dataset.v3Default;
-if(el.open!==previous){
-previous=el.open;
-if(!automatic){focusView.folds[el.dataset.module]=el.open;saveFocusView()}
-}
+if(el.open!==previous){previous=el.open;focusView.folds[el.dataset.module]=el.open;saveFocusView()}
 if(el.open)requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));
 });
 }
@@ -4049,7 +4041,7 @@ if(windowRows.length>200)inverse-=1/windowRows.shift().close;
 if(windowRows.length<200)continue;
 const age=ahrCoinDays(row.time*1000),pl=Math.pow(10,AHR_A*Math.log10(age)+AHR_B),k=ahrShift(row.time*1000);
 const value=row.close*row.close/((200/inverse)*pl)/(model==="classic"?k:1);
-if(Number.isFinite(value)&&value>0)out.push({time:row.time,value,low:.45,high:1.2,close:row.close});
+if(Number.isFinite(value)&&value>0)out.push({time:row.time,value,low:.45,high:1.2});
 }
 return out;
 }
@@ -4128,7 +4120,6 @@ const zEl=document.getElementById("homeAhrReadZone"),vEl=document.getElementById
 if(zEl){zEl.textContent=zNames[zIdx];zEl.style.color=zCols[zIdx]}
 if(vEl){vEl.style.color=zCols[zIdx]}
 }
-if(kind==="ahr"&&innerWidth<1024)sgMobileRead(row,selected);
 p.cross.setAttribute("visibility",selected?"visible":"hidden");
 if(selected){const px=p.geometry.x(row,i);p.rule.setAttribute("x1",px);p.rule.setAttribute("x2",px);p.point.setAttribute("cx",px);p.point.setAttribute("cy",p.geometry.y(row.value))}
 }
@@ -4197,14 +4188,13 @@ focusPricePlot={svg:target,rows,geometry,...cross,index:rows.length-1};focusRest
 // AHR has its own valuation geometry; both charts share reading and recovery.
 function focusAhrChartRows(raw,model,range,now=Date.now()){
 const history=focusAhrHistory(raw,model,now);
-if(typeof window!=="undefined"&&window.innerWidth<1024)sgMobileSeries(history);
 if(!history.length)return [];
 // End the selected window at the last valid close, including that day.
 const start=history.at(-1).time-(range-1)*FOCUS_DAY;
 return history.filter(r=>range===0||r.time>=start).map(r=>({...r,risk:r.high*5/1.2}));
 }
 function focusAhrGeometry(rows,width,range){
-const height=typeof window!=="undefined"&&window.matchMedia?window.matchMedia("(min-width:1600px)").matches?400:window.matchMedia("(min-width:1024px)").matches?340:Math.round(Math.max(178,Math.min(268,width*.55))):200,left=4,right=width-42,top=12,bottom=height-26,log=range===0||range>90;
+const height=typeof window!=="undefined"&&window.matchMedia?window.matchMedia("(min-width:1600px)").matches?400:window.matchMedia("(min-width:1024px)").matches?340:200:200,left=4,right=width-42,top=12,bottom=height-26,log=range===0||range>90;
 const vals=rows.map(r=>r.value).filter(v=>Number.isFinite(v)&&v>0);
 const dMin=vals.length?Math.min(...vals):0.1,dMax=vals.length?Math.max(...vals):1;
 let min,max;
@@ -4313,7 +4303,7 @@ focusSvgNode(svg,"text",{x:width-2,y:vy,"text-anchor":"end",fill:"var(--text-ter
 usedYs.push(vy);
 }
 focusSvgNode(plot,"path",{d:line,fill:"none",stroke:"url(#focusAhrLine)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"});
-for(const fraction of (innerWidth<1024&&width>=320?[0,1/3,2/3,1]:[0,.5,1])){
+for(const fraction of [0,.5,1]){
 const time=rows[0].time+Math.round((last.time-rows[0].time)*fraction/FOCUS_DAY)*FOCUS_DAY,px=x({time});
 focusSvgNode(svg,"text",{x:px,y:g.height-5,"text-anchor":fraction===0?"start":fraction===1?"end":"middle",fill:"var(--text-tertiary)","font-size":10.5},focusAhrRange>0&&focusAhrRange<=90?focusDay(time).slice(5):focusDay(time).slice(0,7));
 }
@@ -4327,8 +4317,7 @@ function renderFocusAhrChart(){
 const svg=document.getElementById("homeAhrChart"),empty=document.getElementById("homeAhrEmpty");if(!svg)return;
 const en=window.BTC_LANG==="en";
 document.querySelectorAll("[data-focus-range]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.focusRange===focusAhrRange)));
-const source=focusHistoryRows();
-const rows=focusAhrChartRows(source,focusAhrModel,focusAhrRange);
+const rows=focusAhrChartRows(focusHistoryRows(),focusAhrModel,focusAhrRange);
 const stats=document.getElementById("ahrWindowStats");
 if(stats){
 stats.hidden=rows.length<2;
@@ -4348,7 +4337,7 @@ svg.dataset.ready=String(ready);
 // attribute itself before measuring, otherwise [hidden] keeps its width zero.
 if(ready)svg.removeAttribute("hidden");else svg.setAttribute("hidden","");
 if(empty)empty.hidden=ready;
-if(!ready){if(innerWidth<1024)sgMobileRead(null,false);focusAhrPlot=null;delete focusDrawErrors.ahr;svg.replaceChildren();svg.setAttribute("aria-label",en?"Insufficient AHR999 history":"AHR999 历史数据不足");focusText("homeAhrReadDate",en?"Daily Close":"收盘指数");focusText("homeAhrReadValue","--");focusText("homeAhrChartMeta",en?"Requires 200 consecutive daily closes; no curve drawn when insufficient.":"需连续200日日线计算历史；当前数据不足，未绘制曲线。");focusHistoryStatus();return}
+if(!ready){focusAhrPlot=null;delete focusDrawErrors.ahr;svg.replaceChildren();svg.setAttribute("aria-label",en?"Insufficient AHR999 history":"AHR999 历史数据不足");focusText("homeAhrReadDate",en?"Daily Close":"收盘指数");focusText("homeAhrReadValue","--");focusText("homeAhrChartMeta",en?"Requires 200 consecutive daily closes; no curve drawn when insufficient.":"需连续200日日线计算历史；当前数据不足，未绘制曲线。");focusHistoryStatus();return}
 const first=rows[0],last=rows.at(-1);
 // The latest close remains readable while its tab is temporarily offscreen.
 focusText("homeAhrReadDate",`${en?"Daily Close · ":"日线收盘 · "}${focusDay(last.time)}`);focusText("homeAhrReadValue",last.value.toFixed(3));
@@ -4405,22 +4394,10 @@ if(rows.length<2){rows=(S.spark30||[]).filter(v=>Number.isFinite(+v)&&+v>0).slic
 if(!sampled&&rows.length&&Number.isFinite(S.price)&&S.price>0)rows.push({time:today,value:S.price,current:true,manual:!!S.manualPrice});
 const manual=document.getElementById("homeManualPrice");if(manual)manual.hidden=!S.manualPrice;
 svg.dataset.ready=String(rows.length>=2);
-if(rows.length<2){focusPricePlot=null;delete focusDrawErrors.price;svg.replaceChildren();svg.setAttribute("hidden","");svg.setAttribute("aria-label","价格历史尚未就绪");focusText("homePriceChartMeta","价格历史尚未就绪");const spark=document.getElementById("sparkHistory"),chip=document.getElementById("pc30");
-if(innerWidth<1024&&chip&&spark&&!spark.hidden&&daily.length>=2){
-const start=daily.at(-Math.min(30,daily.length)),end=daily.at(-1);
-const move=(end.close/start.close-1)*100;
-chip.className="chip num "+(move>=0?"chip-up":"chip-down");
-chip.querySelector("i").textContent=sgLang("图示区间","Chart");
-chip.title=focusDay(start.time)+" – "+focusDay(end.time);
-focusText("pc30Value",(move>=0?"+":"")+move.toFixed(1)+"%");
-}else{
-if(chip){chip.removeAttribute("title");chip.querySelector("i").textContent="30D"}
-focusText("pc30Value","--");
-}
-focusText("homePriceReadDate","价格 · USD");focusText("homePriceReadValue","--");focusHistoryStatus();return}
+if(rows.length<2){focusPricePlot=null;delete focusDrawErrors.price;svg.replaceChildren();svg.setAttribute("hidden","");svg.setAttribute("aria-label","价格历史尚未就绪");focusText("homePriceChartMeta","价格历史尚未就绪");focusText("pc30Value","--");focusText("homePriceReadDate","价格 · USD");focusText("homePriceReadValue","--");focusHistoryStatus();return}
 svg.removeAttribute("hidden");
 const first=rows[0],last=rows.at(-1),pct=(last.value/first.value-1)*100,chip=document.getElementById("pc30");
-if(chip){chip.removeAttribute("title");chip.className="chip num "+(pct>=0?"chip-up":"chip-down");const label=chip.querySelector("i");if(label)label.textContent=sampled?"样本区间":first.time<=today-30*FOCUS_DAY?"30 日":"区间"}
+if(chip){chip.className="chip num "+(pct>=0?"chip-up":"chip-down");const label=chip.querySelector("i");if(label)label.textContent=sampled?"样本区间":first.time<=today-30*FOCUS_DAY?"30 日":"区间"}
 focusText("pc30Value",(pct>=0?"+":"")+pct.toFixed(1)+"%");
 focusText("homePriceChartMeta",sampled?"缓存趋势 · 原始样本未提供日期":`${focusDay(first.time)} — ${focusDay(last.time)} · 日线${S.manualPrice?"与手动试算价":"与当前价"}`);
 focusText("homePriceReadDate",focusReadLabel("price",last,rows.length-1,false));focusText("homePriceReadValue",focusMoney(last.value));
@@ -4431,10 +4408,9 @@ function renderFocusPlan(){
 const card=document.getElementById("homePlan"),progress=document.getElementById("homePlanProgress");if(!card)return;
 const view=executionView(),ready=view.ready&&Number.isFinite(view.total);
 card.dataset.issue=String(!ready);focusText("homePlanUsed",ready?"¥"+view.total.toLocaleString("zh-CN",{maximumFractionDigits:2}):"待核对");
-const monthly=Number(S.sigPlan?.budget)>0&&Number.isFinite(+S.sigPlan.budget)?+S.sigPlan.budget:2000;
-focusText("homePlanTarget","/ ¥"+monthly.toLocaleString("en-US"));
-try{focusText("fpLeft",ready?"¥"+Math.max(0,monthly-view.total).toLocaleString("zh-CN",{maximumFractionDigits:2}):"--");const h=S.hd||{},btc=(+h.d||0)+(+h.l||0);focusText("fpHold",btc>0?btc.toFixed(4):"--");focusText("fpHoldV",btc>0&&S.price>0?"≈ $"+Math.round(btc*S.price).toLocaleString("en-US"):"")}catch(e){}
-if(progress){progress.hidden=!ready;progress.max=monthly;progress.value=ready?Math.min(monthly,view.total):0}
+focusText("homePlanTarget","/ ¥2,000");
+try{focusText("fpLeft",ready?"¥"+Math.max(0,view.left).toLocaleString("zh-CN",{maximumFractionDigits:0}):"--");const h=S.hd||{},btc=(+h.d||0)+(+h.l||0);focusText("fpHold",btc>0?btc.toFixed(4):"--");focusText("fpHoldV",btc>0&&S.price>0?"≈ $"+Math.round(btc*S.price).toLocaleString("en-US"):"")}catch(e){}
+if(progress){progress.hidden=!ready;progress.value=ready?Math.min(2000,view.total):0}
 focusText("homePlanNote","");
 }
 function sectionLanding(id){return [...document.querySelectorAll(".module-fold")].find(el=>el.dataset.module===id)||document.getElementById(id)}
@@ -4478,14 +4454,11 @@ for(const id of ["ahr","today"]){const el=document.getElementById(id);if(el)obse
 /* Update diagnostics are memory-only: never modify ledger, preferences or backups. */
 const APP_UPDATE = {server:null,worker:null,controller:null,checkedAt:0,busy:false,applying:false,ready:false,status:"尚未核对",detail:"手动核对不会重新载入页面。",pending:null};
 function updateBuild(text){
-const m=String(text).match(/\b(?:BUILD_ID|SW_BUILD)\s*=\s*["'](\d+\.\d+(?:\.\d+)?-\d{8})["']/);
+const m=String(text).match(/\b(?:BUILD_ID|SW_BUILD)\s*=\s*["'](\d+\.\d+\.\d+-\d{8})["']/);
 return m?m[1]:null;
 }
 function compareAppBuild(a,b){
-const parse=x=>{
-const m=/^(\d+)\.(\d+)(?:\.(\d+))?-(\d{8})$/.exec(x||"");
-return m?[+m[1],+m[2],+(m[3]||0),+m[4]]:null;
-};
+const parse=x=>/^\d+\.\d+\.\d+-\d{8}$/.test(x||"")?x.split(/[.-]/).map(Number):null;
 const aa=parse(a),bb=parse(b);if(!aa||!bb)return null;
 for(let i=0;i<aa.length;i++)if(aa[i]!==bb[i])return aa[i]>bb[i]?1:-1;
 return 0;
@@ -5776,10 +5749,8 @@ if(S.executionV25)executionProject();if(persist)saveState();return view;
 }
 function renderLedgerSyncState(){
 const view=dcaLedgerView(),note=$("ledgerSyncNote"),btn=$("quickBuyBtn"),fields=[$("la"),$("ltype"),$("lp")];
-const cap=$("v3Fixed");
-if(cap)cap.hidden=!!view;const limit=$("v3EntryLimit");if(limit)limit.hidden=!!view;
 if(view){if(note){note.classList.add("synced");note.innerHTML=`已同步完整 DCA 账本 · ${view.derived.btc.toFixed(6)} BTC · 人民币成本 ¥${Math.round(view.derived.btcCostCny).toLocaleString("zh-CN")} <a href="./dca.html">打开账本</a>`}if(btn)btn.textContent="打开完整 DCA 账本";fields.forEach(x=>{if(x)x.disabled=true});if($("ledgerModalNote"))$("ledgerModalNote").textContent="DCA 持仓与人民币成本由完整账本管理；本窗口只编辑一次性仓位及其他持仓。"}
-else{if(note){note.classList.remove("synced");note.innerHTML='主站轻量账本 · 可手工记录人民币买入 <a href="./dca.html">打开完整 DCA 账本</a>'}if(btn)btn.textContent=innerWidth<1024?sgLang("记录买入","Save purchase"):"买入";fields.forEach(x=>{if(x)x.disabled=false});if($("ledgerModalNote"))$("ledgerModalNote").textContent="人民币总成本用于计算真实持仓均价。"}
+else{if(note){note.classList.remove("synced");note.innerHTML='主站轻量账本 · 可手工记录人民币买入 <a href="./dca.html">打开完整 DCA 账本</a>'}if(btn)btn.textContent="买入";fields.forEach(x=>{if(x)x.disabled=false});if($("ledgerModalNote"))$("ledgerModalNote").textContent="人民币总成本用于计算真实持仓均价。"}
 }
 function setDcaLedgerCold(id,cold){
 const state=readDcaLedger(),o=state&&state.orders.find(x=>x.id===id&&x.type==="btc");if(!o)return false;o.cold=cold;try{writeDcaLedger(state);syncDcaLedgerToMain(false);saveState();return true}catch(e){return false}
@@ -6345,7 +6316,7 @@ if(!view.ready){ntf("请先核对预算和存储状态");return}
 if(!Object.hasOwn(EXEC_LIMITS,type)||!Number.isFinite(a)||a<=0||Math.abs(a-executionRound(a))>.00001){ntf("请输入有效金额，最多两位小数");return}
 if(!Number.isFinite(price)||price<=0){ntf("请输入实际成交价格");return}
 if(!Number.isFinite(+S.fx)||+S.fx<=0){ntf("请先在持仓设置中核对有效汇率");return}
-if(view.bud[type]+a>EXEC_LIMITS[type]+.005||view.total+a>2000.005){ntf(sgLang("超过轻量账本分档或每月 2,000 元上限","Quick log tier or monthly ¥2,000 cap exceeded"));return}
+if(view.bud[type]+a>EXEC_LIMITS[type]+.005||view.total+a>2000.005){ntf("超出本月预算上限");return}
 const choice=type==="base"?null:$("executionSlot").value;
 if(type!=="base"&&choice!=="manual"&&!TR.some(t=>t.k===type&&String(t.p)===choice)){ntf("请明确选择档位或计划外买入");return}
 if(choice&&choice!=="manual"&&a>executionSlotRemaining(Number(choice))+.005){ntf("超过本档剩余额度，请核对归属");return}
@@ -6561,9 +6532,9 @@ const TAB_DEFS=[
 {id:"mine",label:"我的",secs:["mineIntro","homePlan","backupCard","coststate","personal","twentyone","custody"]}
 ];
 const SEC_TAB={};TAB_DEFS.forEach(t=>t.secs.forEach(id=>SEC_TAB[id]=t.id));
-SEC_TAB.buyForm="mine";SEC_TAB.v3Entry="mine";SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
+SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
 // Nested research panels must be reachable from other tabs and direct links.
-Object.assign(SEC_TAB,{v3Address:"chain",deskResearch:"value",deskSupply:"chain",walletDist:"chain",etfX:"value",fundingX:"value",stableX:"value",lthCdd:"chain"});
+Object.assign(SEC_TAB,{deskResearch:"value",deskSupply:"chain",walletDist:"chain",etfX:"value",fundingX:"value",stableX:"value",lthCdd:"chain"});
 let ACTIVE_TAB=TAB_DEFS[0].id;
 let sectionNavRefresh=null;
 let NAV_DOCK_JUMP_UNTIL=0;
@@ -6746,7 +6717,6 @@ btns[j].focus();setTab(btns[j].dataset.tab);
 }
 function setTab(id,silent){
 if(window.__sgExitAllFs)window.__sgExitAllFs();
-const sheet=document.getElementById("v3Tools");if(sheet?.open)sheet.close();
 if(!TAB_DEFS.some(t=>t.id===id))id=TAB_DEFS[0].id;
 const w=document.querySelector(".w");if(!w)return;
 if(!silent)keepDockVisibleForTabNavigation();
@@ -6878,10 +6848,10 @@ const py=T+i*(B-T)/4;
 ctx.strokeStyle=color("--pro-line");ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,py);ctx.lineTo(R,py);ctx.stroke();
 ctx.fillText(money(hi-(hi-lo)*i/4),w-1,py);
 }
-const ticks=Math.min(6,Math.max(3,Math.floor((R-L)/104)));
+const ticks=Math.min(series.length,Math.min(6,Math.max(2,Math.floor((R-L)/104))));
 for(let i=0;i<ticks;i++){
-const p=series[Math.round(i*(series.length-1)/(ticks-1))];
-ctx.textAlign=i===0?"left":i===ticks-1?"right":"center";
+const p=series[ticks===1?0:Math.round(i*(series.length-1)/(ticks-1))];
+ctx.textAlign=ticks===1||i===0?"left":i===ticks-1?"right":"center";
 ctx.fillText(windowDays>=365?focusDay(p.time).slice(0,7):focusDay(p.time).slice(5),x(p),h-8);
 }
 function curve(key,stroke){
@@ -6915,11 +6885,6 @@ ctx.fillStyle=line;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=color("--pro-paper
 el("pxClose").textContent=money(pt.close);
 el("pxAvg").textContent="MA 200  "+money(pt.avg);
 el("pxDay").textContent=focusDay(pt.time)+" UTC";
-if(!desktop.matches){
-el("pxAvg").textContent=text("200 日均线","MA 200");
-const gap=pt.avg?pt.close/pt.avg-1:null;
-el("v3Trend").innerHTML=[[text("200 日均线","MA 200"),money(pt.avg)],[text("偏离均线","Gap to MA"),gap===null?"—":pct(gap)],[text("当日涨跌","1D change"),pt.change===null?"—":pct(pt.change)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join("");
-}
 canvas.setAttribute("aria-label",el("pxDay").textContent+" BTC "+money(pt.close)+" · MA 200 "+money(pt.avg));
 }
 function renderPrice(){
@@ -6932,17 +6897,23 @@ series=all.map((p,i)=>{
 sum+=p.close;
 if(i>=200)sum-=all[i-200].close;
 const avg=i>=199&&p.time-all[i-199].time===199*86400?sum/200:null;
-return {...p,avg,change:i>0&&p.time-all[i-1].time===86400?p.close/all[i-1].close-1:null};
+return {...p,avg};
 }).filter(p=>p.time>=start);
+if(!series.length){el("deskResearch").hidden=true;return}
 selected=-1;
-el("pxWindows").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.window===windowDays)));
+const winLabels={30:text("30日","30D"),90:text("90日","90D"),365:text("1年","1Y"),1095:text("3年","3Y")};
+el("pxWindows").querySelectorAll("button").forEach(b=>{
+const w=+b.dataset.window;
+b.setAttribute("aria-pressed",String(w===windowDays));
+if(winLabels[w])b.textContent=winLabels[w];
+});
 el("pxRangeTitle").textContent=text("收盘价区间","Closing ranges");
 el("pxAnchor").textContent=focusDay(last.time);
 const rangeHtml=[30,90,365].map(n=>{
 const rows=all.filter(p=>p.time>last.time-n*86400);
 const arr=rows.map(p=>p.close),low=Math.min(...arr),high=Math.max(...arr);
 const pos=low===high?50:100*(last.close-low)/(high-low);
-const label=n+text(" 日","D"),peak=last.close/high-1;
+const label=n+text(" 日","D"),peak=high>0?last.close/high-1:0;
 return '<div class="px-span"><div class="pro-row"><b>'+label+'</b><span>'+ (rows.length===n?text("距高点 ","From high ")+pct(peak):text("样本不足","Incomplete"))+'</span></div>'+
 '<div class="px-rule"><i style="left:'+pos.toFixed(3)+'%"></i></div><div class="pro-row"><span>'+money(low)+'</span><span>'+money(high)+'</span></div></div>';
 }).join("");
@@ -6954,19 +6925,20 @@ draw();
 function renderSupply(){
 if(!data||!desktop.matches||tab()!=="chain")return;
 const {day,now,prev}=data,box=el("deskSupply"),isBTC=unit==="supply",k=isBTC?1e8:1;
+const denom=now.total[unit]||1;
 const groups=[["<1",0,6],["1–10",6,7],["10–100",7,8],["100–1K",8,9],["1K–10K",9,10],["≥10K",10,12]];
 const values=groups.map(([label,a,b])=>{
 const total=s=>s.rows.slice(a,b).reduce((acc,row)=>acc+row[unit],0);
 const val=total(now);
-return {label,val,share:val/now.total[unit]*100,delta:prev?(val-total(prev))/k:null};
+return {label,val,share:val/denom*100,delta:prev?(val-total(prev))/k:null};
 });
-const key=[day,unit,...values.map(v=>[v.val,v.delta])].join("|");
+const key=[window.BTC_LANG||"zh",day,unit,...values.map(v=>[v.val,v.delta])].join("|");
 if(box.dataset.key===key&&!box.hidden)return;
 const refocus=box.contains(document.activeElement);
 box.dataset.key=key;box.hidden=false;
-const max=Math.max(...values.map(v=>v.share));
+const max=Math.max(...values.map(v=>v.share))||1;
 box.innerHTML='<div class="pro-row"><h2>'+text("地址持币结构","Address distribution")+'</h2><div class="pro-tabs"><button type="button" data-basis="supply" aria-pressed="'+isBTC+'">BTC</button><button type="button" data-basis="count" aria-pressed="'+!isBTC+'">'+text("地址数","Addresses")+'</button></div></div>'+
-'<div class="supply-line supply-label"><span>'+text("余额 · BTC","Balance · BTC")+'</span><span>'+text("占比","Share")+'</span><span>'+text("日变化","Daily change")+'</span></div>'+
+'<div class="supply-line supply-label"><span>'+text("余额 · BTC","Balance · BTC")+'</span><span>'+text("占比","Share")+'</span><span>'+text(isBTC?"日变化 · BTC":"日变化 · 地址",isBTC?"1D chg · BTC":"1D chg")+'</span></div>'+
 values.map(v=>{
 const change=v.delta==null?"—":(v.delta>0?"+":v.delta<0?"−":"")+Math.abs(v.delta).toLocaleString("en-US",{maximumFractionDigits:isBTC?2:0});
 return '<div class="supply-line"><span>'+v.label.replace("<","&lt;")+'</span><div><i style="width:'+100*v.share/max+'%"></i></div><b>'+(v.share<.01&&v.share>0?"&lt;0.01":v.share.toFixed(2))+'%</b><strong class="'+(v.delta>0?"positive":v.delta<0?"negative":"")+'">'+change+'</strong></div>';
@@ -6975,11 +6947,11 @@ if(refocus)box.querySelector('[aria-pressed="true"]').focus({preventScroll:true}
 }
 window.sgDrawBalances=(day,now,prev)=>{data={day,now,prev};renderSupply()};
 function queue(){
-if(frame||(!desktop.matches&&tab()!=="value"))return;
+if(!desktop.matches||frame)return;
 frame=requestAnimationFrame(()=>{
 frame=0;
 if(tab()==="value")renderPrice();
-if(desktop.matches&&tab()==="chain"){
+if(tab()==="chain"){
 if(!data)window.dispatchEvent(new Event("sg:balances"));
 renderSupply();
 }
@@ -6992,16 +6964,14 @@ el("pxWindows").onclick=e=>{
 const b=e.target.closest("[data-window]");if(!b)return;
 windowDays=+b.dataset.window;renderPrice();
 };
-canvas.onpointerdown=e=>{if(e.isPrimary){if(canvas.hasPointerCapture(e.pointerId)===false&&e.buttons)try{canvas.setPointerCapture(e.pointerId)}catch(_){}canvas.onpointermove(e)}};
-canvas.onpointercancel=()=>{selected=-1;draw()};
 canvas.onpointermove=e=>{
 if(!series.length)return;
-const ratio=(e.clientX-canvas.getBoundingClientRect().left-6)/(canvas.clientWidth-82);
+const ratio=Math.max(0,Math.min(1,(e.clientX-canvas.getBoundingClientRect().left-6)/Math.max(1,canvas.clientWidth-82)));
 const target=series[0].time+ratio*(series.at(-1).time-series[0].time);
 const index=series.reduce((best,p,i)=>Math.abs(p.time-target)<Math.abs(series[best].time-target)?i:best,0);
 if(selected!==index){selected=index;draw()}
 };
-canvas.onpointerleave=canvas.onblur=e=>{if(e.pointerType==="touch")return;selected=-1;draw()};
+canvas.onpointerleave=canvas.onblur=()=>{selected=-1;draw()};
 canvas.onkeydown=e=>{
 if(!series.length)return;
 const i=selected<0?series.length-1:selected;
@@ -7033,154 +7003,6 @@ queue();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
-/* V3 mobile presentation. The close series, live snapshot and reconciled ledger stay independent. */
-function sgLang(zh,en){return window.BTC_LANG==="en"?en:zh}
-function sgMobileSeries(history){
-sgMobileRead.history=history;
-if(history.length<2){
-document.getElementById("v3Stats").hidden=true;
-document.getElementById("ahr").removeAttribute("data-v3-live");
-}
-}
-function sgMobileRead(row,inspecting){
-const root=document.getElementById("ahr"),stats=document.getElementById("v3Stats"),live=document.getElementById("v3Live");
-if(!root||!stats)return;
-const snap=!inspecting&&S.ahr&&Number.isFinite(+S.price)&&+S.price>0?focusAhrSnapshot(S.ahr,focusAhrModel):null;
-const isCurrent=!!(snap&&snap.value>0&&snap.prices[0]>0&&Number.isFinite(snap.prices[0]));
-if(!isCurrent&&!row){root.removeAttribute("data-v3-live");stats.hidden=true;return}
-const price=isCurrent?+S.price:row.close;
-const val=isCurrent?snap.value:row.value;
-const line=isCurrent?snap.prices[0]:price*Math.sqrt(.45/val);
-root.toggleAttribute("data-v3-live",isCurrent);
-if(isCurrent){
-const names=[sgLang("深度低估","Deep value"),sgLang("长期低估","Long-term value"),sgLang("估值偏热","Warm"),sgLang("高估风险","High risk")];
-live.children[0].textContent=val.toFixed(3);
-live.children[1].textContent=names[snap.zone];live.dataset.zone=snap.zone;
-live.children[2].textContent=S.manualPrice?sgLang("手动试算","Manual"):sgLang("按报价计算","From quote");
-}
-// Use only observations that were available at the date under inspection.
-let le=0,n=0;
-for(const item of sgMobileRead.history||[]){
-if(!row||item.time>row.time)break;
-if(item.value<=val)le++;n++;
-}
-const delta=line/price-1,pct=n>=365?(le>0&&le<n?Math.min(99.99,Math.max(.01,le/n*100)):le/n*100):null;
-const fields=[
-[sgLang("历史分位","Percentile"),pct==null?"—":pct.toFixed(pct<1||pct>99?2:1)+"%"],
-[sgLang("深度低估线","0.45 level"),focusMoney(line)],
-[delta<0?sgLang("跌至该线需","Fall to 0.45"):sgLang("涨至该线需","Rise to 0.45"),Number.isFinite(delta)?Math.abs(delta*100).toFixed(2)+"%":"—"]
-];
-const html=fields.map(f=>'<div><small>'+f[0]+'</small><b>'+f[1]+'</b></div>').join("");
-if(stats.dataset.read!==html){stats.innerHTML=html;stats.dataset.read=html}
-stats.hidden=false;
-}
-function sgMobileBudget(amount,spent,signal,period){
-const B=Number(amount),ok=Number.isFinite(spent)&&spent>=0&&Number.isFinite(B)&&B>0;
-const yuan=n=>Number.isFinite(n)?"¥"+n.toLocaleString("en-US",{maximumFractionDigits:2}):"—";
-const percent=ok?100*spent/B:0;
-const now=new Date(),key=now.getUTCFullYear()+"-"+String(now.getUTCMonth()+1).padStart(2,"0");
-const signalLabel=period&&period!==key?sgLang("历史策略金额","Past signal target"):sgLang("策略应投额","Signal target");
-const label=sgLang("本月已投入","Invested this month"),left=spent>B?sgLang("超出预算","Over budget"):sgLang("预算剩余","Budget left");
-let list="",usingLedger=false;
-if(ok)try{
-const view=executionView();
-usingLedger=view.ledger;
-const dateOf=r=>{const n=Number(r.ts);return n>0?n:Date.parse(r.ts)};
-const rows=view.current.slice().sort((a,b)=>dateOf(b)-dateOf(a));
-const rendered=rows.map(r=>{
-const d=new Date(dateOf(r)),time=Number.isFinite(d.getTime())?String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"—";
-return '<div><span>'+time+'　'+(r.t==="pull"?sgLang("回撤加仓","Pullback"):r.t==="ext"?sgLang("极端预备金","Reserve"):sgLang("基础定投","Base DCA"))+'</span><b>'+yuan(+r.a)+'</b></div>'
-});
-if(rows.length){
-const more=rows.length>3;
-const expanded=more&&!!document.querySelector("#sigPlan #v3MoreEntries[aria-expanded=true]");
-const title=sgLang("本月记录","Monthly entries"),count=rows.length+sgLang(" 笔",rows.length===1?" entry":" entries");
-const head=more?'<button type="button" id="v3MoreEntries" aria-expanded="'+expanded+'" aria-controls="v3Older">'+title+'<span>'+count+'</span></button>':'<h3>'+title+'<span>'+count+'</span></h3>';
-list='<div class="v3Log">'+head+rendered.slice(0,3).join("")+(more?'<section id="v3Older"'+(expanded?'':' hidden')+'>'+rendered.slice(3).join("")+'</section>':'')+'</div>';
-}
-}catch(e){}
-return '<div class="v3only v3Budget" translate="no"><div class="v3Unit"><div><span>'+label+'</span><button type="button" data-sp="budget">'+sgLang("预算 ","Budget ")+yuan(B)+'　›</button></div><strong>'+(ok?yuan(spent):sgLang("记录待核对","Review entries"))+'</strong>'+
-(ok?'<progress aria-label="'+label+'" max="100" value="'+Math.min(100,percent)+'"></progress><div><span>'+sgLang("完成 ","Used ")+percent.toFixed(1)+'%</span><span>'+left+' <b>'+yuan(Math.abs(B-spent))+'</b></span></div>':'')+
-'</div><button class="v3Record" type="button" data-sp="rec">＋ '+(usingLedger?sgLang("打开完整 DCA 账本","Open DCA ledger"):ok?sgLang("记录本月投入","Record investment"):sgLang("核对账本","Review ledger"))+'</button>'+list+
-(signal==null?"":'<div class="v3Target"><span>'+signalLabel+'</span><b>'+yuan(signal)+'</b></div>')+'</div>';
-}
-function sgInitMobile(){
-const id=k=>document.getElementById(k),media=matchMedia("(max-width:1023px)"),btn=id("v3Menu");
-if(!btn||btn.dataset.bound)return;btn.dataset.bound="true";
-const dialog=document.createElement("dialog");dialog.id="v3Tools";dialog.setAttribute("translate","no");dialog.setAttribute("aria-labelledby","v3Heading");document.body.append(dialog);
-btn.setAttribute("aria-label",sgLang("更多操作","More actions"));
-btn.onclick=()=>{
-const dark=document.documentElement.dataset.theme==="dark";
-dialog.innerHTML='<div><b id="v3Heading">'+sgLang("更多操作","More actions")+'</b><button type="button" aria-label="'+sgLang("关闭","Close")+'" data-v3="close">×</button></div>'+
-[["refreshBtn",sgLang("更新数据","Refresh data"),"↻"],["themeToggle",sgLang("外观","Appearance"),dark?sgLang("切换到浅色","Use light"):sgLang("切换到深色","Use dark")],["language",sgLang("语言","Language"),sgLang("English","简体中文")],["health",sgLang("数据健康","Data health"),"›"]].map(([k,t,v])=>'<button type="button" data-v3="'+k+'">'+t+'<span>'+v+'</span></button>').join("");
-dialog.showModal()
-};
-dialog.onclick=e=>{
-const k=e.target.closest("button")?.dataset.v3;
-if(!k&&e.target!==dialog)return;
-dialog.close();
-if(k==="language")document.querySelector('#sgBrandBar [data-lang-btn="'+sgLang("en","zh")+'"]')?.click();
-else if(k==="health")openHealthPanel();
-else if(k&&k!=="close")id(k)?.click();
-};
-const prefs=document.createElement("section");prefs.id="v3Prefs";prefs.className="v3only";prefs.setAttribute("translate","no");
-prefs.innerHTML='<h2>'+sgLang("偏好设置","Preferences")+'</h2>'+
-'<button type="button" id="v3Theme">'+sgLang("外观","Appearance")+'<span></span></button>'+
-'<button type="button" id="v3Language">'+sgLang("语言","Language")+'<span>'+sgLang("简体中文","English")+'　›</span></button>'+
-'<button type="button" id="v3Health">'+sgLang("数据健康","Data health")+'<span>›</span></button>'+
-'<small>Sats Garden　'+BUILD_LABEL+'</small>';
-id("mineListGroup").after(prefs);
-const updateTheme=()=>{id("v3Theme").lastElementChild.textContent=(document.documentElement.dataset.theme==="dark"?sgLang("深色","Dark"):sgLang("浅色","Light"))+"　›"};
-updateTheme();new MutationObserver(updateTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-id("v3Theme").onclick=()=>id("themeToggle").click();
-id("v3Language").onclick=()=>document.querySelector('#sgBrandBar [data-lang-btn="'+sgLang("en","zh")+'"]')?.click();
-id("v3Health").onclick=()=>openHealthPanel();
-id("sigPlan").addEventListener("click",e=>{
-const more=e.target.closest("#v3MoreEntries");if(!more)return;
-const rows=id("v3Older");rows.hidden=!rows.hidden;
-more.setAttribute("aria-expanded",String(!rows.hidden));
-});
-const fold=id("walletDist").closest("details"),holder=id("v3Address"),ladder=id("homeLadder");
-id("v3Fixed").textContent=sgLang("轻量账本 · 三档合计每月限记 ¥2,000","Quick log · fixed monthly cap ¥2,000 across three tiers");
-id("v3EntryLimit").textContent=sgLang("记录投入 · 轻量账本每月上限 ¥2,000","Record investment · Quick log limit ¥2,000/month");
-const marker=document.createComment("Address distribution"),place=document.createComment("Price levels");
-fold.before(marker);ladder.before(place);
-const info=id("v3AhrInfo"),items=["ahrWindowStats","ahrPct","ahrLadder","ahrMethodDetails"].map(k=>{const el=id(k),anchor=document.createComment(k);el.before(anchor);return[el,anchor]});
-const about=id("v3About");about.setAttribute("aria-label",sgLang("AHR999 指标详情","AHR999 details"));
-about.onclick=()=>{
-info.hidden=!info.hidden;about.setAttribute("aria-expanded",String(!info.hidden));
-if(!info.hidden){id("ahrMethodDetails").open=true;info.scrollIntoView({block:"nearest"})}
-};
-const privacy=id("v3Privacy"),card=id("homePlan");
-function mask(state){
-card.classList.toggle("v3Masked",state);
-privacy.setAttribute("aria-pressed",String(state));
-privacy.setAttribute("aria-label",state?sgLang("显示本月金额与持仓","Show plan amounts"):sgLang("隐藏本月金额与持仓","Mask plan amounts"));
-for(const el of card.querySelectorAll(".fp-tiles,progress")){if(state)el.setAttribute("aria-hidden","true");else el.removeAttribute("aria-hidden")}
-}
-privacy.onclick=()=>{const next=!card.classList.contains("v3Masked");mask(next);try{localStorage.setItem("sg_hide_plan_v3",next?"1":"0")}catch(e){}};
-const bk=id("v3Backup");
-bk.textContent=sgLang("备份与恢复","Backup and restore");
-bk.onclick=()=>{const expanded=id("backupCard").classList.toggle("v3Expanded");bk.setAttribute("aria-expanded",String(expanded))};
-function adapt(event){
-if(event?.type==="change"&&focusView.folds.walletdist===undefined&&
-!["#walletdist","#walletDist"].includes(location.hash)&&fold.open!==media.matches){
-fold.dataset.v3Default=String(media.matches);fold.open=media.matches;
-}
-if(media.matches){
-holder.append(fold);id("ahr").after(ladder);
-for(const [el] of items)info.append(el);
-let saved=false;try{saved=localStorage.getItem("sg_hide_plan_v3")==="1"}catch(e){}mask(saved);
-if(location.hash==="#backupCard"&&!id("backupCard").classList.contains("v3Expanded"))bk.click();
-}else{
-marker.after(fold);place.after(ladder);for(const [el,anchor] of items)anchor.after(el);
-if(dialog.open)dialog.close();mask(false)
-}
-queueFocusCharts();
-}
-media.addEventListener("change",adapt);adapt();
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sgInitMobile);else requestAnimationFrame(sgInitMobile);
 function initIndicatorNav(){
 const rail=document.querySelector(".sg-desktop-rail");
 if(rail){
@@ -7192,12 +7014,15 @@ const overview=()=>mark(rail.querySelector('[data-rail="'+ACTIVE_TAB+'"] .sg-rai
 overview();
 window.addEventListener("tab-navigation",overview);
 rail.addEventListener("click",event=>{
-const button=event.target.closest("[data-rail] button");
-if(button)mark(button);
+const button=event.target.closest("[data-rail] button, .sg-rail-common button");
+if(button&&button.dataset.jump!=="search")mark(button);
 });
 $("sectionNav").addEventListener("click",event=>{
 const link=event.target.closest("a[data-section]");
-if(link)mark(rail.querySelector('[data-rail="'+ACTIVE_TAB+'"] [data-jump="'+link.dataset.section+'"]'));
+if(link){
+const hit=rail.querySelector('[data-rail="'+ACTIVE_TAB+'"] [data-jump="'+link.dataset.section+'"], .sg-rail-common [data-jump="'+link.dataset.section+'"]');
+if(hit)mark(hit);else overview();
+}
 });
 }
 document.addEventListener("keydown",event=>{

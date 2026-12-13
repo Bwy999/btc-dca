@@ -2276,7 +2276,7 @@ return '<div class="sg-sheet-row"><span class="sg-sheet-k" style="color:var(--te
 openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
 }else if(kind==="changelog"){
 var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-var blab=(typeof sgLabel==="function")?sgLabel():"V3.0.1";
+var blab=(typeof sgLabel==="function")?sgLabel():"V2.4";
 var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
 var html='<div class="sg-sheet-list">'+
 '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -5062,8 +5062,7 @@ return allReady;
 }
 function mountTabBarGlass() {
 const bar = document.getElementById('tabBar');
-if (!bar || bar.dataset.glassMounted) return;
-bar.dataset.glassMounted='true';
+if (!bar) return;
 if (!bar.querySelector('.tabbar-glass-bg')) {
 const bg = document.createElement('span');
 bg.className = 'tabbar-glass-bg';
@@ -5087,8 +5086,13 @@ if (oldCanvas) oldCanvas.remove();
 delete bar.dataset.glassWebgl;
 delete bar.dataset.glassMoving;
 delete bar.dataset.glassTraveling;
-// The dock uses a compositor backdrop and a DOM lens. Leave the optional WebGL engine lazy.
+const glassEng = (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !window.__SG_DISABLE_WEBGL2) ? getGlassEngine() : null;
+if (glassEng) {
+bar.dataset.glassWebgl = 'ready';
+bar.dataset.glassFallbackMode = 'hybrid-webgl2';
+} else {
 bar.dataset.glassFallbackMode = 'liquid-css';
+}
 bar.setAttribute('data-glass-host', '');
 const OPT_SEL = '.tab[data-tab]:not(#indicatorTrigger)';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -5117,13 +5121,12 @@ function placePill(m, animate) {
 if (!m) { pill.style.opacity = '0'; return; }
 const moved = lastLeft !== null && Math.abs(m.left - lastLeft) > 1;
 if (!animate || !pillReady || reduced.matches) {
-if (inner) inner.classList.remove('morph');
-bar.classList.add('sg-instant');
+pill.style.transition = 'none';
 pill.style.width = m.w + 'px';
 pill.style.transform = 'translate3d(' + m.left + 'px,0,0)';
 pill.style.opacity = '1';
 void pill.offsetWidth;
-bar.classList.remove('sg-instant');
+pill.style.transition = '';
 pillReady = true;
 } else {
 pill.style.width = m.w + 'px';
@@ -5136,8 +5139,8 @@ lastLeft = m.left;
 const sync = (animate) => placePill(measureActive(), !!animate);
 window.__syncTabLens = sync;
 window.__sgGlassStats = () => ({
-webgl: false,
-fallback: 'liquid-css',
+webgl: !!glassEng,
+fallback: glassEng ? 'hybrid-webgl2' : 'liquid-css',
 active: pill.classList.contains('press') || bar.classList.contains('is-dragging'),
 live: true,
 movingAttr: false,
@@ -5146,100 +5149,90 @@ frameCount: 0,
 });
 sync(false);
 requestAnimationFrame(() => sync(false));
-// Tab activation still goes through the original button: a drag commits once on release.
-const phone = window.matchMedia('(max-width:1023px)');
-const visibleOptions = () => [...bar.querySelectorAll(OPT_SEL)].filter(b => b.offsetWidth > 0);
-let drag = null, preview = null, blockFollowUp = false;
-function setPreview(button) {
-if (button === preview) return;
-if (preview) preview.classList.remove('sg-preview');
-preview = button;
-if (button) button.classList.add('sg-preview');
+// Press swell & smooth horizontal finger scrubbing
+let finger = -1, downX = 0, dragging = false, dragLeft = 0, dragW = 0;
+let suppressClick = false;
+const getOpts = () => [...bar.querySelectorAll(OPT_SEL)].filter((el) => el.offsetWidth > 0);
+const nearestByCenter = (cx) => {
+let best = null, bestD = Infinity;
+for (const el of getOpts()) {
+const c = el.offsetLeft + el.offsetWidth / 2;
+const d = Math.abs(c - cx);
+if (d < bestD) { bestD = d; best = el; }
 }
-function track(e) {
-const x = e.clientX - drag.x0;
-if (!drag.moved) {
-if (Math.abs(x)<6) return;
-if (Math.abs(e.clientY-drag.y0)>Math.abs(x)) { finish(null); return; }
-drag.moved = true;
+return best;
+};
+const onMove = (e) => {
+if (e.pointerId !== finger) return;
+const rect = bar.getBoundingClientRect();
+const x = e.clientX - rect.left;
+if (!dragging && Math.abs(x - downX) < 6) return;
+const opts = getOpts();
+if (!opts.length) return;
+if (!dragging) {
+dragging = true;
 bar.classList.add('is-dragging');
-try {bar.setPointerCapture(drag.id)} catch (_) {}
-if (inner) inner.classList.remove('morph');
+const cur = measureActive();
+dragW = cur ? cur.w : opts[0].offsetWidth;
 }
-const left = Math.max(drag.min,Math.min(drag.max,e.clientX-drag.origin-drag.width/2));
-const center = left + drag.width/2;
-const selected = drag.items.reduce((a,b) =>
-Math.abs(b.center-center)<Math.abs(a.center-center)?b:a);
-setPreview(selected.el);
-pill.style.width = drag.width + 'px';
-pill.style.transform = 'translate3d('+left+'px,0,0)';
+const minL = opts[0].offsetLeft;
+const maxL = opts[opts.length - 1].offsetLeft + opts[opts.length - 1].offsetWidth - dragW;
+dragLeft = Math.max(minL, Math.min(maxL, x - dragW / 2));
+pill.style.width = dragW + 'px';
+pill.style.transform = 'translate3d(' + dragLeft + 'px,0,0)';
 pill.style.opacity = '1';
-drag.left = left;
-}
-function move(e) {
-if (drag && e.pointerId===drag.id) track(e);
-}
-function finish(e) {
-if (!drag || (e && e.pointerId!==drag.id)) return;
-if (e && e.type==='pointerup' && drag.moved) track(e);
-const state = drag, dest = e && e.type==='pointerup' ? preview : null;
-drag = null;
-window.removeEventListener('pointermove',move);
-window.removeEventListener('pointerup',finish);
-window.removeEventListener('pointercancel',finish);
-bar.removeEventListener('lostpointercapture',lost);
-bar.classList.remove('is-dragging');
+};
+const onUp = (e) => {
+if (e.pointerId !== finger) return;
+finger = -1;
+window.removeEventListener('pointermove', onMove);
+window.removeEventListener('pointerup', onUp);
+window.removeEventListener('pointercancel', onUp);
 pill.classList.remove('press');
-setPreview(null);
-if (!state.moved) return;
-lastLeft = state.left;
-if (dest && dest!==activeOption()) dest.click();
-else sync(!!dest);
-// Only a native compatibility click following this drag is a duplicate.
-// The next real pointerdown re-arms normal tapping, including a quick second tap.
-blockFollowUp = !!(e && e.type==='pointerup');
+if (dragging) {
+dragging = false;
+bar.classList.remove('is-dragging');
+const targetEl = e.type === 'pointerup' ? nearestByCenter(dragLeft + dragW / 2) : null;
+const curActive = activeOption();
+if (targetEl && targetEl !== curActive) {
+suppressClick = true;
+setTimeout(() => { suppressClick = false; }, 60);
+targetEl.click();
+} else {
+lastLeft = dragLeft;
+sync(true);
 }
-function lost(e) {
-if (e.target===bar && drag && e.pointerId===drag.id) finish(null);
 }
-const cancel = () => { if (drag) finish(null); };
-bar.addEventListener('pointerdown',e=>{
-if (!phone.matches || e.button!==0 || e.isPrimary===false || drag) return;
-blockFollowUp = false;
+};
+bar.addEventListener('pointerdown', (e) => {
+if (e.button !== 0 || finger !== -1) return;
 const opt = e.target instanceof Element ? e.target.closest(OPT_SEL) : null;
 if (!opt) return;
-const items = visibleOptions().map(el=>({el,center:el.offsetLeft+el.offsetWidth/2}));
-const cur = measureActive();
-if (!items.length || !cur) return;
-const first=items[0].el,last=items[items.length-1].el;
-drag = {id:e.pointerId,x0:e.clientX,y0:e.clientY,origin:bar.getBoundingClientRect().left,
-width:cur.w,items,min:first.offsetLeft,max:last.offsetLeft+last.offsetWidth-cur.w,moved:false};
+finger = e.pointerId;
+dragging = false;
+downX = e.clientX - bar.getBoundingClientRect().left;
 if (!reduced.matches) pill.classList.add('press');
-window.addEventListener('pointermove',move,{passive:true});
-window.addEventListener('pointerup',finish,{passive:true});
-window.addEventListener('pointercancel',finish,{passive:true});
-bar.addEventListener('lostpointercapture',lost);
-},{passive:true});
-bar.addEventListener('click',e=>{
-if (blockFollowUp && e.detail>0) {
-blockFollowUp=false;e.preventDefault();e.stopImmediatePropagation();
+window.addEventListener('pointermove', onMove, { passive: true });
+window.addEventListener('pointerup', onUp, { passive: true });
+window.addEventListener('pointercancel', onUp, { passive: true });
+}, { passive: true });
+bar.addEventListener('click', (e) => {
+if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+bar.style.touchAction = 'pan-y';
+window.addEventListener('resize', () => sync(false), { passive: true });
+if ('ResizeObserver' in window) {
+try { new ResizeObserver(() => { if (!dragging) sync(false); }).observe(bar); } catch (e) {}
 }
-},true);
-window.addEventListener('blur',cancel);
-window.addEventListener('pagehide',cancel);
-const refit = () => {
-cancel();
-blockFollowUp=false;
-sync(false);
-};
-phone.addEventListener('change',refit);
-window.addEventListener('resize',refit,{passive:true});
-if ('ResizeObserver' in window) new ResizeObserver(()=>{if (!drag) sync(false)}).observe(bar);
 if ('MutationObserver' in window) {
-new MutationObserver(()=>requestAnimationFrame(()=>{if (!drag) sync(false)}))
-.observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-theme']});
+try {
+new MutationObserver(() => requestAnimationFrame(() => { if (!dragging) sync(false); }))
+.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme'] });
+} catch (e) {}
 }
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{if (!drag) sync(false)});
+if (document.fonts && document.fonts.ready) {
+document.fonts.ready.then(() => { if (!dragging) sync(false); });
+}
 }
 function mountGlassTabs() {
 const HOST_SEL = '#stableX .stx-win-row, #etfX .stx-win-row, #fundingX .stx-win-row, .range-tabs, .sg-brand-bar .lang-toggle';
@@ -5870,8 +5863,7 @@ over_100k_btc:["over_100k_btc"]
 // Keep complete UTC snapshots. All changes are computed in integer satoshis or addresses.
 const $=id=>document.getElementById(id),en=window.BTC_LANG==="en",t=(zh,us)=>en?us:zh;
 const DAY=86400000,SAT=100000000,series=new Map();
-const mobile=()=>typeof window.innerWidth==="number"&&window.innerWidth<1024;
-let latest="",day="",days=[],band=-1,metric=mobile()?"supply":"count",unit="btc",span=mobile()?7:30;
+let latest="",day="",days=[],band=-1,metric="count",unit="btc",span=30;
 let loading=false,failed=false,stamp=0,started=false;
 function shift(d,n){return new Date(Date.parse(d+"T00:00:00Z")+n*DAY).toISOString().slice(0,10)}
 function number(v){
@@ -6024,10 +6016,7 @@ $("adPlot").hidden=!ok;
 const max=Math.max(0,...changes.filter(v=>v!=null)),min=Math.min(0,...changes.filter(v=>v!=null));
 const extent=Math.max(max-min,1);
 const zero=max===min?50:Math.max(16,Math.min(84,100*max/extent));
-const labelled=mobile()&&span===7;
-const pad=labelled?14:6;
-const scale=Math.min(max?(zero-pad)/max:Infinity,min?(100-pad-zero)/-min:Infinity);
-graph.parentElement.classList.toggle("dailyBars",labelled);
+const scale=Math.min(max?(zero-6)/max:Infinity,min?(94-zero)/-min:Infinity);
 graph.style.setProperty("--zero",zero+"%");
 const levels=[[zero,0]];
 if(max*scale>=17)levels.push([zero-max*scale,max]);
@@ -6036,12 +6025,9 @@ $("adScale").innerHTML=levels.map(([pos,value])=>'<span style="top:'+pos+'%">'+t
 graph.setAttribute("aria-valuemax",String(visible-1));
 graph.innerHTML=changes.map(v=>{
 const h=v?Math.max(.9,Math.abs(v)*scale):0;
-const n=metric==="count"?v:v/SAT*(unit==="usd"?quote():1);
-const label=v==null?"—":!v?"0":Math.abs(n)>=10000?tick(v):(n>0?"+":"−")+(Math.abs(n)<1?"&lt;1":fmt(Math.abs(n),0));
-const cap=labelled?'<b class="v3bar" style="top:calc(var(--zero) '+(v<0?'+':'-')+' '+h.toFixed(3)+'%);">'+label+'</b>':"";
-return '<span aria-hidden="true" class="ad-slot '+tone(v)+'" title="'+display(v,metric,true,true)+'"><i style="height:'+h.toFixed(3)+'%"></i>'+cap+'</span>';
+return '<span aria-hidden="true" class="wd-slot '+tone(v)+'" title="'+display(v,metric,true,true)+'"><i style="height:'+h.toFixed(3)+'%"></i></span>';
 }).join("");
-const labels=labelled?days:visible<5?[days[0],days.at(-1)]:[days[0],days[Math.floor((visible-1)/2)],days.at(-1)];
+const labels=visible<5?[days[0],days.at(-1)]:[days[0],days[Math.floor((visible-1)/2)],days.at(-1)];
 $("adTicks").innerHTML=[...new Set(labels)].map(d=>"<span>"+d.slice(5)+"</span>").join("");
 }
 function renderTable(){
@@ -6051,14 +6037,11 @@ const val=balance(day,i)?.[field],delta=change(day,i,field);
 return '<td><b title="'+display(val,field,false,true)+'">'+display(val,field)+'</b><small class="'+tone(delta)+'" title="'+display(delta,field,true,true)+'">'+display(delta,field,true)+'</small></td>';
 };
 const rows=[-1,...BANDS.map((b,i)=>i)];
-if(mobile())rows.splice(1,rows.length-1,...rows.slice(1).reverse());
-$("adTable").dataset.metric=metric;
-$("adUnit").hidden=mobile()&&metric==="count";
 const active=document.activeElement?.dataset?.band;
 $("hdRows").innerHTML=rows.map(i=>{
 const name=i<0?t("合计","Total"):BANDS[i].label.replace("<","&lt;").replace("–","–<wbr>");
 return '<tr class="'+(i===band?"selected ":"")+(i<0?"sum":"")+'"><th scope="row"><button type="button" data-band="'+i+'" aria-pressed="'+(i===band)+'">'+name+
-(i>=0&&i===own?'<em>'+t("我的档位","My band")+'</em>':"")+'</button></th>'+(mobile()?'<td><b title="'+display(balance(day,i)?.[metric],metric,false,true)+'">'+display(balance(day,i)?.[metric],metric)+'</b></td><td><b class="'+tone(change(day,i,metric))+'" title="'+display(change(day,i,metric),metric,true,true)+'">'+display(change(day,i,metric),metric,true)+'</b></td>':cell(i,"count")+cell(i,"supply"))+'</tr>';
+(i>=0&&i===own?'<em>'+t("我的档位","My band")+'</em>':"")+'</button></th>'+cell(i,"count")+cell(i,"supply")+'</tr>';
 }).join("");
 if(active!=null)$("hdRows").querySelector('[data-band="'+active+'"]')?.focus({preventScroll:true});
 }
@@ -6074,7 +6057,7 @@ graph.setAttribute("aria-valuenow",String(index));graph.setAttribute("aria-value
 Array.from(graph.children).forEach((el,i)=>el.classList.toggle("chosen",i===index));
 const note=!series.has(day)?t("当日缺少完整数据。","No complete data for this date."):
 delta==null?(loading?t("正在读取前一日数据…","Loading previous day…"):t("缺少前一日数据，无法计算日变化。","Previous day unavailable. No daily change.")):
-unit==="usd"&&(!mobile()||metric==="supply")?t("按同一现价折算 BTC 数量及其变化。","Balances and changes use one current BTC price."):"";
+unit==="usd"?t("按同一现价折算 BTC 数量及其变化。","Balances and changes use one current BTC price."):"";
 $("adNote").hidden=!note;$("adNote").textContent=note;
 renderTable();
 }
@@ -6092,10 +6075,6 @@ const usdButton=$("adUnit").querySelector('[data-hd-unit="usd"]');
 usdButton.disabled=!quote();
 usdButton.title=quote()?"":t("需要有效的 BTC 现价","BTC quote required");
 $("hdHeadHold").textContent=unit==="btc"?t("持币量","BTC held"):t("折合 USD","Value · USD");
-if(mobile()){
-$("hdHeadAddr").textContent=metric==="count"?t("地址数","Addresses"):unit==="btc"?t("持币量","BTC held"):t("折合 USD","Value · USD");
-$("hdHeadHold").textContent=t("日净变化","1D change");
-}else $("hdHeadAddr").textContent=t("地址数","Addresses");
 $("adBand").value=String(band);
 mark("#adMetric button",metric,"metric");mark("#adRange button",span,"span");mark("#adUnit button",unit,"hdUnit");
 plot();readDay();
@@ -6107,7 +6086,7 @@ function init(){
 const sec=$("walletDist"),fold=sec?.closest("details");if(!fold)return;
 $("adBand").innerHTML='<option value="-1">'+t("全部地址","All addresses")+'</option>'+BANDS.map((b,i)=>'<option value="'+i+'">'+b.label.replace("<","&lt;")+' BTC</option>').join("");
 if(en){
-document.querySelectorAll("#adTable .ad-change").forEach(el=>el.textContent="1D change");
+document.querySelectorAll("#adTable .wd-change").forEach(el=>el.textContent="1D change");
 const titles={adBand:"Balance band",adMetric:"Daily change metric",adUnit:"Display units",adRange:"Time range",adPrev:"Previous day",adNext:"Next day",adBars:"Daily changes"};
 for(const id in titles)$(id).setAttribute("aria-label",titles[id]);
 $("adMetric").children[0].textContent="Addresses";$("adMetric").children[1].textContent="Holdings";
@@ -6115,7 +6094,7 @@ $("adRange").children[0].textContent="7D";$("adRange").children[1].textContent="
 $("adRefresh").textContent="Refresh";
 $("hdHeadBand").textContent="Balance · BTC";$("hdHeadAddr").textContent="Addresses";
 }
-$("adFoot").textContent=t("下方带符号的数字为较前一日的变化。点余额档位查看该档走势。跨档转移会影响统计，地址数不等于人数。","Signed figures show changes from the previous UTC day. Tap a band to chart it. Addresses can change bands and do not represent individual owners.");
+$("adFoot").textContent=t("表中带符号的数字为较前一日的变化。点余额档位查看该档走势。跨档转移会影响统计，地址数不等于人数。","Signed figures show changes from the previous UTC day. Tap a band to chart it. Addresses can change bands and do not represent individual owners.");
 $("adBand").onchange=e=>{band=Number(e.target.value);render()};
 function choose(i){
 const d=days[Math.max(0,Math.min(days.length-1,i))];if(d&&day!==d){day=d;readDay()}
@@ -6149,9 +6128,6 @@ if(Object.prototype.hasOwnProperty.call(steps,e.key)){e.preventDefault();choose(
 };
 restore();render();
 window.addEventListener("sg:balances",()=>{if(latest)render();if(!started)load()});
-const fullNote=$("adFoot").textContent;
-const foot=()=>{$("adFoot").textContent=mobile()?t("点余额档位查看该档走势。跨档转移会影响统计，地址数不等于持有人数。","Choose a balance band to inspect it. Addresses do not equal holders."):fullNote};
-foot();window.matchMedia("(min-width:1024px)").addEventListener("change",()=>{foot();render()});
 const start=()=>{if(!started)load()};
 if("IntersectionObserver" in window){
 const io=new IntersectionObserver(events=>{if(events.some(e=>e.isIntersecting)){io.disconnect();start()}},{rootMargin:"600px 0px"});
@@ -6363,10 +6339,9 @@ function ic(n,c){return '<span class="sp-ic" style="--c:'+c+'" aria-hidden="true
 function budgetChip(B){var h=$("dcaIntro");if(!h)return;var c=h.querySelector(".sp-budget");if(!c){c=document.createElement("button");c.type="button";c.className="sp-budget";c.dataset.sp="budget";h.appendChild(c)}c.innerHTML=(en()?"Monthly ":"每月 ")+"<b>"+yuan(B)+"</b>"}
 function render(){
 var box=$("sigPlan"),D=window.__TBM,p=plan();if(!box)return;
-if(p)budgetChip(p.budget);
 if(!D||!D.rows||!D.rows.length||!p){
 box.removeAttribute("data-z");
-box.innerHTML=(p?sgMobileBudget(p.budget,spent(),null):"")+'<div class="sp-card sp-empty"><strong>'+(en()?"Monthly plan":"本月定投计划")+'</strong><span>'+(en()?"Waiting for cycle data":"等待周期数据")+'</span><button type="button" class="btn ghost sm" onclick="openHealthPanel()">'+(en()?"Data health":"查看数据状态")+'</button></div>';
+box.innerHTML='<div class="sp-card sp-empty"><strong>'+(en()?"Monthly plan":"本月定投计划")+'</strong><span>'+(en()?"Waiting for cycle data":"等待周期数据")+'</span><button type="button" class="btn ghost sm" onclick="openHealthPanel()">'+(en()?"Data health":"查看数据状态")+'</button></div>';
 return;
 }
 var E2=en(),n=D.rows.length,k=n-1,m=D.rows[k].m,B=p.budget,risk=new Set(D.risk||[]);
@@ -6390,7 +6365,7 @@ var steps3=function(v,c){var x=v==null?0:Math.max(0,Math.min(3,v)),h='<span clas
 var meter=function(v,c){var x=v==null?0:Math.max(0,Math.min(100,v));return '<span class="sp-meter" style="--c:'+c+'"><u style="width:'+x.toFixed(1)+'%"></u><s></s></span>'};
 var gb=D.gBottom&&D.gBottom[k],gt=D.gTop&&D.gTop[k],mm=+m.slice(5,7);
 box.dataset.z=zk;
-box.innerHTML=sgMobileBudget(B,sp,amt,m)+'<div class="sp-card sp-hero">'
+box.innerHTML='<div class="sp-card sp-hero">'
 +'<div class="sp-top"><span class="sp-month">'+(E2?["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][mm-1]+" "+m.slice(0,4):m.slice(0,4)+" 年 "+mm+" 月")+'</span><span class="sp-tags"><span class="sp-tag" style="--c:'+zc+'"><i></i>'+zname+'</span>'+(r?'<span class="sp-tag" style="--c:var(--sr)"><i></i>'+(E2?"Risk control":"风控")+'</span>':'')+'</span></div>'
 +'<div class="sp-ring"><svg viewBox="0 0 200 200" aria-hidden="true" style="color:var(--z)"><defs><linearGradient id="spRingG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".55"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs>'
 +'<circle cx="100" cy="100" r="84" fill="none" stroke="color-mix(in srgb,var(--z) 14%,var(--border-subtle))" stroke-width="9"/>'
@@ -6413,21 +6388,8 @@ box.innerHTML=sgMobileBudget(B,sp,amt,m)+'<div class="sp-card sp-hero">'
 function init(){
 var box=$("sigPlan");if(!box)return;
 var onClick=function(e){var b=e.target.closest&&e.target.closest("[data-sp]");if(!b)return;
-if(b.dataset.sp==="budget"){var p0=plan(),t0=window.prompt(en()?"Monthly budget in ¥ (1 unit)":"每月预算（元）：底部区投 2 倍，顶部区投一半","" + p0.budget);if(t0==null)return;const normalized=String(t0).trim().replace(/^[¥￥]\s*/,"").replace(/[,，]/g,"");
-var v0=/^\d+(?:\.\d+)?$/.test(normalized)?Math.round(+normalized):NaN;
-if(!Number.isSafeInteger(v0)||v0<100){ntf(en()?"Enter a budget of at least ¥100":"请输入至少 100 元的有效预算");return}
-if(v0>=100){const prev=p0.budget;p0.budget=v0;
-if(!saveState()){p0.budget=prev;ntf(en()?"Could not save budget. Reload and retry.":"预算未保存，请重新打开页面后再试");return}
-render();renderFocusPlan()}return}
-if(b.dataset.sp==="rec"){
-if(b.classList.contains("v3Record")){
-const view=executionView();
-if(!view.ready){setTab("mine");focusOpenSection("executionAttention");return}
-if(view.ledger){location.href="./dca.html";return}
-focusOpenSection("v3Entry");return;
-}
-setTab("mine");focusOpenSection("personal");return;
-}
+if(b.dataset.sp==="budget"){var p0=plan(),t0=window.prompt(en()?"Monthly budget in ¥ (1 unit)":"每月预算（元）：底部区投 2 倍，顶部区投一半","" + p0.budget);if(t0==null)return;var v0=Math.round(+String(t0).replace(/[^\d.]/g,""));if(v0>=100){p0.budget=v0;save();render()}return}
+if(b.dataset.sp==="rec"){try{setTab("mine");if(typeof focusOpenSection==="function")focusOpenSection("personal")}catch(_){}return}
 if(b.dataset.sp==="adj"){var p=plan(),cur=+p.adj||0,t=window.prompt(en()?"Add to (or subtract from, with −) the reserve, in ¥":"储备金调整（元）：输入要加入的金额，减少用负数。例如风控卖出所得、手动存入。","");if(t==null)return;var v=+String(t).replace(/[−–—﹣－]/g,"-").replace(/[^\d.\-]/g,"");if(isFinite(v)&&v!==0){p.adj=cur+v;save();render()}}};
 box.addEventListener("click",onClick);var hd=$("dcaIntro");if(hd)hd.addEventListener("click",onClick);
 document.addEventListener("tbm:update",render);
@@ -9851,6 +9813,7 @@ var SEP=/(\s·\s|；|，|。|：|！|？|（|）|、)/,SEPMAP={"；":"; ","，":
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function seg(p,whole){
 var t=p.trim();if(!t||!CJK.test(t))return p;
+if(D[t]!=null)return D[t];
 var nums=t.match(NUM)||[],k=t.replace(NUM,"{#}"),v=D[k];
 if(v==null)return greedy(t)||(whole?null:piece(t))||p;
 return v.replace(/\{ym:(\d+),(\d+)\}/g,function(m,a,b){var y=nums[+a],mo=parseInt(String(nums[+b]||"").replace(/[^\d]/g,""),10);return MON[mo-1]?MON[mo-1]+" "+y:y+"-"+mo})
