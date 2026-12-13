@@ -26,6 +26,9 @@ DEPRECATED_FILES = (
     "docs/V28-plan.md",
     "docs/VHE_TEST_REPORT.md",
     "docs/VHE.md",
+    "升级说明.txt",
+    "文案规范.md",
+    "桌面版改造说明.md",
 )
 
 

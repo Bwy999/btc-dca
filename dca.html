@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4-20261212 · SATS-GARDEN-V2.4 -->
+<!-- BUILD: 2.4.2-20261213 · SATS-GARDEN-V2.4.2 -->
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
@@ -9,9 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sats Garden DCA" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#000000" />
-  <meta name="btc-dca-build" content="2.4-20261212" />
+  <meta name="btc-dca-build" content="2.4.2-20261213" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -63,7 +64,7 @@
     }
     *{box-sizing:border-box}
     html{background:var(--bg);scroll-behavior:smooth}
-    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:calc(98px + env(safe-area-inset-bottom));transition:background .25s var(--ease),color .25s var(--ease)}
+    body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:calc(98px + env(safe-area-inset-bottom));transition:background .25s var(--ease),color .25s var(--ease)}
     button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{color:inherit}a{color:inherit;text-decoration:none}
     :focus-visible{outline:2px solid var(--btc);outline-offset:3px}
     .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -99,14 +100,14 @@
     .action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{min-height:38px;padding:0 14px;border:1px solid transparent;border-radius:11px;background:var(--btc);color:#1b1003;font-size:12px;font-weight:760;cursor:pointer}.btn.secondary{border-color:var(--line);background:var(--raised);color:var(--text)}.btn.ghost{border-color:var(--line);background:transparent;color:var(--muted)}.btn.danger{border-color:color-mix(in srgb,var(--red) 25%,var(--line));background:var(--redTint);color:var(--red)}.btn:active{transform:scale(.98)}
     .inventory{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}.inventory-item{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--soft)}.inventory-item small{display:block;color:var(--quiet);font-size:9px}.inventory-item b{display:block;margin-top:4px;font:700 13px/1.25 var(--mono)}.inventory-item.warn b{color:var(--red)}
     .host-banner{display:none;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;padding:13px 14px;border:1px solid rgba(247,147,26,.25);border-radius:13px;background:var(--btcTint)}.host-banner.on{display:flex}.host-banner span{color:var(--muted);font-size:10.5px;line-height:1.5}.host-banner b{color:var(--text)}
-    .ledger-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.segmented{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}.segmented button{height:29px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--quiet);font-size:10px;font-weight:700;cursor:pointer}.segmented button.on{background:var(--text);color:var(--bg)}
+    .ledger-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px}.segmented{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}.segmented button{height:29px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--quiet);font-size:10px;font-weight:700;cursor:pointer}.segmented button.on{background:var(--text);color:var(--bg)}
     .ledger{border-top:1px solid var(--line)}.entry{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line2)}.entry-icon{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;font:800 11px/1 var(--mono)}.entry-icon.c2c{background:rgba(100,168,255,.13);color:var(--blue)}.entry-icon.btc{background:var(--btcTint);color:var(--btc)}.entry-icon.base{background:var(--greenTint);color:var(--green)}.entry-main{min-width:0}.entry-title{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:680;flex-wrap:wrap}.tag{padding:2px 6px;border-radius:999px;background:var(--soft);color:var(--quiet);font-size:8.5px;font-weight:700}.tag.cold{background:var(--greenTint);color:var(--green)}.entry-meta{margin-top:3px;color:var(--muted);font:600 9.5px/1.5 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entry-side{text-align:right}.entry-side b{display:block;font:700 12px/1.3 var(--mono)}.entry-side span{display:block;margin-top:3px;color:var(--quiet);font:600 9px/1.3 var(--mono)}.entry-menu{margin-top:5px;display:flex;justify-content:flex-end;gap:8px}.entry-menu button{padding:0;border:0;background:none;color:var(--quiet);font-size:9px;cursor:pointer}.entry-menu button:last-child{color:var(--red)}
     .empty{padding:40px 16px;text-align:center;color:var(--quiet);font-size:12px;line-height:1.7}.empty b{display:block;margin-bottom:4px;color:var(--muted);font-size:14px}
     .data-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.data-card{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--raised)}.data-card b{display:block;font-size:12px}.data-card p{margin:5px 0 11px;color:var(--muted);font-size:10px;line-height:1.55}
     .privacy{margin-top:13px;color:var(--quiet);font-size:9.5px;line-height:1.6}
     .bottom-bar{position:fixed;z-index:45;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),440px);height:66px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--chrome) 96%,transparent);box-shadow:0 10px 30px rgba(42,31,18,.14),0 1px 0 rgba(255,255,255,.24) inset;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);transform:translateX(-50%)}
     .nav-item{min-width:0;height:52px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:1px solid var(--line);border-radius:14px;background:var(--raised);color:var(--muted);box-shadow:0 1px 0 rgba(255,255,255,.18) inset;font-size:10.5px;font-weight:750;line-height:1;white-space:nowrap;cursor:pointer;transition:color .18s var(--ease),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease),transform .18s var(--ease)}.nav-item svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.nav-item:active{transform:scale(.97)}.nav-item.current{border-color:var(--btc);background:var(--btc);color:#1b1003;box-shadow:0 5px 15px rgba(247,147,26,.22),0 1px 0 rgba(255,255,255,.28) inset}.nav-item.add{background:var(--raised);color:var(--text)}
-    .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.68);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.modal.on{display:flex}.sheet{width:100%;max-width:620px;max-height:92vh;overflow:auto;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;background:var(--raised);padding:18px 18px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -24px 80px rgba(0,0,0,.35);animation:sheetIn .25s var(--ease)}@keyframes sheetIn{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
+    .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;overscroll-behavior:contain;background:rgba(0,0,0,.68);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.modal.on{display:flex}.sheet{width:100%;max-width:620px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;background:var(--raised);padding:18px 18px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -24px 80px rgba(0,0,0,.35);animation:sheetIn .25s var(--ease)}@keyframes sheetIn{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
     .sheet-top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}.sheet-top h3{margin:0;font-size:18px;letter-spacing:-.02em}.close{width:32px;height:32px;border:1px solid var(--line);border-radius:50%;background:var(--soft);color:var(--muted);font-size:17px;cursor:pointer}
     .mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--soft);margin-bottom:17px}.mode-tabs button{height:36px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:720;cursor:pointer}.mode-tabs button.on{background:var(--text);color:var(--bg)}
     .form-panel{display:none}.form-panel.on{display:block}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:block;min-width:0}.field.full{grid-column:1/-1}.field>span{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;color:var(--muted);font-size:10px;font-weight:650}.field>span i{color:var(--quiet);font-style:normal;font:600 9px/1 var(--mono)}
@@ -115,9 +116,9 @@
     .check{display:flex;align-items:center;gap:10px;padding:11px 0;color:var(--muted);font-size:11px}.check input{width:18px;height:18px;accent-color:var(--btc)}
     .sheet-actions{display:flex;gap:9px;margin-top:17px}.sheet-actions .btn{flex:1}
     .toast{position:fixed;z-index:200;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);padding:11px 17px;border:1px solid var(--line);border-radius:999px;background:var(--raised2);color:var(--text);box-shadow:var(--shadow);font-size:11px;font-weight:680;white-space:nowrap;opacity:0;pointer-events:none;transform:translate(-50%,14px);transition:.22s var(--ease)}.toast.on{opacity:1;transform:translate(-50%,0)}
-    @media(max-width:768px){input,select,textarea{font-size:16px}}
+    @media(max-width:768px){input,select,textarea{font-size:16px}.theme-toggle{min-height:36px;height:36px;padding:0 11px;font-size:12px}.segmented button{min-height:36px;height:36px;padding:0 11px;font-size:12px}.entry-menu{gap:4px;flex-wrap:wrap}.entry-menu button{min-height:36px;padding:0 8px;border-radius:8px;font-size:12px;display:inline-flex;align-items:center;justify-content:center}}
     @media(max-width:680px){.chart-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--line2)}.flow-rail{grid-template-columns:1fr}.flow-arrow{height:24px;transform:rotate(90deg)}.inventory{grid-template-columns:1fr 1fr}.inventory-item:last-child{grid-column:1/-1}.data-grid{grid-template-columns:1fr}}
-    @media(max-width:430px){.shell{width:min(100% - 30px,760px)}.save-state span{display:none}.hero-row{align-items:flex-start;flex-direction:column}.price-box{text-align:left}.section-head{align-items:flex-start}.section-head>span{max-width:18ch}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.entry{grid-template-columns:38px minmax(0,1fr);gap:10px}.entry-side{grid-column:2;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-5px}.entry-menu{margin:0}.host-banner{align-items:flex-start;flex-direction:column}}
+    @media(max-width:430px){.shell{width:min(100% - 30px,760px)}.save-state span{display:none}.hero-row{align-items:flex-start;flex-direction:column}.price-box{text-align:left}.section-head{align-items:flex-start}.section-head>span{max-width:18ch}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.entry{grid-template-columns:38px minmax(0,1fr);gap:10px}.entry-side{grid-column:2;text-align:left;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-top:-5px}.entry-menu{margin:0}.host-banner{align-items:flex-start;flex-direction:column}}
     .hero{padding:26px 0 19px}.hero-sub{font-size:14px;max-width:none}.account-summary,.more-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .account-summary{border-bottom:1px solid var(--line);margin-top:16px}.account-summary .kpi{padding:8px 6px 12px 0}.account-summary .kpi+.kpi{padding-left:14px}.account-summary .kpi small{font-size:12px}.account-summary .kpi b{font-size:clamp(18px,4.4vw,26px);white-space:normal;overflow-wrap:anywhere}.account-summary .kpi span{font-size:11px}.last-entry{margin:10px 0 0;color:var(--muted);font-size:13px}
     .hero .action-row .btn,.hero .host-banner .btn,.refresh-link{min-height:44px}.quote-panel{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}.quote-panel .price-box{flex:1 1 115px;text-align:left}.quote-panel .price-box small,.quote-panel .price-box em{font-size:11px}.refresh-link{margin:0;padding:0 8px;font-size:13px}.quote-panel b{font-size:16px}.hero [hidden],.charts-section[hidden]{display:none}
@@ -139,7 +140,7 @@ function calculateLedger(ledger, currentRate, price) {
   }
   const alloc = new Map();
   let btc = base.btc, btcCostCny = base.totalCny, pending = 0;
-  for (const order of [...ledger.orders].sort((a, b) => a.at - b.at)) {
+  for (const order of [...ledger.orders].sort((a, b) => (a.at - b.at) || ((a.type === "c2c" ? -1 : 1) - (b.type === "c2c" ? -1 : 1)))) {
     const pool = pools[order.coin];
     if (order.type === "c2c") {
       const rate = order.stable > 0 ? order.cny / order.stable : pool.last || baseRate;
@@ -330,17 +331,20 @@ function calculateLedger(ledger, currentRate, price) {
 
   <script>
   "use strict";
-  const BUILD="2.4-20261212";
+  const BUILD="2.4.2-20261213";
   const KEY="btc_dca_ledger_v1",HOST_KEY="btc_exec_v7",MARKET_KEY="btc_dca_market_v1";
   const BASES=["https://data-api.binance.vision"];
   const $=id=>document.getElementById(id),num=v=>Number.isFinite(+v)?+v:0,en=()=>window.BTC_LANG==="en";
   const todayLocal=()=>{const d=new Date(),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,10)};
   const blank=()=>({schema:2,baseline:{at:todayLocal(),btc:0,totalCny:0,usdt:0,usdc:0,legacyRate:7.1},orders:[],settings:{fallbackFx:7.1},updatedAt:Date.now()});
+  const SAFE_ID_RE=/^[a-zA-Z0-9_-]{1,80}$/;
   let filter="all",editingId="",lastBtcEdited="spent",currentMode="btc",market={price:0,change:0,at:0,history:[],fx:0,fxAt:0,fxSource:""},state=load();
 
   function safeOrder(o){
     if(!o||!["c2c","btc"].includes(o.type))return null;
-    const base={id:String(o.id||cryptoId()),type:o.type,at:Math.max(0,num(o.at)),coin:o.coin==="USDC"?"USDC":"USDT",note:String(o.note||"").slice(0,300)};
+    const rawId=typeof o.id==="string"?o.id.trim():(typeof o.id==="number"&&Number.isFinite(o.id)?String(o.id):"");
+    const id=SAFE_ID_RE.test(rawId)?rawId:cryptoId();
+    const base={id,type:o.type,at:Math.max(0,num(o.at)),coin:o.coin==="USDC"?"USDC":"USDT",note:String(o.note||"").slice(0,300)};
     if(o.type==="c2c")return{...base,cny:Math.max(0,num(o.cny)),stable:Math.max(0,num(o.stable)),provider:String(o.provider||"币安 C2C").slice(0,40)};
     const fxAtSync=num(o.fxAtSync)>0?num(o.fxAtSync):0;
     return{...base,spent:Math.max(0,num(o.spent)),price:Math.max(0,num(o.price)),btc:Math.max(0,num(o.btc)),strategy:["base","pull","ext"].includes(o.strategy)?o.strategy:"base",cold:o.cold===true,...(fxAtSync>0?{fxAtSync}:{})};
@@ -363,9 +367,9 @@ function calculateLedger(ledger, currentRate, price) {
   function defaultSavedText(){return en()?"Saved on device":"已保存本机"}
   function save(next, message){
     try{
-      const currentRaw=localStorage.getItem(KEY);
-      const disk=JSON.parse(currentRaw||"null");
-      const host=JSON.parse(localStorage.getItem(HOST_KEY)||"null")||{};
+      let disk=null,host={};
+      try{const parsed=JSON.parse(localStorage.getItem(KEY)||"null");if(parsed&&typeof parsed==="object")disk=parsed}catch(_){}
+      try{const parsed=JSON.parse(localStorage.getItem(HOST_KEY)||"null");if(parsed&&typeof parsed==="object")host=parsed}catch(_){}
       if(Math.max(num(disk?.updatedAt),num(host.dcaLedger?.updatedAt))>ledgerRevision){
         reloadLedger();render();toast(en()?"Ledger changed in another tab. Review and retry.":"其他页面已更新账本，请核对后重试");
         return false;
@@ -428,15 +432,23 @@ function calculateLedger(ledger, currentRate, price) {
     save({...state,baseline:baselineFromHost(h)},en()?"Holdings imported":"已导入历史持仓");
   }
 
+  function baselineStartTs(){
+    const parsed=new Date(state.baseline.at+"T00:00:00").getTime();
+    let t=Number.isFinite(parsed)?parsed:Date.now();
+    for(const o of state.orders){
+      if(o.type==="btc"&&o.at>0&&o.at<t)t=o.at-60000;
+    }
+    return t;
+  }
   function quantitySeries(){
-    const E=en(),b=state.baseline,start=new Date(b.at+"T12:00:00").getTime(),points=[];let held=b.btc;
+    const E=en(),b=state.baseline,start=baselineStartTs(),points=[];let held=b.btc;
     if(held>0)points.push({t:start,v:held,label:E?"Baseline":"历史持仓"});
     state.orders.filter(o=>o.type==="btc").sort((a,c)=>a.at-c.at).forEach(o=>{held+=o.btc;points.push({t:o.at,v:held,label:(E?"Buy ":"买入 ")+fmtBtc(o.btc)+" BTC",buy:true})});
     if(points.length)points.push({t:Date.now(),v:held,label:E?"Current":"当前持仓"});
     return dedupe(points);
   }
   function dedupe(points){const m=new Map();points.sort((a,b)=>a.t-b.t).forEach(p=>m.set(Math.floor(p.t/60000),p));return[...m.values()]}
-  function holdingsAt(ts){let held=0,bts=new Date(state.baseline.at+"T12:00:00").getTime();if(ts>=bts)held=state.baseline.btc;state.orders.forEach(o=>{if(o.type==="btc"&&o.at<=ts)held+=o.btc});return held}
+  function holdingsAt(ts){let held=0,bts=baselineStartTs();if(ts>=bts)held=state.baseline.btc;state.orders.forEach(o=>{if(o.type==="btc"&&o.at<=ts)held+=o.btc});return held}
   function valueSeries(){
     const quantity=quantitySeries();
     if(!quantity.length)return [];
@@ -513,12 +525,12 @@ function calculateLedger(ledger, currentRate, price) {
     const html=rows.slice(0,visibleOrders).map(o=>{
       if(o.type==="c2c"){
         const rate=o.stable>0?o.cny/o.stable:0;
-        return`<div class="entry"><div class="entry-icon c2c">C2C</div><div class="entry-main"><div class="entry-title">${esc(o.coin)} ${E?"received":"到账"} <span class="tag">${esc(providerLabel(o.provider))}</span></div><div class="entry-meta">${esc(dateText(o.at))} · ${rate.toFixed(3)} CNY/${esc(o.coin)}${o.note?" · "+esc(o.note):""}</div></div><div class="entry-side"><b>+${fmtStable(o.stable)} ${esc(o.coin)}</b><span>${fmtCny(-o.cny)}</span><div class="entry-menu"><button onclick="editOrder('${esc(o.id)}')">${E?"Edit":"编辑"}</button><button onclick="deleteOrder('${esc(o.id)}')">${E?"Delete":"删除"}</button></div></div></div>`;
+        return`<div class="entry"><div class="entry-icon c2c">C2C</div><div class="entry-main"><div class="entry-title">${esc(o.coin)} ${E?"received":"到账"} <span class="tag">${esc(providerLabel(o.provider))}</span></div><div class="entry-meta">${esc(dateText(o.at))} · ${rate.toFixed(3)} CNY/${esc(o.coin)}${o.note?" · "+esc(o.note):""}</div></div><div class="entry-side"><b>+${fmtStable(o.stable)} ${esc(o.coin)}</b><span>${fmtCny(-o.cny)}</span><div class="entry-menu"><button type="button" data-action="edit" data-order-id="${esc(o.id)}">${E?"Edit":"编辑"}</button><button type="button" data-action="delete" data-order-id="${esc(o.id)}">${E?"Delete":"删除"}</button></div></div></div>`;
       }
-      return`<div class="entry"><div class="entry-icon btc">₿</div><div class="entry-main"><div class="entry-title">${esc(strategyName(o.strategy))} ${o.cold?`<span class="tag cold">${E?"Cold wallet":"已入冷钱包"}</span>`:`<span class="tag">${E?"On exchange":"待提币"}</span>`}</div><div class="entry-meta">${esc(dateText(o.at))} · ${fmtUsd(o.price)} · ${fmtStable(o.spent)} ${esc(o.coin)}${o.note?" · "+esc(o.note):""}</div></div><div class="entry-side"><b>+${fmtBtc(o.btc,8)} BTC</b><span>${Math.round(o.btc*1e8).toLocaleString("en-US")} sats</span><div class="entry-menu"><button onclick="toggleCold('${esc(o.id)}')">${o.cold?(E?"Unmark":"撤销提币"):(E?"Mark withdrawn":"标记提币")}</button><button onclick="editOrder('${esc(o.id)}')">${E?"Edit":"编辑"}</button><button onclick="deleteOrder('${esc(o.id)}')">${E?"Delete":"删除"}</button></div></div></div>`;
+      return`<div class="entry"><div class="entry-icon btc">₿</div><div class="entry-main"><div class="entry-title">${esc(strategyName(o.strategy))} ${o.cold?`<span class="tag cold">${E?"Cold wallet":"已入冷钱包"}</span>`:`<span class="tag">${E?"On exchange":"待提币"}</span>`}</div><div class="entry-meta">${esc(dateText(o.at))} · ${fmtUsd(o.price)} · ${fmtStable(o.spent)} ${esc(o.coin)}${o.note?" · "+esc(o.note):""}</div></div><div class="entry-side"><b>+${fmtBtc(o.btc,8)} BTC</b><span>${Math.round(o.btc*1e8).toLocaleString("en-US")} sats</span><div class="entry-menu"><button type="button" data-action="toggle-cold" data-order-id="${esc(o.id)}">${o.cold?(E?"Unmark":"撤销提币"):(E?"Mark withdrawn":"标记提币")}</button><button type="button" data-action="edit" data-order-id="${esc(o.id)}">${E?"Edit":"编辑"}</button><button type="button" data-action="delete" data-order-id="${esc(o.id)}">${E?"Delete":"删除"}</button></div></div></div>`;
     }).join("");
     const fx=currentFx(),baseUsd=fx>0?base.totalCny/fx:0,baseAvg=base.btc>0?baseUsd/base.btc:0;
-    const baseRow=filter==="all"&&base.btc>0?`<div class="entry"><div class="entry-icon base">BASE</div><div class="entry-main"><div class="entry-title">${E?"Baseline holdings":"历史持仓基线"} <span class="tag">${E?"Total CNY cost":"人民币总成本"}</span></div><div class="entry-meta">${esc(base.at)} · ${E?"Invested ":"累计投入 "}${fmtCny(base.totalCny)} · ${E?"Avg ":"折算均价 "}${fmtUsd(baseAvg)}/BTC</div></div><div class="entry-side"><b>${fmtBtc(base.btc,8)} BTC</b><span>${fmtUsd(baseUsd)} · ${fxLabel(E)}</span><div class="entry-menu"><button onclick="openSheet('baseline')">${E?"Edit":"编辑"}</button></div></div></div>`:"";
+    const baseRow=filter==="all"&&base.btc>0?`<div class="entry"><div class="entry-icon base">BASE</div><div class="entry-main"><div class="entry-title">${E?"Baseline holdings":"历史持仓基线"} <span class="tag">${E?"Total CNY cost":"人民币总成本"}</span></div><div class="entry-meta">${esc(base.at)} · ${E?"Invested ":"累计投入 "}${fmtCny(base.totalCny)} · ${E?"Avg ":"折算均价 "}${fmtUsd(baseAvg)}/BTC</div></div><div class="entry-side"><b>${fmtBtc(base.btc,8)} BTC</b><span>${fmtUsd(baseUsd)} · ${fxLabel(E)}</span><div class="entry-menu"><button type="button" data-action="edit-baseline">${E?"Edit":"编辑"}</button></div></div></div>`:"";
     $("ledger").innerHTML=html+baseRow||(E?'<div class="empty"><b>No DCA entries yet</b>Record a P2P conversion first, then log your BTC buy; existing holdings can be set as a baseline.</div>':'<div class="empty"><b>还没有定投流水</b>先记录 C2C 换币，再记录 BTC 买入；已有持仓可直接设置为历史基线。</div>');
   }
   function renderHostBanner(){const E=en(),h=hostHolding(),empty=state.baseline.btc===0&&state.orders.length===0;$("hostBanner").classList.toggle("on",!!(h&&empty));if(h)$("hostText").innerHTML=E?`Main-site holdings detected: <b class="num">${fmtBtc(h.btc,8)} BTC</b> · Avg ${fmtUsd(h.avg)}`:`发现主站已有持仓：<b class="num">${fmtBtc(h.btc,8)} BTC</b> · 均价 ${fmtUsd(h.avg)}`}
@@ -678,7 +690,15 @@ function calculateLedger(ledger, currentRate, price) {
   }
   function saveC2c(e){e.preventDefault();const o={id:editingId||cryptoId(),type:"c2c",at:inputTs($("c2cAt").value),coin:$("c2cCoin").value,provider:$("c2cProvider").value,cny:num($("c2cCny").value),stable:num($("c2cStable").value),note:$("c2cNote").value.trim()};if(!(o.cny>0&&o.stable>0))return toast(en()?"Enter valid CNY paid and stablecoin received":"请输入有效的人民币实付与稳定币到账");if(upsert(o,en()?"P2P entry saved":"C2C 流水已保存"))closeSheet()}
   function saveBtc(e){e.preventDefault();const isEdit=!!editingId,prev=isEdit?state.orders.find(x=>x.id===editingId):null,o={id:editingId||cryptoId(),type:"btc",at:inputTs($("btcAt").value),coin:$("btcCoin").value,strategy:$("btcStrategy").value,price:num($("btcPrice").value),spent:num($("btcSpent").value),btc:num($("btcReceived").value),cold:$("btcCold").checked,note:$("btcNote").value.trim(),fxAtSync:num(prev&&prev.fxAtSync)>0?num(prev.fxAtSync):currentFx()};if(!(o.price>0&&o.spent>0&&o.btc>0))return toast(en()?"Enter valid BTC price, spent amount, and BTC received":"请输入有效的买入价格、实付金额和 BTC 到账");if(upsert(o,en()?"BTC buy saved":"BTC 买入已保存"))closeSheet()}
-  function saveBaseline(e){e.preventDefault();const btc=Math.max(0,num($("baseBtc").value)),totalCny=Math.max(0,num($("baseTotalCny").value));if(!(btc>0&&totalCny>0))return toast(en()?"Enter baseline BTC and cumulative CNY spent":"请输入历史 BTC 数量与累计人民币总投入");const fx=currentFx();
+  function saveBaseline(e){e.preventDefault();const rawBtc=$("baseBtc").value.trim(),rawCny=$("baseTotalCny").value.trim(),btc=rawBtc===""?NaN:Number(rawBtc),totalCny=rawCny===""?NaN:Number(rawCny);
+    if(!Number.isFinite(btc)||!Number.isFinite(totalCny)||btc<0||totalCny<0)return toast(en()?"Enter valid non-negative baseline BTC and CNY spent":"请输入有效的非负历史 BTC 数量与累计人民币总投入");
+    const fx=currentFx();
+    if(btc===0&&totalCny===0){
+      const baseline={at:todayLocal(),btc:0,totalCny:0,usdt:state.baseline.usdt,usdc:state.baseline.usdc,legacyRate:state.baseline.legacyRate||fx};
+      if(save({...state,baseline},en()?"Baseline cleared":"历史持仓已清零"))closeSheet();
+      return;
+    }
+    if(!(btc>0&&totalCny>0))return toast(en()?"Enter both baseline BTC and cumulative CNY spent, or 0 for both to clear":"请输入历史 BTC 数量与累计人民币总投入，或两者均填 0 以清零");
     const baseline={...state.baseline,at:state.baseline.btc>0?state.baseline.at:todayLocal(),btc,totalCny,legacyRate:state.baseline.btc>0?state.baseline.legacyRate:fx};
     if(save({...state,baseline,settings:{...state.settings,fallbackFx:fx}},en()?"Baseline saved":"历史持仓已保存"))closeSheet();
   }
@@ -876,6 +896,15 @@ function calculateLedger(ledger, currentRate, price) {
   });
   window.addEventListener("pageshow",e=>{if(e.persisted){reloadLedger();loadMarket();render()}});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("on"))closeSheet()});
+  $("ledger").addEventListener("click",e=>{
+    const btn=e.target&&e.target.closest&&e.target.closest("button[data-action]");
+    if(!btn)return;
+    const action=btn.dataset.action,id=btn.dataset.orderId||"";
+    if(action==="edit")editOrder(id);
+    else if(action==="delete")deleteOrder(id);
+    else if(action==="toggle-cold")toggleCold(id);
+    else if(action==="edit-baseline")openSheet("baseline");
+  });
   applyStaticI18n();loadMarket();render();persistent();refreshMarket(false);
   if("serviceWorker" in navigator&&location.protocol==="https:")setTimeout(()=>navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{}),2500);
   </script>

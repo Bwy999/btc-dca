@@ -110,26 +110,34 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(os.path.join(td_repo, "docs"), exist_ok=True)
     os.makedirs(os.path.join(td_repo, "data"), exist_ok=True)
     os.makedirs(os.path.join(td_new, "docs"), exist_ok=True)
-    for fn in ("docs/V28-plan.md", "docs/VHE_TEST_REPORT.md", "docs/VHE.md", "docs/keep.md", "data/keep.json"):
+    deprecated_all = (
+        "docs/V28-plan.md",
+        "docs/VHE_TEST_REPORT.md",
+        "docs/VHE.md",
+        "升级说明.txt",
+        "文案规范.md",
+        "桌面版改造说明.md",
+    )
+    for fn in (*deprecated_all, "docs/keep.md", "data/keep.json", "README.md"):
         open(os.path.join(td_repo, fn), "w", encoding="utf-8").write("x")
-    # 场景1：新包不含废弃文件 -> 精准删除废弃文件，保留其他 docs 与 data
+    # 场景1：新包不含废弃文件 -> 精准删除废弃文件，保留其他 docs、data 与根目录保留文件
     removed = deploy_zip.prune_deprecated_files(new_root=td_new, repo_dir=td_repo)
     if (
-        set(removed) == {"docs/V28-plan.md", "docs/VHE_TEST_REPORT.md", "docs/VHE.md"}
-        and not os.path.exists(os.path.join(td_repo, "docs/V28-plan.md"))
-        and not os.path.exists(os.path.join(td_repo, "docs/VHE_TEST_REPORT.md"))
-        and not os.path.exists(os.path.join(td_repo, "docs/VHE.md"))
+        set(removed) == set(deprecated_all)
+        and all(not os.path.exists(os.path.join(td_repo, fn)) for fn in deprecated_all)
         and os.path.exists(os.path.join(td_repo, "docs/keep.md"))
         and os.path.exists(os.path.join(td_repo, "data/keep.json"))
+        and os.path.exists(os.path.join(td_repo, "README.md"))
     ):
         ok_count += 1
     else:
         bad.append(f"废弃文件自动清理异常：{removed}")
     # 场景2：若新包主动重新包含该文件 -> 不得误删
-    open(os.path.join(td_repo, "docs/V28-plan.md"), "w", encoding="utf-8").write("old")
-    open(os.path.join(td_new, "docs/V28-plan.md"), "w", encoding="utf-8").write("new")
+    for keep_fn in ("docs/V28-plan.md", "升级说明.txt"):
+        open(os.path.join(td_repo, keep_fn), "w", encoding="utf-8").write("old")
+        open(os.path.join(td_new, keep_fn), "w", encoding="utf-8").write("new")
     removed2 = deploy_zip.prune_deprecated_files(new_root=td_new, repo_dir=td_repo)
-    if not removed2 and os.path.exists(os.path.join(td_repo, "docs/V28-plan.md")):
+    if not removed2 and all(os.path.exists(os.path.join(td_repo, fn)) for fn in ("docs/V28-plan.md", "升级说明.txt")):
         ok_count += 1
     else:
         bad.append(f"新包包含的同名文件被误删：{removed2}")

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4-20261212 · SATS-GARDEN-V2.4 -->
+<!-- BUILD: 2.4.2-20261213 · SATS-GARDEN-V2.4.2 -->
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -8,7 +8,9 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="old-coins-build" content="2.4-20261212" />
+  <meta name="apple-mobile-web-app-title" content="Sats Garden" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <meta name="old-coins-build" content="2.4.2-20261213" />
   <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;})();</script>
   <title>老比特币异动筛选器 · Sats Garden</title>
   <meta property="og:title" content="老比特币异动筛选器 · Sats Garden" />
@@ -363,6 +365,7 @@
     function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 2200); }
     function fmtUsd(v) { if (v == null || !isFinite(v)) return "—"; var a = Math.abs(v); return (v < 0 ? "−" : "") + "$" + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "K" : Math.round(a)); }
     function fmtBtc(v) { return Math.round(v).toLocaleString("en-US"); }
+    function fmtPrice(p) { if (!(p > 0) || !isFinite(p)) return "—"; return p < 100 ? p.toFixed(2) : Math.round(p).toLocaleString("en-US"); }
     function profitLabel(pm) {
       if (pm === "24h" || pm === "lth_realized_profit_sum_24h") return "lth_realized_profit_sum_24h";
       if (pm === "all-24h" || pm === "realized_profit_sum_24h") return "realized_profit_sum_24h";
@@ -450,18 +453,19 @@
       var pKey = coreMap.lth_realized_profit_sum_24h ? "lth_realized_profit_sum_24h" : coreMap.lth_realized_profit_sum_1w ? "lth_realized_profit_sum_1w" : coreMap.realized_profit_sum_24h ? "realized_profit_sum_24h" : "realized_profit_sum_1w";
       var pDiv = /_1w$/.test(pKey) ? 7 : 1;
       var pm = pKey === "lth_realized_profit_sum_24h" ? "24h" : pKey === "lth_realized_profit_sum_1w" ? "1w/7" : pKey === "realized_profit_sum_24h" ? "all-24h" : "all-1w/7";
-      var out = [], today = new Date().toISOString().slice(0, 10);
+      var out = [], prevRawP = 0, today = new Date().toISOString().slice(0, 10);
       for (var i = 0; i < dates.length; i++) {
         var d = dates[i];
         if (!d || d >= today) continue;
         var p = alignCol(pos0, coreMap.price, i);
         if (!(p > 0)) continue;
-        var prevP = out.length ? out[out.length - 1].p : p;
+        var pc = prevRawP > 0 ? +((p / prevRawP - 1) * 100).toFixed(2) : 0;
+        prevRawP = p;
         var lthNow = alignCol(pos0, coreMap.lth_supply, i), lthPrev = i > 0 ? alignCol(pos0, coreMap.lth_supply, i - 1) : 0, wd = (lthNow > 0 && lthPrev > 0) ? Math.round(lthNow - lthPrev) : 0;
         var pr = Math.round(alignCol(pos0, coreMap[pKey], i) / pDiv);
         var c = [], aPos = ageIdx[d];
         for (var j = 0; j < COHORTS.length; j++) c.push(aPos != null ? Math.round(alignCol(agePos0, ageMap[COHORTS[j].s], aPos)) : 0);
-        out.push({ d: d, p: Math.round(p), pc: +((p / prevP - 1) * 100).toFixed(2), c: c, w: wd, pr: pr });
+        out.push({ d: d, p: p < 100 ? Number(p.toFixed(2)) : Math.round(p), pc: pc, c: c, w: wd, pr: pr });
       }
       out._pm = pm;
       return out;
@@ -630,8 +634,8 @@
         var r = ROWS[i];
         if (r.d >= S.start && r.d <= S.end) {
           var r7 = byDate[addDays(r.d, 7)], r30 = byDate[addDays(r.d, 30)];
-          var f7 = (r7 && r7.p > 0) ? (r7.p / r.p - 1) * 100 : null;
-          var f30 = (r30 && r30.p > 0) ? (r30.p / r.p - 1) * 100 : null;
+          var f7 = (r.p > 0 && r7 && r7.p > 0) ? (r7.p / r.p - 1) * 100 : null;
+          var f30 = (r.p > 0 && r30 && r30.p > 0) ? (r30.p / r.p - 1) * 100 : null;
           SCOPED.push({ d: r.d, p: r.p, pc: r.pc, c: r.c, w: r.w, pr: r.pr, ov: oldVol(r), hit: match(r), f7: f7, f30: f30 });
         }
       }
@@ -701,8 +705,9 @@
         if (SCOPED[i].p > 0) { if (SCOPED[i].p < pmin) pmin = SCOPED[i].p; if (SCOPED[i].p > pmax) pmax = SCOPED[i].p; }
       }
       vmax *= 1.08;
-      var lmin = Math.log(pmin * 0.92), lmax = Math.log(pmax * 1.08), spanL = (lmax - lmin) || 1;
-      var bw = pw / n, X = function (k) { return padL + k * bw; }, YV = function (v) { return padT + ph - (v / vmax) * ph; }, YP = function (p) { return padT + ph - (Math.log(p) - lmin) / spanL * ph; };
+      var hasPrice = isFinite(pmin) && pmin > 0 && pmax > 0;
+      var lmin = hasPrice ? Math.log(pmin * 0.92) : 0, lmax = hasPrice ? Math.log(pmax * 1.08) : 1, spanL = (lmax - lmin) || 1;
+      var bw = pw / n, X = function (k) { return padL + k * bw; }, YV = function (v) { return padT + ph - (v / vmax) * ph; }, YP = function (p) { return p > 0 ? padT + ph - (Math.log(p) - lmin) / spanL * ph : NaN; };
       var ink = cssv("--ink"), ink3 = cssv("--ink3"), hair = cssv("--hair"), red = cssv("--red");
 
       g.font = "10px -apple-system,system-ui,sans-serif"; g.textBaseline = "middle";
@@ -712,9 +717,11 @@
         g.fillStyle = ink3; g.textAlign = "right"; g.fillText(val >= 1000 ? (val / 1000).toFixed(0) + "K" : Math.round(val), padL - 5, y);
       }
       g.textAlign = "left";
-      [pmin, Math.sqrt(pmin * pmax), pmax].forEach(function (px) {
-        g.fillText(px >= 1000 ? "$" + Math.round(px / 1000) + "K" : "$" + Math.round(px), padL + pw + 6, YP(px));
-      });
+      if (hasPrice) {
+        [pmin, Math.sqrt(pmin * pmax), pmax].forEach(function (px) {
+          g.fillText(px >= 1000 ? "$" + Math.round(px / 1000) + "K" : px < 100 ? "$" + px.toFixed(2) : "$" + Math.round(px), padL + pw + 6, YP(px));
+        });
+      }
 
       // Bars
       for (i = 0; i < n; i++) {
@@ -726,9 +733,17 @@
       g.globalAlpha = 1;
 
       // BTC log price line
-      g.strokeStyle = ink; g.lineWidth = 1.6; g.lineJoin = "round"; g.beginPath();
-      for (i = 0; i < n; i++) { var cx = X(i) + bw / 2, cy = YP(SCOPED[i].p); if (i) g.lineTo(cx, cy); else g.moveTo(cx, cy); }
-      g.stroke();
+      if (hasPrice) {
+        g.strokeStyle = ink; g.lineWidth = 1.6; g.lineJoin = "round"; g.beginPath();
+        var penDown = false;
+        for (i = 0; i < n; i++) {
+          var rp = SCOPED[i].p;
+          if (!(rp > 0)) { penDown = false; continue; }
+          var cx = X(i) + bw / 2, cy = YP(rp);
+          if (penDown) g.lineTo(cx, cy); else { g.moveTo(cx, cy); penDown = true; }
+        }
+        g.stroke();
+      }
 
       // X axis
       g.fillStyle = ink3; g.textBaseline = "alphabetic";
@@ -741,7 +756,7 @@
         var hx = Math.round(X(hover) + bw / 2) + 0.5;
         g.strokeStyle = ink3; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, padT); g.lineTo(hx, padT + ph); g.stroke();
       }
-      $("cvTip").textContent = cur.d + (E ? " · Old " : " · 老币 ") + fmtBtc(cur.ov) + (E ? " BTC · LTH Δ " : " BTC · LTH 净变化 ") + (cur.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(cur.w)) + (E ? " · Profit " : " · 利润 ") + fmtUsd(cur.pr) + " · BTC $" + fmtBtc(cur.p) + (cur.hit ? (E ? " [HIT]" : " [触发]") : "");
+      $("cvTip").textContent = cur.d + (E ? " · Old " : " · 老币 ") + fmtBtc(cur.ov) + (E ? " BTC · LTH Δ " : " BTC · LTH 净变化 ") + (cur.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(cur.w)) + (E ? " · Profit " : " · 利润 ") + fmtUsd(cur.pr) + " · BTC $" + fmtPrice(cur.p) + (cur.hit ? (E ? " [HIT]" : " [触发]") : "");
       cvMap = { padL: padL, bw: bw, n: n };
     }
 
@@ -753,7 +768,7 @@
       else list.sort(function (a, b) { return (a.f30 == null ? 999 : a.f30) - (b.f30 == null ? 999 : b.f30); });
       var fp = function (v) { return v == null ? '<span style="color:var(--ink3);">—</span>' : '<span class="' + (v < 0 ? "dn" : "up") + '">' + (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + '%</span>'; };
       $("tBody").innerHTML = list.length ? list.map(function (r) {
-        return '<tr data-dd="' + esc(r.d) + '"><td><b>' + esc(r.d) + '</b></td><td class="r dn">' + fmtBtc(r.ov) + ' BTC</td><td class="r ' + (r.w < 0 ? "dn" : "up") + '">' + (r.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(r.w)) + '</td><td class="r">' + fmtUsd(r.pr) + '</td><td class="r">$' + fmtBtc(r.p) + '</td><td class="r">' + fp(r.f7) + '</td><td class="r">' + fp(r.f30) + '</td></tr>';
+        return '<tr data-dd="' + esc(r.d) + '"><td><b>' + esc(r.d) + '</b></td><td class="r dn">' + fmtBtc(r.ov) + ' BTC</td><td class="r ' + (r.w < 0 ? "dn" : "up") + '">' + (r.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(r.w)) + '</td><td class="r">' + fmtUsd(r.pr) + '</td><td class="r">$' + fmtPrice(r.p) + '</td><td class="r">' + fp(r.f7) + '</td><td class="r">' + fp(r.f30) + '</td></tr>';
       }).join("") : '<tr><td colspan="7" class="empty">' + (E ? "No matching movement days in the selected range" : "当前筛选条件下没有符合的异动日") + '</td></tr>';
     }
 
@@ -922,7 +937,7 @@
     $("tBody").addEventListener("click", function (e) {
       var tr = e.target.closest("[data-dd]"); if (!tr) return;
       var row = ROWS.filter(function (x) { return x.d === tr.dataset.dd; })[0]; if (!row) return;
-      $("detailTitle").textContent = row.d + (en() ? " Breakdown by Coin Age (BTC $" : " 各币龄老币移动拆解（BTC $") + fmtBtc(row.p) + (en() ? ")" : "）");
+      $("detailTitle").textContent = row.d + (en() ? " Breakdown by Coin Age (BTC $" : " 各币龄老币移动拆解（BTC $") + fmtPrice(row.p) + (en() ? ")" : "）");
       $("detailGrid").innerHTML = COHORTS.map(function (c, i) { return '<div class="dcell"><small>' + esc(c.l) + '</small><b>' + fmtBtc(row.c[i]) + ' BTC</b></div>'; }).join("");
       $("detailCard").hidden = false;
     });

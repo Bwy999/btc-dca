@@ -516,7 +516,8 @@ const SOURCE_STALE_MS={"价格":30*60*1000,"价格共识":30*60*1000,"资金费�
 const ENDPOINT_LABELS={"bitview.space":"Bitview / BRK","data-api.binance.vision":"Binance","api-gcp.binance.com":"Binance","api.binance.com":"Binance","www.okx.com":"OKX","api.exchange.coinbase.com":"Coinbase","community-api.coinmetrics.io":"Coin Metrics","api.alternative.me":"Alternative.me","stablecoins.llama.fi":"DefiLlama","api.coingecko.com":"CoinGecko","api.bitcoin-data.com":"Bitcoin Data","api.bgeometrics.com":"BGeometrics","bitcoin-data.com":"Bitcoin Data","mempool.space":"mempool.space","gamma-api.polymarket.com":"Polymarket","api.blockchain.info":"Blockchain.com","blockchain.info":"Blockchain.com"};
 let HEALTH={},FALLBACK_HEALTH={},METRIC_PREV={},METRIC_HISTORY={},progActive=false,progN=0,PROG_EST=26,priceTimer=null,fullTimer=null,fetchInFlight=false,priceTickInFlight=false,lastTickAt=0,lastFullAt=0,personalChart=null,personalSeries=null,personalMarkers=null,decisionChart=null,decisionSeries=null,decisionMarkers=null,decisionRange="1Y",decisionMode="D",decisionDataKey="",decisionHalvingTime=null,miningData=null,miningSource="",miningLoading=false,miningRange="1Y",miningHashChart=null,miningHashSeries=null,miningHashDataKey="",miningDiffChart=null,miningDiffSeries=null,miningDiffDataKey="",holderData=null,holderSource="",holderLoading=false,holderPeriod="_24h",holderHistory={},deepLossData=DEEP_LOSS_SEED,deepLossSource="snapshot",deepLossFailAt=0,deepLossLoading=false,moduleHealthRaf=0;
 let ENDPOINT_HEALTH={},HEALTH_FILTER="all",HEALTH_RUNTIME={online:navigator.onLine!==false,storageOk:null,persistent:null,storageUsage:null,storageQuota:null,swState:"检查中",lastSyncAt:0,lastSyncDuration:null,lastSyncOk:null,priceConsensus:null};
-let DAILY=[],STATUS_HISTORY=[],personalDataKey="",personalDefaultLabel="",onPTimer=null,lastHistorySaveAt=0,intelligenceRaf=0,calcSaveTimer=0,ntfTimer=0,SWEEP_PENDING=new Set(),sweepCollect=false,BOOT_PAINTED=false;
+let DAILY=[],STATUS_HISTORY=[],personalDataKey="",personalDefaultLabel="",onPTimer=null,lpManual=false,lastHistorySaveAt=0,intelligenceRaf=0,calcSaveTimer=0,ntfTimer=0,SWEEP_PENDING=new Set(),sweepCollect=false,BOOT_PAINTED=false;
+function syncQuickBuyPrice(price,force=false){const lp=$("lp");if(!lp)return;if((lpManual&&!force)||document.activeElement===lp)return;lp.value=Number.isFinite(+price)&&+price>0?+price:""}
 let bitviewFloorData=BITVIEW_FLOOR_SEED,bitviewFloorSource="snapshot",bitviewFloorLoading=false,bitviewOverviewData=BITVIEW_OVERVIEW_SEED,bitviewOverviewSource="snapshot",bitviewOverviewLoading=false,lthPulseData=BITVIEW_LTH_SEED,lthPulseSource="snapshot",lthPulseLoading=false,lthPsilData=null,lthPsilSource="",lthPsilLoading=false,lthPsilRange="ALL",lthPsilResizeObserver=null,lthPsilPlot=null,costBasisData=null,costBasisSource="",costBasisLoading=false,costBasisRange="ALL",costBasisResizeObserver=null,costBasisPlot=null,capitalizedData=null,capitalizedSource="",capitalizedLoading=false,capitalizedRange="ALL",capitalizedResizeObserver=null,capitalizedPlot=null,custodyData=CUSTODY_SEED,custodySource="snapshot",custodyLoading=false;
 let floorRows=FLOOR_SEED.slice(),floorRange="ALL",floorSource="snapshot",floorStamp="2026-07-23T12:50:25Z",floorLoading=false,floorResizeObserver=null,floorPlot=null;
 let powerHistory=[],powerSource="local",powerProvider="",powerLoading=false,powerResizeObserver=null,powerPlot=null;
@@ -592,7 +593,13 @@ if(!confirm(`导入 ${tsLabel} 的备份？当前本机数据将被覆盖。`))r
 try{const before=JSON.stringify({schema:1,at:Date.now(),state:localStorage.getItem(STATE_KEY),ledger:localStorage.getItem(DCA_LEDGER_KEY)});localStorage.setItem("btc_v25_before_import",before)}catch(_){}
 if(payload.app==="BTC-PERSONAL-DCA"&&payload.state&&typeof payload.state==="object"){
 const ledger=dcaLedgerSanitize(payload.state);if(!ledger)throw new Error("invalid ledger");
-const host=loadState()||{...S};host.dcaLedger=ledger;executionImportPair(host);
+const host=loadState()||{...S};host.dcaLedger=ledger;
+if(!dcaLedgerHasData(ledger)){
+host.log=(Array.isArray(host.log)?host.log:[]).filter(x=>x&&x.source!=="dca-ledger"&&!x.dcaLedgerId);
+host.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...(host.hd||{}),d:0,dc:0,dcCny:0,costSchema:2};
+host.bud={base:0,pull:0,ext:0};
+}
+executionImportPair(host);
 ntf("个人定投账本导入成功，正在重新载入");setTimeout(()=>location.reload(),500);return;
 }
 if(payload.app==="SatsGarden"||(payload.keys&&typeof payload.keys==="object")){
@@ -858,7 +865,7 @@ if(!r.ok)throw new Error(`${base} ${r.status}`);
 const ct=r.headers.get("content-type")||"";
 const data=ct.includes("json")?await r.json():await r.text();
 resolve({base,data});
-},reject);
+}).catch(reject);
 };
 if(i===0)start();
 else hedgeTimers.push(setTimeout(start,i*650));
@@ -1903,7 +1910,7 @@ function arrangeDashboard(){const market=$("market"),marketDivider=$("marketDivi
 function moduleIsReady(id){const el=$(id);return!!(el&&(el.dataset.ready==="1"||el.dataset.lazyVisible==="1"))}
 function renderInitializedPriceViews(){renderBitviewOverview();if(moduleIsReady("costbasis"))renderCostBasisPrice();if(moduleIsReady("coststate"))renderCostStructureState();if(moduleIsReady("decision"))renderDecisionChart();if(moduleIsReady("powerlaw"))renderPowerLaw();if(moduleIsReady("floor")){renderBitviewFloor();renderFloorSummary();drawFloorChart()}if(moduleIsReady("capitalized"))drawCapitalizedChart();if($("personal")&&$("personal").open)renderPersonalChart()}
 function paintSpotEarly(price,change,source){
-if(!(price>0))return;S.manualPrice=false;S.price=Math.round(price);rollInput($("bp"),S.price);if(document.activeElement!==$("lp"))$("lp").value=S.price;
+if(!(price>0))return;S.manualPrice=false;S.price=Math.round(price);rollInput($("bp"),S.price);syncQuickBuyPrice(S.price);
 if(Number.isFinite(change))renderPriceDelta24(change);
 lastTickAt=Date.now();setLiveStatus("loading",`${source||"现货"} 已连接 · 正在完成全量指标`);renderPriceSpark();renderInitializedPriceViews()
 }
@@ -2507,7 +2514,7 @@ if(d.mvrv!=null||d.realized!=null||d.balanced!=null||d.transfer!=null)saveValuat
 if(d.price>0){
 S.manualPrice=false;S.price=Math.round(d.price);
 rollInput($("bp"),S.price);
-if(document.activeElement!==$("lp"))$("lp").value=S.price;
+syncQuickBuyPrice(S.price);
 }
 if(d.change24h!=null)renderPriceDelta24(d.change24h);
 if(d.ahr999){const sc=ahr999ToSc(d.ahr999);$("d0").value=sc;$("r0").textContent=d.ahr999.toFixed(3);S.dims[0]=sc}
@@ -2627,7 +2634,7 @@ $("confKpi").textContent=conf.label;$("confKpi").style.color="";setStatusDot("co
 const rs=[],ahrK=1,costSnap={...COST_STATE_META[shared.classified.state],state:shared.classified.state,trusted:shared.cost.trusted,valid:shared.cost.valid};if(costSnap&&costSnap.state!=="WAITING")rs.push([`成本 ${costSnap.short} · ${costSnap.valid}/4 组有效`,costSnap.trusted&&costSnap.tone!=="bad"?"":"warn"]);if(!ready)rs.push([`可靠 ${model.reliable}/7 · 有效 ${model.coverage.toFixed(1)}/7`,"warn"]);else if(conf.key==="low")rs.push(["部分指标缺失","warn"]);if(ahr!=null)rs.push([`AHR ${ahr.toFixed(3)} · ${ahr<.45*ahrK?"深度低估":ahr<1.2*ahrK?"低估":ahr<5*ahrK?"偏热":"高估"}`,ahr>=5*ahrK?"warn":""]);if(wm>0)rs.push([`价格/200WMA ${(S.price/wm).toFixed(2)}x`,S.price/wm>2.5?"warn":""]);if(Number.isFinite(sp))rs.push([`SOPR ${sp.toFixed(3)}`,sp>1.05?"warn":""]);if(Number.isFinite(lth))rs.push([`LTH-NUPL ${lth.toFixed(3)}`,lth<.1?"warn":""]);if(Number.isFinite(lthPsil))rs.push([`LTH_PSIL ${lthPsil.toFixed(2)}%`,lthPsil>=30?"warn":""]);if(st)rs.push([st.d7>=0?`稳定币7日 ${fmtUsdB(st.d7)}`:`稳定币7日 ${fmtUsdB(st.d7)}`,st.d7<0?"warn":""]);const funding=healthWeight(HEALTH["资金费率"])>=.5?+(S.raw&&S.raw.fundingRate):null;if(Number.isFinite(funding)&&Math.abs(funding)>.0003)rs.push(["永续杠杆拥挤","warn"]);if(!rs.length)rs.push(["等待更多有效数据","neutral"]);$("actionReasons").innerHTML=rs.slice(0,6).map(r=>`<span class="reason ${r[1]}">${r[0]}</span>`).join("");renderDailyChanges();renderIntelligence();renderBitviewOverview();
 if(moduleIsReady("coststate"))renderCostStructureState();
 }
-function onP(){S.manualPrice=true;S.price=parsePrice($("bp").value);$("lp").value=S.price;clearTimeout(onPTimer);onPTimer=setTimeout(renderPriceDerived,300)}
+function onP(){S.manualPrice=true;S.price=parsePrice($("bp").value);syncQuickBuyPrice(S.price);clearTimeout(onPTimer);onPTimer=setTimeout(renderPriceDerived,300)}
 function trig(persist=true,render=true){const v=+$("rh").value,hi=v>0?v:(S.rh>0?S.rh:0);S.rh=hi;if(!(hi>0&&S.price>0)){$("rhd").textContent=hi>0?hi.toLocaleString():"--";$("cp").textContent=S.price>0?"现价 $"+S.price.toLocaleString():"现价 --";$("dp2").textContent="--";$("tb").innerHTML='<div class="log-empty">价格与自动锚点就绪后生成回撤档位</div>';if(persist)saveState();upB();if(render)renderAction();return}const cur=S.price,dp=(hi-cur)/hi*100;$("rhd").textContent=hi.toLocaleString();$("cp").textContent="现价 $"+cur.toLocaleString();$("dp2").textContent=dp>0?"-"+dp.toFixed(1)+"%":"+"+Math.abs(dp).toFixed(1)+"%";$("dp2").style.color=dp>0?"var(--market-negative)":"var(--market-positive)";const sig=typeof extraSignal==="function"?extraSignal():{on:false},firstOpen=TR.find(t=>!triggerDone(t.p));$("tb").innerHTML='<div class="log-empty" style="text-align:left">触发条件：今日结论为底部区域（底部区或 AHR999 &lt; 0.45），每期最多一档。</div>'+TR.map(t=>{const tp=Math.round(hi*(1-t.p)),fire=sig.on&&t===firstOpen,done=triggerDone(t.p),remaining=executionSlotRemaining(t.p),pill=done?'<span class="pill done">已执行</span>':fire?'<span class="pill fire">触发</span>':'<span class="pill wait">等待</span>';return `<div class="trig"><div class="trig-pct">跌${Math.round(t.p*100)}%</div><div class="trig-price num" style="${fire&&!done?"color:var(--market-negative)":""}">$${tp.toLocaleString()}</div><div class="trig-amt num">¥${done?t.a:remaining}</div>${pill}</div>`}).join("");if(persist)saveState();upB();if(render)renderAction()}
 function upB(){executionProject();const b=S.bud;$("u0").textContent=b.base;$("u1").textContent=b.pull;$("u2").textContent=b.ext;$("b0").style.width=Math.min(100,b.base/10)+"%";$("b1").style.width=Math.min(100,b.pull/7)+"%";$("b2").style.width=Math.min(100,b.ext/3)+"%";const p=pendingTriggers(),left=Math.max(0,2000-b.base-b.pull-b.ext),pull=Math.min(left,Math.max(0,700-b.pull),p.filter(t=>t.k==="pull").reduce((a,t)=>a+t.a,0)),ext=Math.min(Math.max(0,left-pull),Math.max(0,300-b.ext),p.filter(t=>t.k==="ext").reduce((a,t)=>a+t.a,0));$("pendingPull").textContent="¥"+pull;$("pendingExt").textContent="¥"+ext;if(typeof renderFocusPlan==="function")renderFocusPlan()}
 function upH2(){try{setTimeout(()=>{if(typeof renderFocusPlan==="function")renderFocusPlan()},0)}catch(e){}const h=S.hd,fx=Math.max(.01,+S.fx||7.1),dCost=Math.max(0,+h.dcCny||0),dAvgCny=h.d>0?dCost/h.d:0,dAvgUsd=dAvgCny/fx,pnl=dAvgUsd>0&&S.price>0?(S.price/dAvgUsd-1)*100:null,lCost=Math.max(0,+h.lcCny||0),lAvgCny=h.l>0?lCost/h.l:0,lAvgUsd=lAvgCny/fx;$("hd").textContent=(+h.d||0).toFixed(4)+" BTC";$("hdc").innerHTML=`总成本 ¥${Math.round(dCost).toLocaleString("zh-CN")} · 均价 ¥${Math.round(dAvgCny).toLocaleString("zh-CN")} / $${Math.round(dAvgUsd).toLocaleString("en-US")}`+(pnl==null?"":` · <span style="color:${pnl>=0?"var(--market-positive)":"var(--market-negative)"};font-weight:700">${pnl>=0?"+":""}${pnl.toFixed(1)}%</span>`);$("hl").textContent=(+h.l||0).toFixed(4)+" BTC";$("hlc").textContent=`总成本 ¥${Math.round(lCost).toLocaleString("zh-CN")} · 均价 ¥${Math.round(lAvgCny).toLocaleString("zh-CN")} / $${Math.round(lAvgUsd).toLocaleString("en-US")}`;$("hibit").textContent=Math.max(0,+h.ibit||0).toLocaleString()+" 股";$("hgrid").textContent=`${fmtPriceK(+h.gridLo||0)} – ${fmtPriceK(+h.gridHi||0)}`;renderLedgerSyncState();render21M()}
@@ -3646,8 +3653,8 @@ box.innerHTML=card("uniform","平价 DCA","固定 1×",L.rA,L.eqA,L.btcA,sim.ddA
 if(delta){const candidates=[{name:"AHR999 经典",eq:L.eqB,btc:L.btcB},{name:"新拟合 AHR999",eq:L.eqC,btc:L.btcC},{name:"连续加权",eq:L.eqD,btc:L.btcD}].sort((a,b)=>b.eq-a.eq),best=candidates[0],dM=best.eq-L.eqA,dB=best.btc-L.btcA;delta.hidden=false;delta.querySelector("p").innerHTML=`<span class="dcaexp-verdict-main">当前起点最佳 <b>${best.name}</b><em>较平价 ${dM>=0?"领先":"落后"} ${dcaLabCny(Math.abs(dM))}</em></span><span class="dcaexp-verdict-sub num">期末持币 ${dB>=0?"多":"少"} ${Math.abs(dB).toFixed(6)} BTC · 四种策略承诺资金同为 ${dcaLabCny(L.inv)}</span>${dcaLabConclusion(sim,L)}`}}
 function dcaLabConclusion(sim,L){
 // V26.4.15：用一句话说明这段时间策略差距大不大、来自哪里
-try{const first=sim.path[0].m,last=sim.path.at(-1).m,rows=dcaLabMonths.filter(r=>r.m>=first&&r.m<=last&&Number.isFinite(r.ahr));if(!rows.length)return"";
-const lo=rows.filter(r=>r.ahr<.45).length,mid=rows.filter(r=>r.ahr>=.45&&r.ahr<1.2).length,hi=rows.filter(r=>r.ahr>=1.2).length,eqs=[L.eqA,L.eqB,L.eqC,L.eqD],spread=(Math.max(...eqs)-Math.min(...eqs))/L.eqA,best=Math.max(L.eqB,L.eqC,L.eqD)/L.eqA-1;
+try{const rows=(sim&&Array.isArray(sim.path)?sim.path:[]).filter(r=>Number.isFinite(r.ahrClassic));if(!rows.length)return"";
+const lo=rows.filter(r=>r.ahrClassic<.45).length,mid=rows.filter(r=>r.ahrClassic>=.45&&r.ahrClassic<1.2).length,hi=rows.filter(r=>r.ahrClassic>=1.2).length,eqs=[L.eqA,L.eqB,L.eqC,L.eqD],spread=(Math.max(...eqs)-Math.min(...eqs))/L.eqA,best=Math.max(L.eqB,L.eqC,L.eqD)/L.eqA-1;
 const txt=spread<.02?`这段时间 AHR999 有 ${Math.round(mid/rows.length*100)}% 的月份在 0.45–1.2，四种策略差别不大（最多相差 ${(spread*100).toFixed(1)}%）。`
 :`差距明显：最佳策略比平价${best>=0?"多":"少"} ${(Math.abs(best)*100).toFixed(1)}%。AHR999 低于 0.45 的 ${lo} 个月多买、高于 1.2 的 ${hi} 个月少买，是差距的主要来源。`;
 return `<span class="dcaexp-verdict-note">${txt}</span>`}catch(e){return""}
@@ -3740,11 +3747,12 @@ const raw=candidates.sort((a,b)=>(+b.updatedAt||0)-(+a.updatedAt||0))[0];
 if(!raw)return null;
 const state=dcaLedgerSanitize(raw);if(!dcaLedgerHasData(state))return null;
 const funds=state.baseline.btc>0||state.baseline.usdt>0||state.baseline.usdc>0||state.baseline.totalCny>0;
-const baseAt=dcaLabDate(raw.baseline?.at);
+const baseValid=dcaLabDate(raw.baseline?.at)!=null;
+const baseAt=baseValid?new Date(String(raw.baseline.at)+"T00:00:00").getTime():null;
 const initialRate=+(raw.baseline?.legacyRate||raw.baseline?.cnyRate||raw.settings?.defaultRate);
 const invalid=!Array.isArray(raw.orders)||(raw.orders||[]).some(r=>!r||!r.id||!['btc','c2c'].includes(r.type)||!['USDT','USDC'].includes(r.coin))||
 ((state.baseline.usdt>0||state.baseline.usdc>0)&&!(Number.isFinite(initialRate)&&initialRate>0))||
-(funds&&(baseAt==null||state.orders.some(r=>r.at<baseAt)));
+(funds&&(!Number.isFinite(baseAt)||state.orders.some(r=>r.at<baseAt)));
 return{state,derived:deriveDcaLedger(state),invalid};
 }
 function reviewReadPurchases(fx=reviewSettings().fx,now=Date.now()){
@@ -3755,7 +3763,7 @@ const baseline=ledger?+ledger.state.baseline.btc||0:Math.max(0,(+S.hd?.d||0)-inp
 let costIssue=!!ledger?.invalid;
 if(ledger){
 const pool={USDT:+ledger.state.baseline.usdt||0,USDC:+ledger.state.baseline.usdc||0};
-[...ledger.state.orders].sort((a,b)=>a.at-b.at).forEach(r=>{
+[...ledger.state.orders].sort((a,b)=>(a.at-b.at)||((a.type==='c2c'?-1:1)-(b.type==='c2c'?-1:1))).forEach(r=>{
 if(!(Number.isFinite(r.at)&&r.at>0&&r.at<=now))costIssue=true;
 if(r.type==='c2c'){if(!(r.stable>0&&r.cny>0))costIssue=true;pool[r.coin]+=r.stable;}
 else{if(pool[r.coin]+1e-8<r.spent)costIssue=true;pool[r.coin]-=r.spent;}
@@ -4106,20 +4114,31 @@ if(row.current)return row.manual?(en?"Manual Price":"手动试算价"):(en?"Spot
 if(row.time==null)return selected?(en?`Cached #${index+1}`:`缓存样本 ${index+1}`):(en?"Recent Cache":"最近缓存样本");
 return `${focusDay(row.time)} · ${en?"Close":"收盘"}`;
 }
+function showAhrCloseZone(row){
+const en=window.BTC_LANG==="en";
+const zEl=document.getElementById("homeAhrReadZone"),vEl=document.getElementById("homeAhrReadValue"),bEl=document.getElementById("homeAhrZoneBrief");
+if(!row||!Number.isFinite(row.value)){
+if(zEl){zEl.textContent="";zEl.style.color=""}
+if(vEl){vEl.style.color=""}
+if(bEl){bEl.textContent=en?"Insufficient history":"可用日线不足";bEl.style.color=""}
+return;
+}
+const low=Number.isFinite(row.low)?row.low:.45,high=Number.isFinite(row.high)?row.high:1.2,risk=Number.isFinite(row.risk)?row.risk:high*5/1.2;
+const zIdx=row.value<low?0:row.value<high?1:row.value<risk?2:3;
+const zNames=en?["Deep Value","Long-Term Value","Running Warm","Overvalued Risk"]:["深度低估","长期低估","估值偏热","高估风险"];
+const fmtT=v=>Number.isInteger(v)?String(v):String(+v.toFixed(2));
+const zRanges=[`<${fmtT(low)}`,`${fmtT(low)}–${fmtT(high)}`,`${fmtT(high)}–${fmtT(risk)}`,`≥${fmtT(risk)}`];
+const zCols=["var(--market-positive)","var(--sg-zone-val)","var(--market-caution)","var(--market-negative)"];
+if(zEl){zEl.textContent=zNames[zIdx];zEl.style.color=zCols[zIdx]}
+if(vEl){vEl.style.color=zCols[zIdx]}
+if(bEl){bEl.textContent=en?`Status: ${zNames[zIdx]} (${zRanges[zIdx]})`:`收盘区间：${zNames[zIdx]}（${zRanges[zIdx]}）`;bEl.style.color=""}
+}
 function focusChartRead(kind,index=null){
 const p=focusPlot(kind);if(!p)return;
 const selected=index!=null,i=selected?Math.max(0,Math.min(p.rows.length-1,index)):p.rows.length-1,row=p.rows[i],ids=FOCUS_CHARTS[kind];
 p.index=i;p.selected=selected;
 focusText(ids.date,focusReadLabel(kind,row,i,selected));focusText(ids.value,kind==="ahr"?row.value.toFixed(3):focusMoney(row.value));
-if(kind==="ahr"){
-const en=window.BTC_LANG==="en";
-const zIdx=row.value<row.low?0:row.value<row.high?1:row.value<row.risk?2:3;
-const zNames=en?["Deep Value","Long-Term Value","Running Warm","Overvalued Risk"]:["深度低估","长期低估","估值偏热","高估风险"];
-const zCols=["var(--market-positive)","var(--sg-zone-val)","var(--market-caution)","var(--market-negative)"];
-const zEl=document.getElementById("homeAhrReadZone"),vEl=document.getElementById("homeAhrReadValue");
-if(zEl){zEl.textContent=zNames[zIdx];zEl.style.color=zCols[zIdx]}
-if(vEl){vEl.style.color=zCols[zIdx]}
-}
+if(kind==="ahr")showAhrCloseZone(row);
 p.cross.setAttribute("visibility",selected?"visible":"hidden");
 if(selected){const px=p.geometry.x(row,i);p.rule.setAttribute("x1",px);p.rule.setAttribute("x2",px);p.point.setAttribute("cx",px);p.point.setAttribute("cy",p.geometry.y(row.value))}
 }
@@ -4328,8 +4347,7 @@ stats.innerHTML=`<span>${en?"Low":"区间低点"}<b>${low}</b></span><span>${en?
 }
 }
 if(rows.length<2){
-focusText("homeAhrReadZone","");
-focusText("homeAhrZoneBrief",en?"Insufficient history":"可用日线不足");
+showAhrCloseZone(null);
 }
 const ready=rows.length>=2;
 svg.dataset.ready=String(ready);
@@ -4341,16 +4359,7 @@ if(!ready){focusAhrPlot=null;delete focusDrawErrors.ahr;svg.replaceChildren();sv
 const first=rows[0],last=rows.at(-1);
 // The latest close remains readable while its tab is temporarily offscreen.
 focusText("homeAhrReadDate",`${en?"Daily Close · ":"日线收盘 · "}${focusDay(last.time)}`);focusText("homeAhrReadValue",last.value.toFixed(3));
-{
-const zIdx=last.value<last.low?0:last.value<last.high?1:last.value<last.risk?2:3;
-const zNames=en?["Deep Value","Long-Term Value","Running Warm","Overvalued Risk"]:["深度低估","长期低估","估值偏热","高估风险"];
-const zRanges=["<0.45","0.45–1.2","1.2–5","≥5"];
-const zCols=["var(--market-positive)","var(--sg-zone-val)","var(--market-caution)","var(--market-negative)"];
-const zEl=document.getElementById("homeAhrReadZone"),vEl=document.getElementById("homeAhrReadValue"),bEl=document.getElementById("homeAhrZoneBrief");
-if(zEl){zEl.textContent=zNames[zIdx];zEl.style.color=zCols[zIdx]}
-if(vEl){vEl.style.color=zCols[zIdx]}
-if(bEl){bEl.textContent=en?`Status: ${zNames[zIdx]} (${zRanges[zIdx]})`:`收盘区间：${zNames[zIdx]}（${zRanges[zIdx]}）`}
-}
+showAhrCloseZone(last);
 const scaleTxt=focusAhrRange>0&&focusAhrRange<=90?(en?"Linear scale":"线性坐标"):(en?"Log scale":"对数坐标");
 focusText("homeAhrChartMeta",en?`${focusDay(first.time)} — ${focusDay(last.time)} · ${scaleTxt} · Thresholds 0.45 / 1.2 / 5 · Drag to inspect`:`${focusDay(first.time)} — ${focusDay(last.time)} · ${scaleTxt} · 固定阈值 0.45 / 1.2 / 5 · 按住查看任一日`);
 focusText("homeAhrChartHint",en?"Drag to inspect, release for latest · Fixed thresholds 0.45 / 1.2 / 5 · UTC":"按住查看，松开恢复最新 · 固定分界 0.45 / 1.2 / 5 · UTC");
@@ -4453,13 +4462,21 @@ for(const id of ["ahr","today"]){const el=document.getElementById(id);if(el)obse
 }
 /* Update diagnostics are memory-only: never modify ledger, preferences or backups. */
 const APP_UPDATE = {server:null,worker:null,controller:null,checkedAt:0,busy:false,applying:false,ready:false,status:"尚未核对",detail:"手动核对不会重新载入页面。",pending:null};
+const APP_BUILD_RE=/^(\d+)\.(\d+)(?:\.(\d+))?-(\d{8})$/;
+function parseAppBuild(v){
+const m=typeof v==="string"?v.match(APP_BUILD_RE):null;
+return m?[+m[1],+m[2],m[3]?+m[3]:0,+m[4]]:null;
+}
 function updateBuild(text){
-const m=String(text).match(/\b(?:BUILD_ID|SW_BUILD)\s*=\s*["'](\d+\.\d+\.\d+-\d{8})["']/);
+const m=String(text).match(/\b(?:BUILD_ID|SW_BUILD)\s*=\s*["'](\d+\.\d+(?:\.\d+)?-\d{8})["']/);
 return m?m[1]:null;
 }
 function compareAppBuild(a,b){
-const parse=x=>/^\d+\.\d+\.\d+-\d{8}$/.test(x||"")?x.split(/[.-]/).map(Number):null;
-const aa=parse(a),bb=parse(b);if(!aa||!bb)return null;
+const aa=parseAppBuild(a),bb=parseAppBuild(b);if(!aa||!bb)return null;
+if((aa[0]===28&&bb[0]===2)||(aa[0]===2&&bb[0]===28)){
+if(aa[3]!==bb[3])return aa[3]>bb[3]?1:-1;
+return aa[0]===2?1:-1;
+}
 for(let i=0;i<aa.length;i++)if(aa[i]!==bb[i])return aa[i]>bb[i]?1:-1;
 return 0;
 }
@@ -4607,7 +4624,7 @@ const CHANGE_VALUE_KEYS=["price","index","dma200","low","high","risk","sth","tmm
 let changeMemory={schema:1,baselines:{},events:[],savedAt:0},changeQueue=Promise.resolve(),changeStorageNote="等待有效观察",changeFilter="all",changeShown=20;
 function changeSnapshot(raw,now=Date.now()){
 if(!raw||!Object.hasOwn(CHANGE_STREAMS,raw.stream)||!Number.isFinite(raw.at)||raw.at<=0||raw.at>now+1000)return null;
-if(typeof raw.rules!=="string"||!raw.rules.length||raw.rules.length>150||!/^\d+\.\d+\.\d+-\d{8}$/.test(raw.build||""))return null;
+if(typeof raw.rules!=="string"||!raw.rules.length||raw.rules.length>150||!APP_BUILD_RE.test(raw.build||""))return null;
 if(raw.stream==="cost"?!CHANGE_COSTS.includes(raw.state):!Number.isInteger(raw.state)||raw.state<0||raw.state>3)return null;
 const values={};for(const key of CHANGE_VALUE_KEYS)if(typeof raw.values?.[key]==="number"&&Number.isFinite(raw.values[key])&&raw.values[key]>=0)values[key]=raw.values[key];
 if(!(values.price>0)||raw.stream!=="cost"&&!(values.index>0&&values.dma200>0&&values.low>0&&values.high>values.low&&values.risk>values.high))return null;
@@ -4845,7 +4862,7 @@ if(!$("cycleDrawdown"))return;
 cycleModel=cycleBuild(cycleRows,cycleQuote());
 const latest=cycleRows.at(-1),stale=latest&&Date.now()/1000-latest.time>3*CYCLE_DAY;
 $("cycleDataStatus").textContent=cycleBusy?"历史更新中…":cycleError|| (latest?(stale?"历史较旧 · ":"历史数据日 ")+cycleDate(latest.time):"等待历史数据");
-const refresh=$("cycleRefresh");refresh.disabled=cycleBusy;refresh.textContent=cycleBusy?"更新中":"更新";refresh.setAttribute("aria-busy",String(cycleBusy));
+const refresh=$("cycleRefresh");refresh.disabled=cycleBusy;refresh.textContent=window.BTC_LANG==="en"?(cycleBusy?"Syncing…":"Sync"):(cycleBusy?"更新中":"更新");refresh.setAttribute("aria-busy",String(cycleBusy));
 document.querySelectorAll("[data-cycle-scale]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cycleScale===cycleScale)));
 $("cycleSource").textContent=latest?`${cycleProvider||"历史数据"} · ${cycleOrigin||"本页数据"} · ${cycleProvider==="Bitview / BRK"?"USD 日收盘价":"USD 日参考价"} · ${cycleDate(cycleRows[0].time)} — ${cycleDate(latest.time)}（UTC） · 历史每6小时检查${cycleMemoryOnly?" · 缓存未保存，本页暂存":""}。${cycleFailures.length?cycleFailures.join("；")+"。":""}虚线端点为有效站内报价，不改写历史。`:"数据未就绪时不显示示例收益或模拟历史。";
 $("cycleCards").innerHTML=cycleModel.map(c=>{
@@ -5718,10 +5735,11 @@ const base={id:String(o.id||`${Date.now().toString(36)}${Math.random().toString(
 if(o.type==="c2c")return{...base,cny:Math.max(0,dcaLedgerNum(o.cny)),stable:Math.max(0,dcaLedgerNum(o.stable)),provider:String(o.provider||"C2C").slice(0,40)};
 return{...base,...(dcaLedgerNum(o.fxAtSync)>0?{fxAtSync:dcaLedgerNum(o.fxAtSync)}:{}),spent:Math.max(0,dcaLedgerNum(o.spent)),price:Math.max(0,dcaLedgerNum(o.price)),btc:Math.max(0,dcaLedgerNum(o.btc)),strategy:["base","pull","ext"].includes(o.strategy)?o.strategy:"base",cold:o.cold===true};
 }
+function dcaLedgerTodayLocal(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function dcaLedgerSanitize(x){
 if(!x||typeof x!=="object")return null;
 const b=x.baseline||{},s=x.settings||{},legacyRate=Math.max(.01,dcaLedgerNum(b.legacyRate)||dcaLedgerNum(b.cnyRate)||dcaLedgerNum(s.defaultRate)||7.1),hasTotal=Object.prototype.hasOwnProperty.call(b,"totalCny"),legacyTotal=Math.max(0,dcaLedgerNum(b.btc))*Math.max(0,dcaLedgerNum(b.avgPrice))*legacyRate;
-return{schema:2,baseline:{at:/^\d{4}-\d{2}-\d{2}$/.test(String(b.at||""))?String(b.at):new Date().toISOString().slice(0,10),btc:Math.max(0,dcaLedgerNum(b.btc)),totalCny:Math.max(0,hasTotal?dcaLedgerNum(b.totalCny):legacyTotal),usdt:Math.max(0,dcaLedgerNum(b.usdt)),usdc:Math.max(0,dcaLedgerNum(b.usdc)),legacyRate,...(Array.isArray(b.legacyBudgetKeys)?{legacyBudgetKeys:b.legacyBudgetKeys.filter(k=>typeof k==="string")}:{})},orders:(Array.isArray(x.orders)?x.orders:[]).map(dcaLedgerSafeOrder).filter(Boolean),settings:{fallbackFx:Math.max(.01,dcaLedgerNum(s.fallbackFx)||dcaLedgerNum(s.defaultRate)||legacyRate||7.1)},updatedAt:Math.max(0,dcaLedgerNum(x.updatedAt))};
+return{schema:2,baseline:{at:/^\d{4}-\d{2}-\d{2}$/.test(String(b.at||""))?String(b.at):dcaLedgerTodayLocal(),btc:Math.max(0,dcaLedgerNum(b.btc)),totalCny:Math.max(0,hasTotal?dcaLedgerNum(b.totalCny):legacyTotal),usdt:Math.max(0,dcaLedgerNum(b.usdt)),usdc:Math.max(0,dcaLedgerNum(b.usdc)),legacyRate,...(Array.isArray(b.legacyBudgetKeys)?{legacyBudgetKeys:b.legacyBudgetKeys.filter(k=>typeof k==="string")}:{})},orders:(Array.isArray(x.orders)?x.orders:[]).map(dcaLedgerSafeOrder).filter(Boolean),settings:{fallbackFx:Math.max(.01,dcaLedgerNum(s.fallbackFx)||dcaLedgerNum(s.defaultRate)||legacyRate||7.1)},updatedAt:Math.max(0,dcaLedgerNum(x.updatedAt))};
 }
 function readDcaLedger(){
 const candidates=[];
@@ -5741,7 +5759,19 @@ function dcaLedgerView(){const state=readDcaLedger();return dcaLedgerHasData(sta
 function writeDcaLedger(state){state.updatedAt=Date.now();localStorage.setItem(DCA_LEDGER_KEY,JSON.stringify(state));S.dcaLedger=state}
 function syncDcaLedgerToMain(persist=true){
 if(!executionStorageOK)return null;
-const view=dcaLedgerView();if(!view)return null;
+const view=dcaLedgerView();
+if(!view){
+const rawLedger=readDcaLedger();
+const hadSynced=Array.isArray(S.log)&&S.log.some(x=>x&&(x.source==="dca-ledger"||x.dcaLedgerId));
+const prevHostHadLedger=dcaLedgerHasData(dcaLedgerSanitize(S.dcaLedger));
+if(rawLedger&&!dcaLedgerHasData(rawLedger)&&(hadSynced||prevHostHadLedger)){
+S.log=(Array.isArray(S.log)?S.log:[]).filter(x=>x&&x.source!=="dca-ledger"&&!x.dcaLedgerId);
+S.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...S.hd,d:0,dc:0,dcCny:0,costSchema:2};
+S.dcaLedger=rawLedger;
+if(S.executionV25)executionProject();if(persist)saveState();
+}
+return null;
+}
 const {state,derived:d}=view,generated=state.orders.filter(o=>o.type==="btc").map(o=>{const a=d.alloc.get(o.id)||{cny:o.spent*dcaLedgerRateAt(state,o.at,o.coin,d.currentRate)},dt=new Date(o.at),mo=dt.getFullYear()+"年"+(dt.getMonth()+1)+"月";return{ts:o.at,dt:dt.toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}),t:o.strategy,a:Math.round(a.cny*100)/100,p:o.price,b:o.btc,mo,tp:null,cold:o.cold,source:"dca-ledger",dcaLedgerId:o.id}}),old=(Array.isArray(S.log)?S.log:[]).filter(x=>x&&x.source!=="dca-ledger"&&!x.dcaLedgerId);
 S.log=[...generated.map(r=>executionResolve(r,S.executionV25&&S.executionV25.bindings)),...old].sort((a,b)=>(+b.ts||0)-(+a.ts||0));S.hd={d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000,...S.hd,d:d.btc,dc:d.avgUsd,dcCny:d.btcCostCny,costSchema:2};S.dcaLedger=state;
 const month=mstr(),bud={base:0,pull:0,ext:0};generated.filter(x=>x.mo===month).forEach(x=>{bud[x.t]=(bud[x.t]||0)+(+x.a||0)});S.month=month;S.bud=bud;
@@ -5753,7 +5783,23 @@ if(view){if(note){note.classList.add("synced");note.innerHTML=`已同步完整 D
 else{if(note){note.classList.remove("synced");note.innerHTML='主站轻量账本 · 可手工记录人民币买入 <a href="./dca.html">打开完整 DCA 账本</a>'}if(btn)btn.textContent="买入";fields.forEach(x=>{if(x)x.disabled=false});if($("ledgerModalNote"))$("ledgerModalNote").textContent="人民币总成本用于计算真实持仓均价。"}
 }
 function setDcaLedgerCold(id,cold){
-const state=readDcaLedger(),o=state&&state.orders.find(x=>x.id===id&&x.type==="btc");if(!o)return false;o.cold=cold;try{writeDcaLedger(state);syncDcaLedgerToMain(false);saveState();return true}catch(e){return false}
+const state=readDcaLedger(),o=state&&state.orders.find(x=>x.id===id&&x.type==="btc");if(!o)return false;
+const prevLedgerRaw=(()=>{try{return localStorage.getItem(DCA_LEDGER_KEY)}catch(_){return null}})();
+const prevLog=S.log,prevHd=S.hd,prevLedger=S.dcaLedger,prevMonth=S.month,prevBud=S.bud;
+o.cold=cold;
+try{
+writeDcaLedger(state);syncDcaLedgerToMain(false);
+if(!saveState()){
+try{if(prevLedgerRaw==null)localStorage.removeItem(DCA_LEDGER_KEY);else localStorage.setItem(DCA_LEDGER_KEY,prevLedgerRaw)}catch(_){}
+S.log=prevLog;S.hd=prevHd;S.dcaLedger=prevLedger;S.month=prevMonth;S.bud=prevBud;
+return false;
+}
+return true;
+}catch(e){
+try{if(prevLedgerRaw==null)localStorage.removeItem(DCA_LEDGER_KEY);else localStorage.setItem(DCA_LEDGER_KEY,prevLedgerRaw)}catch(_){}
+S.log=prevLog;S.hd=prevHd;S.dcaLedger=prevLedger;S.month=prevMonth;S.bud=prevBud;
+return false;
+}
 }
 function logTimestamp(l,i){if(+l.ts>0)return+l.ts;const mo=String(l.mo||"").match(/(\d{4})年(\d{1,2})月/),n=String(l.dt||"").match(/\d+/g)||[];if(mo&&n.length>=2){const y=+mo[1],m=+n[0]||+mo[2],d=+n[1]||1,h=+n[2]||12,mi=+n[3]||0,ts=new Date(y,m-1,d,h,mi).getTime();if(ts>0)return ts}return Date.now()-i*86400000}
 function personalCurveData(){
@@ -6311,10 +6357,10 @@ function upG(){const p=S.price,g=Math.max(1,+S.hd.goal||300000),pct=Math.min(100
 function logB(){
 if(dcaLedgerView()){location.href="./dca.html";return}
 ensureMonth(false);
-const view=executionView(),a=Number($("la").value),type=$("ltype").value,price=Number($("lp").value)||S.price;
+const view=executionView(),a=Number($("la").value),type=$("ltype").value,rawLp=String($("lp").value||"").trim(),price=Number(rawLp);
 if(!view.ready){ntf("请先核对预算和存储状态");return}
 if(!Object.hasOwn(EXEC_LIMITS,type)||!Number.isFinite(a)||a<=0||Math.abs(a-executionRound(a))>.00001){ntf("请输入有效金额，最多两位小数");return}
-if(!Number.isFinite(price)||price<=0){ntf("请输入实际成交价格");return}
+if(rawLp===""||!Number.isFinite(price)||price<=0){ntf(window.BTC_LANG==="en"?"Please enter a valid execution price":"请输入有效成交价格");return}
 if(!Number.isFinite(+S.fx)||+S.fx<=0){ntf("请先在持仓设置中核对有效汇率");return}
 if(view.bud[type]+a>EXEC_LIMITS[type]+.005||view.total+a>2000.005){ntf("超出本月预算上限");return}
 const choice=type==="base"?null:$("executionSlot").value;
@@ -6326,6 +6372,7 @@ S.log.unshift({v25Id:executionId(),ts:now,dt:new Date(now).toLocaleString("zh-CN
 S.hd.dcCny=Math.max(0,+S.hd.dcCny||0)+a;S.hd.d=Math.max(0,+S.hd.d||0)+btc;
 S.hd.dc=S.hd.d>0?S.hd.dcCny/(Math.max(.01,+S.fx||7.1)*S.hd.d):0;S.hd.costSchema=2;
 }))return;
+lpManual=false;syncQuickBuyPrice(S.price,true);
 executionRefresh();upH2();renderPersonalChart();$("la").value="";ntf("已记账；没有发起交易，记得核对提币");
 }
 function upHigh(){if(!(S.price>0)){ntf("实时价格就绪后再锚定");return}S.rh=S.price;S.rhManual=true;$("rh").value=S.price;updateAnchorMode();saveState();trig();ntf("锚点已锁定 $"+S.price.toLocaleString())}
@@ -6337,7 +6384,19 @@ ntf("预算已按实际流水核对；不会清零已执行金额");
 let modalReturnFocus=null;
 function oe(){const h=S.hd,synced=!!dcaLedgerView();modalReturnFocus=document.activeElement;[$("ed0").value,$("ed1").value,$("ed2").value,$("ed3").value,$("ed5").value,$("ed6").value,$("ed7").value,$("ed8").value]=[h.d,h.dcCny,h.l,h.lcCny,h.ibit,h.gridLo,h.gridHi,h.goal];$("ed0").disabled=$("ed1").disabled=synced;$("ed4").value=S.fx||7.1;renderLedgerSyncState();$("em").style.display="flex";requestAnimationFrame(()=>(synced?$("ed2"):$("ed0")).focus())}
 function ce(){const m=$("em"),finish=()=>{m.style.display="none";m.classList.remove("closing");if(modalReturnFocus&&modalReturnFocus.focus)modalReturnFocus.focus();modalReturnFocus=null};if(stillMode()){finish();return}m.classList.add("closing");setTimeout(finish,200)}
-function se(){const synced=!!dcaLedgerView(),old=S.hd,fx=Math.max(.01,+$("ed4").value||7.1),d=synced?+old.d||0:Math.max(0,+$("ed0").value||0),dcCny=synced?Math.max(0,+old.dcCny||0):Math.max(0,+$("ed1").value||0),l=Math.max(0,+$("ed2").value||0),lcCny=Math.max(0,+$("ed3").value||0);S.fx=fx;S.hd={d,dc:d>0?dcCny/(fx*d):0,dcCny,l,lc:l>0?lcCny/(fx*l):0,lcCny,costSchema:2,ibit:Math.max(0,+$("ed5").value||0),gridLo:Math.max(0,+$("ed6").value||0),gridHi:Math.max(0,+$("ed7").value||0),goal:Math.max(1,+$("ed8").value||300000)};if(synced)syncDcaLedgerToMain(false);saveState();upH2();upG();renderPersonalChart();ce();ntf("持仓与目标已更新")}
+function se(){
+const synced=!!dcaLedgerView(),old=S.hd,prevFx=S.fx,prevHd=old?{...old}:old,prevLog=Array.isArray(S.log)?S.log.slice():S.log,prevMonth=S.month,prevBud=S.bud?{...S.bud}:S.bud,prevLedger=S.dcaLedger;
+const fx=Math.max(.01,+$("ed4").value||7.1),d=synced?+old.d||0:Math.max(0,+$("ed0").value||0),dcCny=synced?Math.max(0,+old.dcCny||0):Math.max(0,+$("ed1").value||0),l=Math.max(0,+$("ed2").value||0),lcCny=Math.max(0,+$("ed3").value||0);
+S.fx=fx;S.hd={d,dc:d>0?dcCny/(fx*d):0,dcCny,l,lc:l>0?lcCny/(fx*l):0,lcCny,costSchema:2,ibit:Math.max(0,+$("ed5").value||0),gridLo:Math.max(0,+$("ed6").value||0),gridHi:Math.max(0,+$("ed7").value||0),goal:Math.max(1,+$("ed8").value||300000)};
+if(synced)syncDcaLedgerToMain(false);
+if(!saveState()){
+S.fx=prevFx;S.hd=prevHd;S.log=prevLog;S.month=prevMonth;S.bud=prevBud;S.dcaLedger=prevLedger;
+upH2();upG();renderPersonalChart();
+ntf(window.BTC_LANG==="en"?"Save failed. Check device storage or refresh.":"保存失败，请检查本机存储或刷新后重试");
+return;
+}
+upH2();upG();renderPersonalChart();ce();ntf("持仓与目标已更新");
+}
 function sst(id,tx,cl){const e=$(id);if(e){e.textContent=tx;e.style.color=cl}}
 function fmtPriceK(v){if(!(v>0))return"--";return v>=1000000?"$"+(v/1000000).toFixed(2)+"M":"$"+(v/1000).toFixed(1)+"K"}
 function renderHalvingProgress(hv){
@@ -6360,7 +6419,7 @@ const el=$("slth");if(el)el.value=(+v).toFixed(4);
 renderLthNupl(v);setFresh("freshLth","LTH-NUPL");if(typeof sig==="function")sig();
 }
 }catch(e){}
-finally{if(rb){rb.disabled=false;rb.textContent=window.BTC_LANG==="en"?"Refresh":"更新";}}
+finally{if(rb){rb.disabled=false;rb.textContent=window.BTC_LANG==="en"?"Sync":"更新";}}
 }
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="lthNuplRefreshBtn")refreshLthNupl(true)});
 function renderLthNupl(v){
@@ -6427,7 +6486,7 @@ const prevP=+$("bp").dataset.rv||parsePrice($("bp").value)||S.price;
 S.manualPrice=false;S.price=Math.round(p);
 flashPrice(Math.sign(S.price-prevP));
 rollInput($("bp"),S.price);
-if(document.activeElement!==$("lp"))$("lp").value=S.price;
+syncQuickBuyPrice(S.price);
 if(Number.isFinite(c))renderPriceDelta24(c);
 lastTickAt=Date.now();
 pingDot();fireSweep(sweepTarget("hero"));
@@ -6480,6 +6539,7 @@ const parsed=JSON.parse(rawState);
 if(parsed&&typeof parsed==="object"){Object.assign(S,parsed);executionLastSaved=rawState}
 }
 syncDcaLedgerToMain(false);upB();upH2();renderExecutionReview();renderPersonalChart();trig();saveState();
+try{document.dispatchEvent(new CustomEvent("sg:state-sync"))}catch(_){}
 if(notify)ntf("账本记录已同步");
 }catch(err){try{console.warn("跨页状态同步失败",err)}catch(_){}}
 }
@@ -6848,10 +6908,10 @@ const py=T+i*(B-T)/4;
 ctx.strokeStyle=color("--pro-line");ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,py);ctx.lineTo(R,py);ctx.stroke();
 ctx.fillText(money(hi-(hi-lo)*i/4),w-1,py);
 }
-const ticks=Math.min(6,Math.max(3,Math.floor((R-L)/104)));
+const ticks=Math.min(series.length,Math.min(6,Math.max(2,Math.floor((R-L)/104))));
 for(let i=0;i<ticks;i++){
-const p=series[Math.round(i*(series.length-1)/(ticks-1))];
-ctx.textAlign=i===0?"left":i===ticks-1?"right":"center";
+const p=series[ticks===1?0:Math.round(i*(series.length-1)/(ticks-1))];
+ctx.textAlign=ticks===1||i===0?"left":i===ticks-1?"right":"center";
 ctx.fillText(windowDays>=365?focusDay(p.time).slice(0,7):focusDay(p.time).slice(5),x(p),h-8);
 }
 function curve(key,stroke){
@@ -6899,15 +6959,21 @@ if(i>=200)sum-=all[i-200].close;
 const avg=i>=199&&p.time-all[i-199].time===199*86400?sum/200:null;
 return {...p,avg};
 }).filter(p=>p.time>=start);
+if(!series.length){el("deskResearch").hidden=true;return}
 selected=-1;
-el("pxWindows").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.window===windowDays)));
+const winLabels={30:text("30日","30D"),90:text("90日","90D"),365:text("1年","1Y"),1095:text("3年","3Y")};
+el("pxWindows").querySelectorAll("button").forEach(b=>{
+const w=+b.dataset.window;
+b.setAttribute("aria-pressed",String(w===windowDays));
+if(winLabels[w])b.textContent=winLabels[w];
+});
 el("pxRangeTitle").textContent=text("收盘价区间","Closing ranges");
 el("pxAnchor").textContent=focusDay(last.time);
 const rangeHtml=[30,90,365].map(n=>{
 const rows=all.filter(p=>p.time>last.time-n*86400);
 const arr=rows.map(p=>p.close),low=Math.min(...arr),high=Math.max(...arr);
 const pos=low===high?50:100*(last.close-low)/(high-low);
-const label=n+text(" 日","D"),peak=last.close/high-1;
+const label=n+text(" 日","D"),peak=high>0?last.close/high-1:0;
 return '<div class="px-span"><div class="pro-row"><b>'+label+'</b><span>'+ (rows.length===n?text("距高点 ","From high ")+pct(peak):text("样本不足","Incomplete"))+'</span></div>'+
 '<div class="px-rule"><i style="left:'+pos.toFixed(3)+'%"></i></div><div class="pro-row"><span>'+money(low)+'</span><span>'+money(high)+'</span></div></div>';
 }).join("");
@@ -6919,19 +6985,20 @@ draw();
 function renderSupply(){
 if(!data||!desktop.matches||tab()!=="chain")return;
 const {day,now,prev}=data,box=el("deskSupply"),isBTC=unit==="supply",k=isBTC?1e8:1;
+const denom=now.total[unit]||1;
 const groups=[["<1",0,6],["1–10",6,7],["10–100",7,8],["100–1K",8,9],["1K–10K",9,10],["≥10K",10,12]];
 const values=groups.map(([label,a,b])=>{
 const total=s=>s.rows.slice(a,b).reduce((acc,row)=>acc+row[unit],0);
 const val=total(now);
-return {label,val,share:val/now.total[unit]*100,delta:prev?(val-total(prev))/k:null};
+return {label,val,share:val/denom*100,delta:prev?(val-total(prev))/k:null};
 });
-const key=[day,unit,...values.map(v=>[v.val,v.delta])].join("|");
+const key=[window.BTC_LANG||"zh",day,unit,...values.map(v=>[v.val,v.delta])].join("|");
 if(box.dataset.key===key&&!box.hidden)return;
 const refocus=box.contains(document.activeElement);
 box.dataset.key=key;box.hidden=false;
-const max=Math.max(...values.map(v=>v.share));
+const max=Math.max(...values.map(v=>v.share))||1;
 box.innerHTML='<div class="pro-row"><h2>'+text("地址持币结构","Address distribution")+'</h2><div class="pro-tabs"><button type="button" data-basis="supply" aria-pressed="'+isBTC+'">BTC</button><button type="button" data-basis="count" aria-pressed="'+!isBTC+'">'+text("地址数","Addresses")+'</button></div></div>'+
-'<div class="supply-line supply-label"><span>'+text("余额 · BTC","Balance · BTC")+'</span><span>'+text("占比","Share")+'</span><span>'+text("日变化","Daily change")+'</span></div>'+
+'<div class="supply-line supply-label"><span>'+text("余额 · BTC","Balance · BTC")+'</span><span>'+text("占比","Share")+'</span><span>'+text(isBTC?"日变化 · BTC":"日变化 · 地址",isBTC?"1D chg · BTC":"1D chg")+'</span></div>'+
 values.map(v=>{
 const change=v.delta==null?"—":(v.delta>0?"+":v.delta<0?"−":"")+Math.abs(v.delta).toLocaleString("en-US",{maximumFractionDigits:isBTC?2:0});
 return '<div class="supply-line"><span>'+v.label.replace("<","&lt;")+'</span><div><i style="width:'+100*v.share/max+'%"></i></div><b>'+(v.share<.01&&v.share>0?"&lt;0.01":v.share.toFixed(2))+'%</b><strong class="'+(v.delta>0?"positive":v.delta<0?"negative":"")+'">'+change+'</strong></div>';
@@ -6959,7 +7026,7 @@ windowDays=+b.dataset.window;renderPrice();
 };
 canvas.onpointermove=e=>{
 if(!series.length)return;
-const ratio=(e.clientX-canvas.getBoundingClientRect().left-6)/(canvas.clientWidth-82);
+const ratio=Math.max(0,Math.min(1,(e.clientX-canvas.getBoundingClientRect().left-6)/Math.max(1,canvas.clientWidth-82)));
 const target=series[0].time+ratio*(series.at(-1).time-series[0].time);
 const index=series.reduce((best,p,i)=>Math.abs(p.time-target)<Math.abs(series[best].time-target)?i:best,0);
 if(selected!==index){selected=index;draw()}
@@ -7007,12 +7074,15 @@ const overview=()=>mark(rail.querySelector('[data-rail="'+ACTIVE_TAB+'"] .sg-rai
 overview();
 window.addEventListener("tab-navigation",overview);
 rail.addEventListener("click",event=>{
-const button=event.target.closest("[data-rail] button");
-if(button)mark(button);
+const button=event.target.closest("[data-rail] button, .sg-rail-common button");
+if(button&&button.dataset.jump!=="search")mark(button);
 });
 $("sectionNav").addEventListener("click",event=>{
 const link=event.target.closest("a[data-section]");
-if(link)mark(rail.querySelector('[data-rail="'+ACTIVE_TAB+'"] [data-jump="'+link.dataset.section+'"]'));
+if(link){
+const hit=rail.querySelector('[data-rail="'+ACTIVE_TAB+'"] [data-jump="'+link.dataset.section+'"], .sg-rail-common [data-jump="'+link.dataset.section+'"]');
+if(hit)mark(hit);else overview();
+}
 });
 }
 document.addEventListener("keydown",event=>{
@@ -7162,7 +7232,8 @@ renderBgKeyState();
 initHealthCenter();
 $("buildBadge").textContent=sgLabel();
 const monthChanged=ensureMonth(false);if(monthChanged)setTimeout(()=>ntf("新月份 "+S.month+" · 预算已按本月流水汇总"),600);
-$("cm").textContent=S.month;$("bp").value=S.price>0?fmtPrice(S.price):"";$("rh").value=S.rh>0?S.rh:"";$("lp").value=S.price>0?S.price:"";
+$("cm").textContent=S.month;$("bp").value=S.price>0?fmtPrice(S.price):"";$("rh").value=S.rh>0?S.rh:"";syncQuickBuyPrice(S.price,true);
+const lpEl=$("lp");if(lpEl&&!lpEl.dataset.lpManualBound){lpEl.dataset.lpManualBound="1";lpEl.addEventListener("input",()=>{lpManual=true})}
 S.dims.forEach((v,i)=>$(`d${i}`).value=v);
 restoreMetricHistoryCache();
 // Restore folds before tab/hash navigation; a deep link can still reveal its target.

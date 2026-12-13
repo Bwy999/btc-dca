@@ -151,7 +151,7 @@ def main():
 
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     rows = []
-    prev_p = None
+    prev_raw_p = None
     prev_lth = None
     price_map = cols["price"]
     lth_map = cols.get("lth_supply", {})
@@ -160,11 +160,14 @@ def main():
         if not d or d >= today:
             continue
         p_raw = price_map.get(d)
-        if p_raw is None or float(p_raw) <= 0:
+        if p_raw is None:
             continue
-        p = round(float(p_raw))
-        pc = round(((p / prev_p) - 1) * 100, 2) if prev_p else 0.0
-        prev_p = p
+        p_val = float(p_raw)
+        if not (p_val > 0):
+            continue
+        p = round(p_val, 2) if p_val < 100 else round(p_val)
+        pc = round(((p_val / prev_raw_p) - 1) * 100, 2) if (prev_raw_p is not None and prev_raw_p > 0) else 0.0
+        prev_raw_p = p_val
 
         lth_raw = lth_map.get(d)
         lth_val = float(lth_raw) if lth_raw is not None else None
