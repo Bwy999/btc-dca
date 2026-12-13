@@ -506,7 +506,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.0d05d275c3.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.8ab31ef53f.css" data-inline="css" />
 <noscript><div style="max-width:700px;margin:0 auto;padding:40px 20px;font-family:system-ui;color:#333"><h1>Sats Garden</h1><p>本页面需要启用 JavaScript 才能加载实时行情与链上指标。请在浏览器设置中开启 JavaScript 后重新访问。</p></div></noscript>
   <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
@@ -557,7 +557,7 @@ function calculateLedger(ledger, currentRate, price) {
 }
 </script>
 <link rel="preload" as="script" href="assets/seed-cycle.5a6f45f52a.js" data-inline="preload" />
-<link rel="preload" as="script" href="assets/app.a0c48afc0b.js" data-inline="preload" />
+<link rel="preload" as="script" href="assets/app.7fc392654b.js" data-inline="preload" />
 </head>
 <body class="booting terminal-ui focus-layout">
 <div class="bgfix"></div>
@@ -2121,12 +2121,12 @@ function calculateLedger(ledger, currentRate, price) {
         <span class="k-line"><i></i><em id="cddLegLine">活跃警戒 (1.8×年均)</em></span>
         <span class="k-hit"><i></i><em id="cddLegHit">持续活跃区</em></span>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <div class="cdd-controls">
         <div class="range-tabs" role="group" aria-label="均线周期"><button class="range-btn active" type="button" data-cdd-ma="30" aria-pressed="true">30日均线</button><button class="range-btn" type="button" data-cdd-ma="90" aria-pressed="false">90日均线</button></div>
         <div class="range-tabs" role="group" aria-label="时间范围">
         <button class="range-btn" type="button" data-cdd-range="90" aria-pressed="false">3月</button>
-        <button class="range-btn" type="button" data-cdd-range="180" aria-pressed="true">6月</button>
-        <button class="range-btn" type="button" data-cdd-range="365" aria-pressed="false">1年</button>
+        <button class="range-btn" type="button" data-cdd-range="180" aria-pressed="false">6月</button>
+        <button class="range-btn active" type="button" data-cdd-range="365" aria-pressed="true">1年</button>
         <button class="range-btn" type="button" data-cdd-range="1095" aria-pressed="false">3年</button>
       </div></div>
     </div>
@@ -2576,7 +2576,7 @@ function calculateLedger(ledger, currentRate, price) {
     </article>
   </section><section class="sec" id="market">
     <div class="module-head">
-      <div class="module-title-row"><h2 class="sec-title">矿工收入</h2></div>
+      <div class="module-title-row"><h2 class="sec-title">矿工收入</h2><button type="button" class="mini-toggle" id="pmRefreshBtn">更新</button></div>
       <div class="module-meta-row"><details class="module-explainer"><summary>指标说明</summary><div class="section-kicker">MARKET TEMPERATURE · MINER FLOOR</div><div class="sec-sub">Puell Multiple = 矿工每日发行收入 ÷ 365 日均值。高于 1 表示矿工收入高于一年均值。数据来自 Bitview。</div></details><div class="module-status"><span class="fresh-badge" id="freshMarket">多源</span></div></div>
     </div>
     <div class="tiles" id="tiles">
@@ -2652,7 +2652,6 @@ function calculateLedger(ledger, currentRate, price) {
           <button type="button" data-r="1095">3年</button>
           <button type="button" data-r="365">1年</button>
         </div>
-        <button type="button" class="mini-toggle liq-refresh-btn" id="pmRefreshBtn" style="margin-left:auto">更新</button>
       </div>
 
       <div class="ws-meta">
@@ -3137,7 +3136,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script defer src="assets/seed-cycle.5a6f45f52a.js" data-inline="seed"></script>
-<script defer src="assets/app.a0c48afc0b.js" data-inline="app"></script>
+<script defer src="assets/app.7fc392654b.js" data-inline="app"></script>
 
 
 
@@ -3179,7 +3178,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.7d6165651f.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.fce49ae130.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;if(window.BTC_LANG==="en"){load();return}function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>

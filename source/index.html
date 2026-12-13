@@ -10144,6 +10144,45 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){
   html[lang^=en] body.focus-layout .nav-dock.tabbar #tabBar.tabbar-pill{grid-template-columns:1.05fr 1.23fr 1.31fr .78fr .63fr 150px!important}
   html[data-tab] body.focus-layout .nav-dock.tabbar.scroll-hidden:not(.indicators-open){width:645px!important;max-width:645px!important}
 }
+/* V2.4.2 Chart UI Polish: controls alignment, KPI fit, FGI single-row tabs, ws-seg & title wrap */
+.cdd-controls{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.ws-seg button{min-height:30px;padding:4px 10px}
+.fgi-tabs button{white-space:nowrap}
+@media(max-width:640px){
+  #lthCdd .cdd-toolbar{align-items:stretch!important;gap:8px}
+  #lthCdd .cdd-controls{flex-direction:column;align-items:stretch;width:100%!important;gap:6px}
+  #lthCdd .cdd-controls .range-tabs{width:100%!important;box-sizing:border-box}
+  #lthCdd .cdd-controls .range-btn{min-height:32px!important;height:32px!important;font-size:12.5px!important}
+  #lthCdd .cdd-legend{gap:4px 10px;font-size:11.5px!important}
+  #lthCdd .cdd-kpi b{font-size:clamp(16px,4.4vw,19px);line-height:1.25}
+  .fgi-tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;width:100%}
+  .fgi-tabs button{padding:5px 2px!important;min-height:32px;font-size:11px!important;letter-spacing:0!important;text-align:center;min-width:0}
+  .mchg-kpis{gap:6px!important}
+  .mchg-kpis .cdd-kpi{padding:9px 7px!important;min-width:0;overflow:hidden}
+  .mchg-kpis .cdd-kpi small{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mchg-kpis .cdd-kpi b{font-size:clamp(12.5px,3.4vw,15px)!important;letter-spacing:-.03em}
+  #accumFlowSec .ws-bar,#puellChartWrap .ws-bar{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;width:100%}
+  #accumFlowSec .ws-seg,#puellChartWrap .ws-seg{display:flex!important;width:100%!important;box-sizing:border-box}
+  #accumFlowSec .ws-seg button,#puellChartWrap .ws-seg button{flex:1 1 0;min-width:0;min-height:34px;padding:0 4px!important;text-align:center;font-size:12px!important}
+  #accumFlowSec .lpl-kpis{gap:6px}
+  #accumFlowSec .lpl-kpi{padding:9px 7px;min-width:0}
+  #accumFlowSec .lpl-kpi small{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+  #accumFlowSec .lpl-kpi span{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+  #distribution .dist-controls-wrap{width:100%;display:flex;flex-direction:column;gap:6px}
+  #distribution .dist-view-controls{width:100%!important;display:flex!important;box-sizing:border-box}
+  #distribution .dist-view-controls .dist-view-btn{flex:1 1 0!important;width:auto!important;padding:0 6px!important;text-align:center}
+  #floor .floor-panel{padding:12px 10px 10px!important}
+  #floor .floor-toolbar{margin:14px 0 10px!important}
+  #floor .floor-spectrum-labels{font-size:11px!important;gap:2px}
+  #floor .floor-spectrum-labels span{white-space:nowrap}
+}
+@media(max-width:480px){
+  :is(#lthRatio,#lthCohort,#floor) .module-title-row{gap:6px!important}
+  :is(#lthRatio,#lthCohort,#floor) .module-title-row .sec-title{font-size:15px!important;letter-spacing:-.02em}
+}
+@media(max-width:420px){
+  #lthRatio .module-title-row .sec-title{font-size:14px!important}
+}
 </style>
 </head>
 <body class="booting terminal-ui focus-layout">
@@ -11708,12 +11747,12 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){
         <span class="k-line"><i></i><em id="cddLegLine">活跃警戒 (1.8×年均)</em></span>
         <span class="k-hit"><i></i><em id="cddLegHit">持续活跃区</em></span>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <div class="cdd-controls">
         <div class="range-tabs" role="group" aria-label="均线周期"><button class="range-btn active" type="button" data-cdd-ma="30" aria-pressed="true">30日均线</button><button class="range-btn" type="button" data-cdd-ma="90" aria-pressed="false">90日均线</button></div>
         <div class="range-tabs" role="group" aria-label="时间范围">
         <button class="range-btn" type="button" data-cdd-range="90" aria-pressed="false">3月</button>
-        <button class="range-btn" type="button" data-cdd-range="180" aria-pressed="true">6月</button>
-        <button class="range-btn" type="button" data-cdd-range="365" aria-pressed="false">1年</button>
+        <button class="range-btn" type="button" data-cdd-range="180" aria-pressed="false">6月</button>
+        <button class="range-btn active" type="button" data-cdd-range="365" aria-pressed="true">1年</button>
         <button class="range-btn" type="button" data-cdd-range="1095" aria-pressed="false">3年</button>
       </div></div>
     </div>
@@ -12163,7 +12202,7 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){
     </article>
   </section><section class="sec" id="market">
     <div class="module-head">
-      <div class="module-title-row"><h2 class="sec-title">矿工收入</h2></div>
+      <div class="module-title-row"><h2 class="sec-title">矿工收入</h2><button type="button" class="mini-toggle" id="pmRefreshBtn">更新</button></div>
       <div class="module-meta-row"><details class="module-explainer"><summary>指标说明</summary><div class="section-kicker">MARKET TEMPERATURE · MINER FLOOR</div><div class="sec-sub">Puell Multiple = 矿工每日发行收入 ÷ 365 日均值。高于 1 表示矿工收入高于一年均值。数据来自 Bitview。</div></details><div class="module-status"><span class="fresh-badge" id="freshMarket">多源</span></div></div>
     </div>
     <div class="tiles" id="tiles">
@@ -12239,7 +12278,6 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){
           <button type="button" data-r="1095">3年</button>
           <button type="button" data-r="365">1年</button>
         </div>
-        <button type="button" class="mini-toggle liq-refresh-btn" id="pmRefreshBtn" style="margin-left:auto">更新</button>
       </div>
 
       <div class="ws-meta">
@@ -18045,7 +18083,9 @@ function drawPowerChart(){
   ctx.font="11px -apple-system,BlinkMacSystemFont,sans-serif";ctx.textBaseline="middle";ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.fillStyle=muted;
   for(let e=minLog;e<=maxLog;e++){const v=10**e,y=Math.round(yFor(v))+.5;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.textAlign="right";ctx.fillText(powerMoneyAxis(v),pad.l-7,y)}
   const yearList=(w<500?[2011,2014,2019,2023,2028,2035]:[2011,2012,2014,2016,2019,2023,2028,2035]);
-  yearList.forEach((year,i)=>{const ts=Date.UTC(year,0,1)/1000,x=Math.round(xFor(ts))+.5;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.textAlign=i===0?"left":i===yearList.length-1?"right":"center";ctx.fillText(String(year),x,h-13)});
+  const lastYearX=Math.round(xFor(Date.UTC(yearList[yearList.length-1],0,1)/1000))+.5;
+  let prevYearX=-1e9;
+  yearList.forEach((year,i)=>{const ts=Date.UTC(year,0,1)/1000,x=Math.round(xFor(ts))+.5;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();const isFirst=i===0,isLast=i===yearList.length-1;if(!isFirst&&!isLast&&(x-prevYearX<36||lastYearX-x<36))return;ctx.textAlign=isFirst?"left":isLast?"right":"center";ctx.fillText(String(year),x,h-13);prevYearX=x});
   ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t,plotW,plotH);ctx.clip();
   const model=[];for(let i=0;i<=180;i++){const logD=logMinX+(logMaxX-logMinX)*i/180,ts=POWER_GENESIS_TS+10**logD*86400,m=powerModelAt(ts);model.push({time:ts,...m})}
   ctx.beginPath();model.forEach((r,i)=>{const x=xFor(r.time),y=yFor(r.resistance);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});for(let i=model.length-1;i>=0;i--)ctx.lineTo(xFor(model[i].time),yFor(model[i].support));ctx.closePath();const band=ctx.createLinearGradient(0,pad.t,0,h-pad.b);band.addColorStop(0,dark?"rgba(191,90,242,.055)":"rgba(191,90,242,.065)");band.addColorStop(.58,dark?"rgba(48,209,88,.035)":"rgba(48,160,88,.04)");band.addColorStop(1,dark?"rgba(255,69,58,.045)":"rgba(255,69,58,.05)");ctx.fillStyle=band;ctx.fill();
@@ -18146,7 +18186,7 @@ function miningRestoreDiffReadout(rows){
   const last=rows.at(-1);$("miningDiffLive").textContent="";
 }
 function makeMiningCharts(){
-  if(!ensureVendor())return false;const LC=LightweightCharts,t=chartTheme(),base={autoSize:true,layout:{background:{type:LC.ColorType.Solid,color:t.surface||t.card},textColor:t.tx2,fontFamily:getComputedStyle(document.body).fontFamily,attributionLogo:true},grid:{vertLines:{color:t.div},horzLines:{color:t.div}},rightPriceScale:{borderColor:t.div,scaleMargins:{top:.13,bottom:.12}},timeScale:{borderColor:t.div,timeVisible:false,secondsVisible:false,rightOffset:2,barSpacing:8,minBarSpacing:1,lockVisibleTimeRangeOnResize:true},crosshair:{mode:LC.CrosshairMode.Normal}};
+  if(!ensureVendor())return false;const LC=LightweightCharts,t=chartTheme(),base={autoSize:true,layout:{background:{type:LC.ColorType.Solid,color:t.surface||t.card},textColor:t.tx2,fontFamily:getComputedStyle(document.body).fontFamily,attributionLogo:true},grid:{vertLines:{color:t.div},horzLines:{color:t.div}},rightPriceScale:{borderColor:t.div,scaleMargins:{top:.13,bottom:.12}},timeScale:{borderColor:t.div,timeVisible:false,secondsVisible:false,rightOffset:2,barSpacing:6,minBarSpacing:.2,lockVisibleTimeRangeOnResize:true},crosshair:{mode:LC.CrosshairMode.Normal}};
   if(!miningHashChart){
     miningHashChart=LC.createChart($("miningHashChart"),{...base,localization:{locale:(window.BTC_LANG==="en"?"en-US":"zh-CN"),priceFormatter:miningHashText}});
     miningHashSeries=miningHashChart.addSeries(LC.AreaSeries,{lineColor:t.blue,topColor:"rgba(74,158,255,.28)",bottomColor:"rgba(74,158,255,.015)",lineWidth:2,priceLineVisible:true,lastValueVisible:true,priceFormat:{type:"custom",minMove:1,formatter:miningHashText}});
@@ -18168,8 +18208,8 @@ function renderMiningCharts(){
   if(!makeMiningCharts()){hashEmpty.classList.add("on");diffEmpty.classList.add("on");const lwcMsg=window.__lwcErr?"图表组件加载失败":"正在加载图表组件…";hashEmpty.textContent=diffEmpty.textContent=lwcMsg;if(window.__lwcErr)miningSetStatus("图表不可用","bad");return}
   hashEmpty.classList.remove("on");diffEmpty.classList.remove("on");miningHashSeries.setData(d.hash);miningDiffSeries.setData(d.difficulty);
   const hashKey=`${miningRange}|${d.hash.length}|${d.hash.at(-1).time}`,diffKey=`${miningRange}|${d.difficulty.length}|${d.difficulty.at(-1).time}`;
-  if(hashKey!==miningHashDataKey){miningHashDataKey=hashKey;miningHashChart.timeScale().fitContent()}
-  if(diffKey!==miningDiffDataKey){miningDiffDataKey=diffKey;miningDiffChart.timeScale().fitContent()}
+  if(hashKey!==miningHashDataKey){miningHashDataKey=hashKey;miningHashChart.timeScale().fitContent();const hr=miningHashChart.timeScale().getVisibleLogicalRange();if(hr)miningHashChart.timeScale().setVisibleLogicalRange({from:hr.from-Math.max(3,Math.round(d.hash.length*.045)),to:hr.to})}
+  if(diffKey!==miningDiffDataKey){miningDiffDataKey=diffKey;miningDiffChart.timeScale().fitContent();const dr=miningDiffChart.timeScale().getVisibleLogicalRange();if(dr)miningDiffChart.timeScale().setVisibleLogicalRange({from:dr.from-Math.max(2,Math.round(d.difficulty.length*.05)),to:dr.to})}
   const hashNow=miningData.currentHashrate/1e18||d.hash.at(-1).value,diffNow=miningData.currentDifficulty/1e12||d.difficulty.at(-1).value,lastDiff=miningData.difficulty.at(-1),adjust=lastDiff&&Number.isFinite(lastDiff.adjustment)?(lastDiff.adjustment-1)*100:null;
   $("miningHashNow").textContent=miningHashText(hashNow);$("miningDiffNow").textContent=miningDiffText(diffNow);miningPaintChange($("miningHashChange"),miningSeriesChange(d.hash),d.hash);miningPaintChange($("miningDiffChange"),miningSeriesChange(d.difficulty),d.difficulty);
   $("miningDiffAdjust").textContent=miningPctText(adjust);$("miningDiffAdjust").style.color=Number.isFinite(adjust)?adjust>=0?"var(--market-positive)":"var(--market-negative)":"var(--text-tertiary)";
@@ -21509,8 +21549,9 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     for(var k=1;k<rows.length;k++){ctx.strokeStyle=LINE[lvl(rows[k].c)];ctx.beginPath();ctx.moveTo(x(k-1),yp(rows[k-1].p));ctx.lineTo(x(k),yp(rows[k].p));ctx.stroke()}
     var bw=Math.max(1,Math.min(9,pw/rows.length*.7));
     rows.forEach(function(r,i){ctx.fillStyle=COL[lvl(r.c)];var yy=yv(r.c);ctx.fillRect(x(i)-bw/2,yy,bw,VY+VH-yy)});
-    if(q95<cmax){var yr=Math.round(yv(q95))+.5;ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,yr);ctx.lineTo(x1,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(q95.toFixed(1)+"%",x1+6,yr)}
-    ctx.fillStyle=tx3;ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(cmax.toFixed(0)+"%",x1+6,VY+4);
+    var q95LabelY=-1e9;
+    if(q95<cmax){var yr=Math.round(yv(q95))+.5;q95LabelY=Math.max(VY+5,Math.min(VY+VH-6,yr));ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,yr);ctx.lineTo(x1,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(q95.toFixed(1)+"%",x1+6,q95LabelY)}
+    if(Math.abs(q95LabelY-(VY+5))>=14){ctx.fillStyle=tx3;ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(cmax.toFixed(0)+"%",x1+6,VY+5)}
     var tickN=w<430?3:5;ctx.font="11px system-ui,-apple-system,sans-serif";ctx.textBaseline="bottom";for(var t=0;t<tickN;t++){var idx=Math.round(t/(tickN-1)*(rows.length-1));ctx.fillStyle=tx3;ctx.textAlign=t===0?"left":t===tickN-1?"right":"center";ctx.fillText(range===0?rows[idx].day.slice(0,4):rows[idx].day.slice(2,7).replace("-","/"),x(idx),h-4)}
     var lastR=rows[rows.length-1];
     plot={rows:rows,x0:x0,x1:x1,pw:pw,x:x};
@@ -22869,8 +22910,9 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     var bw=Math.max(1,Math.min(10,PW/bk.length*.72));
     bk.forEach(function(b,k){ctx.fillStyle=COL[lvl(b.v7)];var y=YV(b.v7);ctx.fillRect(X(k)-bw/2,y,bw,VY+VH-y)});
     // 95% 分位参考线
-    if(P95<vmax){var yr=Math.round(YV(P95))+.5;ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,yr);ctx.lineTo(L+PW,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(E?"95th pct":"95% 分位",L+PW+6,yr)}
-    ctx.fillStyle=tert;ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(fmt(vmax),L+PW+6,VY+4);
+    var p95LabelY=-1e9;
+    if(P95<vmax){var yr=Math.round(YV(P95))+.5;p95LabelY=Math.max(VY+5,Math.min(VY+VH-6,yr));ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,yr);ctx.lineTo(L+PW,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(E?"95th pct":"95% 分位",L+PW+6,p95LabelY)}
+    if(Math.abs(p95LabelY-(VY+5))>=14){ctx.fillStyle=tert;ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(fmt(vmax),L+PW+6,VY+5)}
     // 时间轴
     ctx.font="11px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.textBaseline="alphabetic";ctx.fillStyle=tert;
     [0,.5,1].forEach(function(f){var k=Math.round(f*(bk.length-1)),d=bk[k].end;ctx.textAlign=f===0?"left":f===1?"right":"center";ctx.fillText(range&&range<=182?d.slice(5):range&&range<=365?d.slice(0,7):d.slice(0,4),X(k),h-6)});

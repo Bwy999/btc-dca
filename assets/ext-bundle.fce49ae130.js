@@ -1286,8 +1286,9 @@ ctx.lineWidth=2;ctx.lineJoin="round";ctx.lineCap="round";
 for(var k=1;k<rows.length;k++){ctx.strokeStyle=LINE[lvl(rows[k].c)];ctx.beginPath();ctx.moveTo(x(k-1),yp(rows[k-1].p));ctx.lineTo(x(k),yp(rows[k].p));ctx.stroke()}
 var bw=Math.max(1,Math.min(9,pw/rows.length*.7));
 rows.forEach(function(r,i){ctx.fillStyle=COL[lvl(r.c)];var yy=yv(r.c);ctx.fillRect(x(i)-bw/2,yy,bw,VY+VH-yy)});
-if(q95<cmax){var yr=Math.round(yv(q95))+.5;ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,yr);ctx.lineTo(x1,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(q95.toFixed(1)+"%",x1+6,yr)}
-ctx.fillStyle=tx3;ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(cmax.toFixed(0)+"%",x1+6,VY+4);
+var q95LabelY=-1e9;
+if(q95<cmax){var yr=Math.round(yv(q95))+.5;q95LabelY=Math.max(VY+5,Math.min(VY+VH-6,yr));ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,yr);ctx.lineTo(x1,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(q95.toFixed(1)+"%",x1+6,q95LabelY)}
+if(Math.abs(q95LabelY-(VY+5))>=14){ctx.fillStyle=tx3;ctx.textBaseline="middle";ctx.font="10px system-ui,sans-serif";ctx.fillText(cmax.toFixed(0)+"%",x1+6,VY+5)}
 var tickN=w<430?3:5;ctx.font="11px system-ui,-apple-system,sans-serif";ctx.textBaseline="bottom";for(var t=0;t<tickN;t++){var idx=Math.round(t/(tickN-1)*(rows.length-1));ctx.fillStyle=tx3;ctx.textAlign=t===0?"left":t===tickN-1?"right":"center";ctx.fillText(range===0?rows[idx].day.slice(0,4):rows[idx].day.slice(2,7).replace("-","/"),x(idx),h-4)}
 var lastR=rows[rows.length-1];
 plot={rows:rows,x0:x0,x1:x1,pw:pw,x:x};
@@ -2276,7 +2277,7 @@ return '<div class="sg-sheet-row"><span class="sg-sheet-k" style="color:var(--te
 openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
 }else if(kind==="changelog"){
 var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-var blab=(typeof sgLabel==="function")?sgLabel():"V2.4";
+var blab=(typeof sgLabel==="function")?sgLabel():"V2.4.2";
 var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
 var html='<div class="sg-sheet-list">'+
 '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -2595,8 +2596,9 @@ for(var k=1;k<bk.length;k++){ctx.strokeStyle=LINE[lvl(bk[k].v7)];ctx.beginPath()
 var bw=Math.max(1,Math.min(10,PW/bk.length*.72));
 bk.forEach(function(b,k){ctx.fillStyle=COL[lvl(b.v7)];var y=YV(b.v7);ctx.fillRect(X(k)-bw/2,y,bw,VY+VH-y)});
 // 95% 分位参考线
-if(P95<vmax){var yr=Math.round(YV(P95))+.5;ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,yr);ctx.lineTo(L+PW,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(E?"95th pct":"95% 分位",L+PW+6,yr)}
-ctx.fillStyle=tert;ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(fmt(vmax),L+PW+6,VY+4);
+var p95LabelY=-1e9;
+if(P95<vmax){var yr=Math.round(YV(P95))+.5;p95LabelY=Math.max(VY+5,Math.min(VY+VH-6,yr));ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,yr);ctx.lineTo(L+PW,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(E?"95th pct":"95% 分位",L+PW+6,p95LabelY)}
+if(Math.abs(p95LabelY-(VY+5))>=14){ctx.fillStyle=tert;ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(fmt(vmax),L+PW+6,VY+5)}
 // 时间轴
 ctx.font="11px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.textBaseline="alphabetic";ctx.fillStyle=tert;
 [0,.5,1].forEach(function(f){var k=Math.round(f*(bk.length-1)),d=bk[k].end;ctx.textAlign=f===0?"left":f===1?"right":"center";ctx.fillText(range&&range<=182?d.slice(5):range&&range<=365?d.slice(0,7):d.slice(0,4),X(k),h-6)});
@@ -2749,7 +2751,7 @@ for(var i=0;i<cols[0].length;i++){var m=String(cols[0][i]).slice(0,7);if(!/^\d{4
 return out;
 }
 function syncRefreshBtns(busy){
-var en=E(),txt=busy?(en?"Updating…":"更新中…"):(en?"Update":"更新");
+var en=E(),txt=busy?(en?"Syncing…":"更新中…"):(en?"Sync":"更新");
 ["ctTopRefreshBtn","ctRefreshBtn","imRefreshBtn"].forEach(function(id){var b=$(id);if(b){b.disabled=!!busy;b.textContent=txt}});
 }
 async function load(force){
@@ -2777,7 +2779,7 @@ render();
 var lm=rows[rows.length-1]&&rows[rows.length-1].m||"";
 setFoot((E()?"Data · ":"数据日 ")+lm+(E()?" · updated ":" · 已于 ")+fmtClock(nowTs)+(E()?"":" 更新"));
 }catch(e){
-if(force)setFoot(E()?"Update failed — tap Update to retry":"更新超时，请稍后重试");
+if(force)setFoot(E()?"Sync failed — tap Sync to retry":"更新超时，请稍后重试");
 if(!M){$("cycleThermo").dataset.unavailable="true";$("ctHeadline").textContent=E()?"Unavailable":"暂不可用";$("ctDetail").textContent=E()?"Bitview monthly history could not be loaded; it will retry.":"Bitview 月度历史暂时无法读取，稍后自动重试。";var f=$("ctFresh");f.textContent=E()?"Unavailable":"暂不可用";f.className="fresh-badge warn"}
 }finally{
 loading=false;
@@ -2888,7 +2890,7 @@ if(inited)return;inited=true;
 ["ctTopRefreshBtn","ctRefreshBtn","imRefreshBtn"].forEach(function(id){
 var rb=$(id);
 if(rb){
-rb.textContent=E()?"Update":"更新";
+rb.textContent=E()?"Sync":"更新";
 rb.addEventListener("click",function(e){e.stopPropagation();load(true)});
 }
 });
@@ -5150,8 +5152,13 @@ frameCount: 0,
 sync(false);
 requestAnimationFrame(() => sync(false));
 // Press swell & smooth horizontal finger scrubbing
-let finger = -1, downX = 0, dragging = false, dragLeft = 0, dragW = 0;
-let suppressClick = false;
+let finger = -1, downX = 0, downY = 0, dragging = false, dragLeft = 0, dragW = 0;
+let suppressClick = false, allowingClick = false, suppressTimer = 0;
+const armSuppressClick = () => {
+suppressClick = true;
+clearTimeout(suppressTimer);
+suppressTimer = setTimeout(() => { suppressClick = false; suppressTimer = 0; }, 300);
+};
 const getOpts = () => [...bar.querySelectorAll(OPT_SEL)].filter((el) => el.offsetWidth > 0);
 const nearestByCenter = (cx) => {
 let best = null, bestD = Infinity;
@@ -5166,7 +5173,12 @@ const onMove = (e) => {
 if (e.pointerId !== finger) return;
 const rect = bar.getBoundingClientRect();
 const x = e.clientX - rect.left;
-if (!dragging && Math.abs(x - downX) < 6) return;
+const y = e.clientY - rect.top;
+if (!dragging) {
+const dx = Math.abs(x - downX);
+const dy = Math.abs(y - downY);
+if (dx < 6 || dy > dx) return;
+}
 const opts = getOpts();
 if (!opts.length) return;
 if (!dragging) {
@@ -5195,10 +5207,11 @@ bar.classList.remove('is-dragging');
 const targetEl = e.type === 'pointerup' ? nearestByCenter(dragLeft + dragW / 2) : null;
 const curActive = activeOption();
 if (targetEl && targetEl !== curActive) {
-suppressClick = true;
-setTimeout(() => { suppressClick = false; }, 60);
-targetEl.click();
+allowingClick = true;
+try { targetEl.click(); } finally { allowingClick = false; }
+armSuppressClick();
 } else {
+if (e.type === 'pointerup') armSuppressClick();
 lastLeft = dragLeft;
 sync(true);
 }
@@ -5208,16 +5221,27 @@ bar.addEventListener('pointerdown', (e) => {
 if (e.button !== 0 || finger !== -1) return;
 const opt = e.target instanceof Element ? e.target.closest(OPT_SEL) : null;
 if (!opt) return;
+suppressClick = false;
+clearTimeout(suppressTimer);
+suppressTimer = 0;
 finger = e.pointerId;
 dragging = false;
-downX = e.clientX - bar.getBoundingClientRect().left;
+const downRect = bar.getBoundingClientRect();
+downX = e.clientX - downRect.left;
+downY = e.clientY - downRect.top;
 if (!reduced.matches) pill.classList.add('press');
 window.addEventListener('pointermove', onMove, { passive: true });
 window.addEventListener('pointerup', onUp, { passive: true });
 window.addEventListener('pointercancel', onUp, { passive: true });
 }, { passive: true });
 bar.addEventListener('click', (e) => {
-if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
+if (suppressClick && !allowingClick) {
+suppressClick = false;
+clearTimeout(suppressTimer);
+suppressTimer = 0;
+e.preventDefault();
+e.stopPropagation();
+}
 }, true);
 bar.style.touchAction = 'pan-y';
 window.addEventListener('resize', () => sync(false), { passive: true });
@@ -6328,7 +6352,57 @@ function en(){return window.BTC_LANG==="en"}
 function st(){try{return typeof S!=="undefined"?S:null}catch(e){return null}}
 function yuan(v){return "¥"+Math.round(v).toLocaleString("en-US")}
 function plan(){var x=st();if(!x)return null;if(!x.sigPlan||typeof x.sigPlan!=="object")x.sigPlan={};var p=x.sigPlan;if(!(p.budget>0))p.budget=2000;if(!/^\d{4}-\d{2}$/.test(p.start||""))p.start=null;if(!isFinite(p.adj))p.adj=0;return p}
-function save(){try{if(typeof saveState==="function")saveState()}catch(e){}}
+function save(){try{return typeof saveState==="function"?!!saveState():false}catch(e){return false}}
+function toast(msg){try{if(typeof ntf==="function")ntf(msg)}catch(e){}}
+function planInput(raw,opts){
+opts=opts||{};
+var s=String(raw==null?"":raw).replace(/[\uff10-\uff19]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xfee0)})
+.replace(/\uff0c/g,",").replace(/\uff0e/g,".").replace(/\uff0b/g,"+").replace(/\uffe5/g,"¥")
+.replace(/[\u2212\u2013\u2014\ufe63\uff0d]/g,"-").replace(/\u3000/g," ").trim();
+if(!s)return {ok:false};
+var sign="",hasYen=false;
+if(s.charAt(0)==="¥"){hasYen=true;s=s.slice(1).trim()}
+if(s.charAt(0)==="+"||s.charAt(0)==="-"){sign=s.charAt(0);s=s.slice(1).trim()}
+if(!hasYen&&s.charAt(0)==="¥"){hasYen=true;s=s.slice(1).trim()}
+if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s))return {ok:false};
+var num=Number(s.replace(/,/g,""));
+if(!Number.isFinite(num))return {ok:false};
+if(opts.mode==="budget"){
+if(sign==="-")return {ok:false};
+if(num<100||num>1e8)return {ok:false};
+return {ok:true,value:Math.round(num)};
+}
+var dot=s.indexOf(".");
+if(dot>=0&&s.length-dot-1>2)return {ok:false};
+var signedVal=sign==="-"?-num:num;
+if(signedVal===0||Math.abs(signedVal)>1e8)return {ok:false};
+return {ok:true,value:Math.round(signedVal*100)/100};
+}
+function calcRes(D,p,adjVal){
+if(!D||!D.rows||!D.rows.length||!p)return Math.max(0,+adjVal||0);
+var n=D.rows.length,k=n-1,B=p.budget;
+var s0=p.start?D.rows.findIndex(function(r){return r.m>=p.start}):k;
+if(s0<0)s0=k;
+var r=+adjVal||0;
+for(var i=s0;i<k;i++){var zz=D.zone[i];if(zz==="t"||zz==="T")r+=B/2;else if(zz==="b"){r-=(D.deep&&D.deep[i])?r:Math.max(0,Math.min(r,B))}}
+return r;
+}
+function savePlanField(p,key,nextVal){
+var prev=p[key];
+p[key]=nextVal;
+if(!save()){
+p[key]=prev;
+render();
+var conflict=false;
+try{conflict=typeof STATE_KEY==="string"&&typeof executionLastSaved!=="undefined"&&localStorage.getItem(STATE_KEY)!==executionLastSaved}catch(e){}
+toast(conflict
+?(en()?"State changed in another tab. Reload and retry.":"其他页面已更新记录，请刷新核对后重试")
+:(en()?"Save failed. Check device storage and retry.":"保存失败，请检查本机存储权限或空间后重试"));
+return false;
+}
+render();
+return true;
+}
 function zoneName(z){return z==="b"?(en()?"Bottom zone":"底部区"):(z==="t"||z==="T")?(en()?"Top zone":"顶部区"):(en()?"Neutral":"中性区间")}
 function held(){var x=st(),h=x&&x.hd;return h?Math.max(0,(+h.d||0)+(+h.l||0)):0}
 function spent(){try{var v=typeof executionView==="function"?executionView():null;return v&&v.ready&&isFinite(v.total)?v.total:null}catch(e){return null}}
@@ -6347,11 +6421,7 @@ return;
 var E2=en(),n=D.rows.length,k=n-1,m=D.rows[k].m,B=p.budget,risk=new Set(D.risk||[]);
 if(!p.start){p.start=m;save()}
 budgetChip(B);
-var s0=D.rows.findIndex(function(r){return r.m>=p.start});if(s0<0)s0=k;
-var res=+p.adj||0;
-// V27.8：深度底部（LTH_PSIL ≥ 42%）的月份，储备金一次全部投入
-for(var i=s0;i<k;i++){var zz=D.zone[i];if(zz==="t"||zz==="T")res+=B/2;else if(zz==="b"){res-=(D.deep&&D.deep[i])?res:Math.max(0,Math.min(res,B))}}
-res=Math.max(0,res);
+var res=Math.max(0,calcRes(D,p,p.adj));
 var z=D.zone[k]||"n",zk=z==="b"?"b":(z==="t"||z==="T")?"t":"n",amt,save2=0,from=0,verdict,sub,zname,zc;
 var deepNow=!!(D.deep&&D.deep[k]),psNow=D.psil&&D.psil[k];
 if(zk==="b"&&deepNow){from=res;amt=B+from;zname=E2?"Deep bottom":"深度底部";zc="var(--sg)";verdict=E2?"Deep bottom: budget + all of the reserve":"深度底部，预算加全部储备金";sub=from>0?(E2?"Budget "+yuan(B)+" + reserve "+yuan(from):"本月预算 "+yuan(B)+" ＋ 储备金 "+yuan(from)):(E2?"Reserve is empty, invest the budget":"储备金为 0，先投本月预算")}
@@ -6388,11 +6458,36 @@ box.innerHTML='<div class="sp-card sp-hero">'
 function init(){
 var box=$("sigPlan");if(!box)return;
 var onClick=function(e){var b=e.target.closest&&e.target.closest("[data-sp]");if(!b)return;
-if(b.dataset.sp==="budget"){var p0=plan(),t0=window.prompt(en()?"Monthly budget in ¥ (1 unit)":"每月预算（元）：底部区投 2 倍，顶部区投一半","" + p0.budget);if(t0==null)return;var v0=Math.round(+String(t0).replace(/[^\d.]/g,""));if(v0>=100){p0.budget=v0;save();render()}return}
+if(b.dataset.sp==="budget"){
+var p0=plan();if(!p0)return;
+var t0=window.prompt(en()?"Monthly budget in ¥ (1 unit)":"每月预算（元）：底部区投 2 倍，顶部区投一半",""+p0.budget);
+if(t0==null)return;
+var parsed0=planInput(t0,{mode:"budget"});
+if(!parsed0.ok){toast(en()?"Enter a valid budget between ¥100 and ¥100,000,000":"请输入有效月预算（¥100 – ¥100,000,000）");return}
+savePlanField(p0,"budget",parsed0.value);
+return;
+}
 if(b.dataset.sp==="rec"){try{setTab("mine");if(typeof focusOpenSection==="function")focusOpenSection("personal")}catch(_){}return}
-if(b.dataset.sp==="adj"){var p=plan(),cur=+p.adj||0,t=window.prompt(en()?"Add to (or subtract from, with −) the reserve, in ¥":"储备金调整（元）：输入要加入的金额，减少用负数。例如风控卖出所得、手动存入。","");if(t==null)return;var v=+String(t).replace(/[−–—﹣－]/g,"-").replace(/[^\d.\-]/g,"");if(isFinite(v)&&v!==0){p.adj=cur+v;save();render()}}};
+if(b.dataset.sp==="adj"){
+var p=plan();if(!p)return;
+var cur=+p.adj||0,t=window.prompt(en()?"Add to (or subtract from, with −) the reserve, in ¥":"储备金调整（元）：输入要加入的金额，减少用负数。例如风控卖出所得、手动存入。","");
+if(t==null)return;
+var parsed=planInput(t,{mode:"adj"});
+if(!parsed.ok){toast(en()?"Enter a non-zero amount (up to 2 decimals)":"请输入有效非零金额（最多两位小数）");return}
+var v=parsed.value;
+var rawCurRes=calcRes(window.__TBM,p,cur);
+var curRes=Math.max(0,rawCurRes);
+var baseAdj=rawCurRes<0?Math.round((cur-rawCurRes)*100)/100:cur;
+if(v<0&&curRes<=0){toast(en()?"Reserve is already ¥0":"储备金已为 ¥0");return}
+var effV=v<0?Math.max(v,-curRes):v;
+var nextAdj=Math.round((baseAdj+effV)*100)/100;
+var checkRes=calcRes(window.__TBM,p,nextAdj);
+if(checkRes<0)nextAdj=Math.round((nextAdj-checkRes)*100)/100;
+savePlanField(p,"adj",nextAdj);
+}};
 box.addEventListener("click",onClick);var hd=$("dcaIntro");if(hd)hd.addEventListener("click",onClick);
 document.addEventListener("tbm:update",render);
+document.addEventListener("sg:state-sync",render);
 setInterval(function(){if(document.visibilityState==="visible"&&document.documentElement.dataset.tab==="dca")render()},30000);
 var warm=function(){if(!window.__TBM&&typeof window.__tbmInit==="function")try{window.__tbmInit()}catch(e){}};
 var orig=window.setTab;if(typeof orig==="function")window.setTab=function(t){var r=orig.apply(this,arguments);if(t==="dca"){warm();render()}return r};
@@ -6545,7 +6640,7 @@ if(loading||dLoading)return;
 rb.disabled=true;rb.textContent=en()?"Syncing…":"更新中";
 try{localStorage.removeItem(KEY);localStorage.removeItem(DKEY)}catch(e){}
 var b=window.__sgNet&&window.__sgNet.bust?window.__sgNet.bust("lth_supply_delta_1m"):Promise.resolve();
-b.then(function(){return Promise.all([load(true),loadDaily(true)])}).finally(function(){rb.disabled=false;rb.textContent=en()?"Update":"更新"});
+b.then(function(){return Promise.all([load(true),loadDaily(true)])}).finally(function(){rb.disabled=false;rb.textContent=en()?"Sync":"更新"});
 });
 document.addEventListener("visibilitychange",function(){if(started&&document.visibilityState==="visible"){load(false);if(range<0)loadDaily(false)}});
 render();
@@ -7284,18 +7379,23 @@ if(v>0)out[new Date(+x.date*1000).toISOString().slice(0,10)]=v;
 }
 return out;
 }
+function mainState(){try{return typeof S!=="undefined"&&S?S:(window.S||null)}catch(e){return window.S||null}}
 async function loadSiteBtcMap(pre){
 var m={};
 if(pre&&Array.isArray(pre.days)&&Array.isArray(pre.p)){
 for(var k=0;k<Math.min(pre.days.length,pre.p.length);k++)if(pre.days[k]&&pre.p[k]>0)m[pre.days[k]]=+pre.p[k];
 }
-if(window.S&&Array.isArray(window.S.bvRows)){
-window.S.bvRows.forEach(function(r){if(r&&r.d&&r.p>0)m[r.d]=+r.p});
+var ms0=mainState();
+if(ms0&&Array.isArray(ms0.bvRows)){
+ms0.bvRows.forEach(function(r){if(r&&r.d&&r.p>0)m[r.d]=+r.p});
 }
 if(Object.keys(m).length<1500&&window.__sgV28&&typeof window.__sgV28.charts==="function"){
 try{
 var ch=await window.__sgV28.charts(false);
-if(ch&&Array.isArray(ch.d)&&Array.isArray(ch.p)){
+var cd=ch&&ch.daily;
+if(cd&&Array.isArray(cd.d)&&Array.isArray(cd.price)){
+for(var i0=0;i0<Math.min(cd.d.length,cd.price.length);i0++)if(cd.d[i0]&&cd.price[i0]>0)m[cd.d[i0]]=+cd.price[i0];
+}else if(ch&&Array.isArray(ch.d)&&Array.isArray(ch.p)){
 for(var i=0;i<Math.min(ch.d.length,ch.p.length);i++)if(ch.d[i]&&ch.p[i]>0)m[ch.d[i]]=+ch.p[i];
 }
 }catch(e){}
@@ -7460,7 +7560,8 @@ lastX=xx;lastY=yy;
 c.stroke();
 if(lastX!==null){c.fillStyle="#d97706";c.beginPath();c.arc(lastX,lastY,3.8,0,Math.PI*2);c.fill()}
 c.fillStyle=tx3;c.textBaseline="top";
-[[0,"90天前","left"],[Math.floor(n/3),"60天前","center"],[Math.floor(n*2/3),"30天前","center"],[n-1,"当前","right"]].forEach(function(m){
+var isEn=window.BTC_LANG==="en";
+[[0,isEn?"90D ago":"90天前","left"],[Math.floor(n/3),isEn?"60D ago":"60天前","center"],[Math.floor(n*2/3),isEn?"30D ago":"30天前","center"],[n-1,isEn?"Now":"当前","right"]].forEach(function(m){
 c.textAlign=m[2];c.fillText(m[1],X(m[0]),padT+ph+6);
 });
 if(state.hoverIdx>=0&&state.hoverIdx<n){
@@ -7474,7 +7575,8 @@ var tip=$("slsChartTip");if(tip)tip.textContent=hr.day.slice(5)+" · "+fmtSls(hr
 function renderSim(){
 var stAdv=getStats(state.scope,state.advWin);
 var coefInp=$("slsSimCoef"),deltaInp=$("slsSimDelta"),warnEl=$("slsSimWarn");
-var spot=(window.S&&+window.S.price>0)?+window.S.price:(stAdv&&stAdv.latest?stAdv.latest.p:NaN);
+var ms1=mainState();
+var spot=(ms1&&+ms1.price>0)?+ms1.price:(stAdv&&stAdv.latest?stAdv.latest.p:NaN);
 var capB=(stAdv&&stAdv.latest)?stAdv.latest.sc/1e9:0;
 if(state.simMode!=="custom"&&state.data){
 var mv="";
@@ -7871,10 +7973,12 @@ updatedTs:state.updatedTs
 }));
 }catch(e){}
 }
+function mainState(){try{return typeof S!=="undefined"&&S?S:(window.S||null)}catch(e){return window.S||null}}
 async function loadFallbackHv(){
 var ps=[];
-if(window.S&&Array.isArray(window.S.bvRows)&&window.S.bvRows.length>40){
-ps=window.S.bvRows.map(function(r){return +r.p}).filter(function(v){return v>0});
+var ms0=mainState();
+if(ms0&&Array.isArray(ms0.bvRows)&&ms0.bvRows.length>40){
+ps=ms0.bvRows.map(function(r){return +r.p}).filter(function(v){return v>0});
 }
 if(ps.length<40&&window.__sgV28&&typeof window.__sgV28.json==="function"){
 try{
@@ -7885,8 +7989,14 @@ if(st&&Array.isArray(st.p))ps=st.p.map(Number).filter(function(v){return v>0});
 if(ps.length<40){
 try{
 var ch=window.__sgV28?await window.__sgV28.charts(false):null;
-if(ch&&Array.isArray(ch.p))ps=ch.p.map(Number).filter(function(v){return v>0});
+var cArr=(ch&&ch.daily&&Array.isArray(ch.daily.price))?ch.daily.price
+:(ch&&ch.priceAll&&Array.isArray(ch.priceAll.v))?ch.priceAll.v
+:(ch&&Array.isArray(ch.p))?ch.p:null;
+if(cArr)ps=cArr.map(Number).filter(function(v){return v>0});
 }catch(e){}
+}
+if(ps.length<40&&typeof DAILY!=="undefined"&&Array.isArray(DAILY)&&DAILY.length>40){
+ps=DAILY.map(function(r){return +(Array.isArray(r)?r[4]:r&&r.close)}).filter(function(v){return v>0});
 }
 var out={};
 [30,60,90,180].forEach(function(w){
@@ -7930,7 +8040,8 @@ getJson("https://www.deribit.com/api/v2/public/get_book_summary_by_currency?curr
 loadFallbackHv().catch(function(){return {}}),
 (force||!state.polyMarkets.length)?loadPolymarketTouch():Promise.resolve(state.polyMarkets)
 ]);
-var liveSpot=(idxRes&&idxRes.result&&+idxRes.result.index_price>0)?+idxRes.result.index_price:((window.S&&+window.S.price>0)?+window.S.price:0);
+var ms1=mainState();
+var liveSpot=(idxRes&&idxRes.result&&+idxRes.result.index_price>0)?+idxRes.result.index_price:((ms1&&+ms1.price>0)?+ms1.price:0);
 var curve=(optRes&&Array.isArray(optRes.result))?buildDeribitTermCurve(optRes.result,Date.now()):[];
 if(Object.keys(hvMap).length)state.hvMap=hvMap;
 if(Array.isArray(polyRes))state.polyMarkets=polyRes;
@@ -7941,6 +8052,7 @@ state.termCurve=curve;
 state.sourceKind="opt";
 state.stale=false;state.staleMsg="";
 }else{
+state.termCurve=[];
 state.sourceKind="hv";
 state.stale=false;state.staleMsg="Deribit 期权接口暂不可用，已切换至本站 BTC 历史波动率备用模型。";
 }
@@ -7982,7 +8094,8 @@ function deadlineStr(days){
 return new Date(Date.now()+days*86400000).toISOString().slice(0,10);
 }
 function render(){
-var spot=state.spot||((window.S&&+window.S.price>0)?+window.S.price:0);
+var ms2=mainState();
+var spot=state.spot||((ms2&&+ms2.price>0)?+ms2.price:0);
 var staleBar=$("ppStaleBar");
 if(staleBar){
 if(state.staleMsg){staleBar.textContent=state.staleMsg;staleBar.className="pp-stale-bar show"}
@@ -9320,7 +9433,7 @@ if(loadingD||loadingM)return;
 rb.disabled=true;rb.textContent=en()?"Syncing…":"更新中";
 try{localStorage.removeItem(KD);localStorage.removeItem(KM)}catch(e){}
 var b=window.__sgNet&&window.__sgNet.bust?Promise.all([window.__sgNet.bust("lth_supply"),window.__sgNet.bust("sth_supply")]):Promise.resolve();
-b.then(function(){return Promise.all([loadD(true),(range===0||(Dd&&range>Dd.d.length))?loadM():Promise.resolve()])}).then(render).finally(function(){rb.disabled=false;rb.textContent=en()?"Update":"更新"});
+b.then(function(){return Promise.all([loadD(true),(range===0||(Dd&&range>Dd.d.length))?loadM():Promise.resolve()])}).then(render).finally(function(){rb.disabled=false;rb.textContent=en()?"Sync":"更新"});
 });
 document.addEventListener("visibilitychange",function(){if(started&&document.visibilityState==="visible")loadD(false).then(render)});
 render();
@@ -9476,7 +9589,7 @@ rb.disabled=true;rb.textContent=en()?"Updating":"更新中";
 try{localStorage.removeItem(KEY)}catch(e){}
 DAll=null;allFailed=false;
 var b=window.__sgNet&&window.__sgNet.bust?window.__sgNet.bust("cost_basis_by_coin_"):Promise.resolve();
-b.then(function(){return Promise.all([load(true),(range===0||!D||range>D.d.length)?loadAll(true):Promise.resolve()])}).finally(function(){rb.disabled=false;rb.textContent=en()?"Update":"更新"});
+b.then(function(){return Promise.all([load(true),(range===0||!D||range>D.d.length)?loadAll(true):Promise.resolve()])}).finally(function(){rb.disabled=false;rb.textContent=en()?"Sync":"更新"});
 });
 var started=false,go=function(){if(started)return;started=true;load(false)};(window.__warm=window.__warm||{})[sec.id]=go;
 if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){if(es.some(function(x){return x.isIntersecting})){io.disconnect();go()}},{rootMargin:"600px 0px"});io.observe(sec.closest("details")||sec)}else go();
@@ -9780,7 +9893,7 @@ if(loading)return;
 rb.disabled=true;rb.textContent=en()?"Updating":"更新中";
 try{localStorage.removeItem(KEY)}catch(e){}
 var b=window.__sgNet&&window.__sgNet.bust?Promise.all([window.__sgNet.bust("age_under_6m_realized_cap"),window.__sgNet.bust("realized_cap")]):Promise.resolve();
-b.then(function(){return load(true)}).finally(function(){rb.disabled=false;rb.textContent=en()?"Update":"更新"});
+b.then(function(){return load(true)}).finally(function(){rb.disabled=false;rb.textContent=en()?"Sync":"更新"});
 });
 var started=false,go=function(){if(started)return;started=true;load(false)};
 if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){if(es.some(function(x){return x.isIntersecting})){io.disconnect();go()}},{rootMargin:"600px 0px"});io.observe(sec.closest("details")||sec)}else go();
@@ -9861,7 +9974,7 @@ function cap(o){if(/^(vs\b|p\d|pp\b|[a-z]\s)/.test(o))return o;if(/^(days|blocks
 window.i18nText=tr;
 var seen=new WeakMap(),SKIP=/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/,ATTRS=["aria-label","title","placeholder"];
 function noTr(el){return el&&el.closest&&el.closest('[translate="no"]')}
-function node(n){if(noTr(n.parentElement))return;var v=n.nodeValue;if(seen.get(n)===v||!CJK.test(v))return;var r=tr(v);if(r!==v)n.nodeValue=r;seen.set(n,n.nodeValue)}
+function node(n){var pe=n.parentElement;if(noTr(pe))return;var v=n.nodeValue;if(seen.get(n)===v||!CJK.test(v))return;var r=(v.trim()==="更新"&&pe&&((pe.tagName==="BUTTON"&&pe.classList.contains("mini-toggle"))||pe.id==="cycleRefresh"))?"Sync":tr(v);if(r!==v)n.nodeValue=r;seen.set(n,n.nodeValue)}
 function attrs(el){if(!el.getAttribute)return;for(var i=0;i<ATTRS.length;i++){var v=el.getAttribute(ATTRS[i]);if(v&&CJK.test(v)){var r=tr(v);if(r!==v)el.setAttribute(ATTRS[i],r)}}}
 function walk(root){
 if(root.nodeType===3){if(!(root.parentNode&&SKIP.test(root.parentNode.nodeName)))node(root);return}
@@ -10050,7 +10163,7 @@ var u=+(j&&j.data&&j.data[0]&&j.data[0].oiUsd);if(!(u>1e7))throw new Error("okx 
 return {oi7dPct:null,oiUsd:u,venue:"OKX"};
 }).catch(function(){
 return fetchJson("https://api.bitget.com/api/v2/mix/market/open-interest?symbol=BTCUSDT&productType=USDT-FUTURES",7500).then(function(j){
-var sz=+(j&&j.data&&j.data.openInterestList&&j.data.openInterestList[0]&&j.data.openInterestList[0].size),px=+(window.S&&S.price)||0;
+var sz=+(j&&j.data&&j.data.openInterestList&&j.data.openInterestList[0]&&j.data.openInterestList[0].size),ms=typeof S!=="undefined"&&S?S:window.S,px=+(ms&&ms.price)||0;
 if(!(sz>0&&px>0))throw new Error("bg oi");
 return {oi7dPct:null,oiUsd:sz*px,venue:"Bitget"};
 });
@@ -10877,7 +10990,7 @@ if($("wsStatus"))$("wsStatus").textContent=E?("Syncing "+cfg.label+" supply hist
 fetchSeries(cohortAtReq,rangeAtReq,force).then(function(rows){
 if(seq!==reqSeq)return;
 state.rows=rows;state.hover=-1;state.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
 if(rows.length){
 var last=rows[rows.length-1],first=rows[0],diff=last.v-first.v;
 var diffTxt=(diff>=0?"+":"−")+Math.round(Math.abs(diff)).toLocaleString("en-US")+" BTC";
@@ -10893,8 +11006,8 @@ updateTooltip(-1);
 },function(){
 if(seq!==reqSeq)return;
 state.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
-if($("wsStatus"))$("wsStatus").textContent=en()?"Unavailable. Tap Update to retry.":"暂不可用。点按「更新」重试。";
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
+if($("wsStatus"))$("wsStatus").textContent=en()?"Unavailable. Tap Sync to retry.":"暂不可用。点按「更新」重试。";
 });
 }
 function bind(){
@@ -11539,7 +11652,7 @@ ctx.fillStyle=cSub;
 ctx.font="500 13px -apple-system,BlinkMacSystemFont,sans-serif";
 ctx.textAlign="center";
 ctx.textBaseline="middle";
-ctx.fillText(state.loading?(en()?"Loading daily close & top floor lines…":"正在载入 BTC 对数收盘价与底价曲线…"):(en()?"Open online or tap Update to load chart":"联网展开或点按「更新」载入历史对数走势图"),w/2,h/2);
+ctx.fillText(state.loading?(en()?"Loading daily close & top floor lines…":"正在载入 BTC 对数收盘价与底价曲线…"):(en()?"Open online or tap Sync to load chart":"联网展开或点按「更新」载入历史对数走势图"),w/2,h/2);
 ctx.restore();
 return;
 }
@@ -11856,13 +11969,13 @@ var dIso=isoOf(state.lastDay);
 var ageDays=(Date.now()-Date.parse(dIso+"T00:00:00Z"))/DAY;
 setBottomsHealth(ageDays>3?"周期底价数据滞后":"周期底价已同步",ageDays>3?"bad":"good",dIso);
 state.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
 renderAll();
 });
 }).catch(function(){
 if(seq!==reqSeq)return;
 state.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
 if(state.ranked.length){
 var cIso=isoOf(state.lastDay||state.boardDay);
 setBottomsHealth("周期底价缓存可用","warn",cIso);
@@ -12191,7 +12304,7 @@ if($("lplLossL"))$("lplLossL").textContent=E?"LTH Realized Loss":"LTH 已实现�
 if($("lplLegZ"))$("lplLegZ").textContent=E?"Loss ≥ Profit Bottom":"亏>盈熊底区";
 if($("lplFsBtn"))$("lplFsBtn").textContent=E?"Fullscreen":"全屏";
 if($("lplFsClose"))$("lplFsClose").textContent=E?"Exit ✕":"退出全屏 ✕";
-if($("lplRefreshBtn"))$("lplRefreshBtn").textContent=E?"Update":"更新";
+if($("lplRefreshBtn"))$("lplRefreshBtn").textContent=E?"Sync":"更新";
 if($("lplSmaSeg"))$("lplSmaSeg").querySelectorAll("button").forEach(function(b){
 var sv=b.getAttribute("data-sma");
 b.textContent=E?(sv+"D"):(sv+"天");
@@ -12342,13 +12455,13 @@ if($("lplStatus"))$("lplStatus").textContent=en()?"Fetching Bitview LTH P/L hist
 fetchRaw(force).then(function(){
 if(seq!==S.req)return;
 S.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
 buildView();updateKpis();draw();updateTip(-1);
 },function(){
 if(seq!==S.req)return;
 S.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
-if($("lplStatus"))$("lplStatus").textContent=en()?"Unavailable — tap Update to retry":"暂不可用，请点按「更新」重试";
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
+if($("lplStatus"))$("lplStatus").textContent=en()?"Unavailable — tap Sync to retry":"暂不可用，请点按「更新」重试";
 });
 }
 function bind(){
@@ -12474,7 +12587,7 @@ if($("lppLegP"))$("lppLegP").textContent=E?"LTH % in Profit":"LTH 盈利占比";
 if($("lppLegZ"))$("lppLegZ").textContent=E?"≤58% Bottom Band":"≤58% 熊底带";
 if($("lppFsBtn"))$("lppFsBtn").textContent=E?"Fullscreen":"全屏";
 if($("lppFsClose"))$("lppFsClose").textContent=E?"Exit ✕":"退出全屏 ✕";
-if($("lppRefreshBtn"))$("lppRefreshBtn").textContent=E?"Update":"更新";
+if($("lppRefreshBtn"))$("lppRefreshBtn").textContent=E?"Sync":"更新";
 if($("lppSmaSeg"))$("lppSmaSeg").querySelectorAll("button").forEach(function(b){
 var sv=b.getAttribute("data-sma");
 b.textContent=E?(sv+"D"):(sv+"天");
@@ -12606,13 +12719,13 @@ if($("lppStatus"))$("lppStatus").textContent=en()?"Fetching Bitview LTH profit s
 fetchRaw(force).then(function(){
 if(seq!==S.req)return;
 S.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
 buildView();updateKpis();draw();updateTip(-1);
 },function(){
 if(seq!==S.req)return;
 S.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
-if($("lppStatus"))$("lppStatus").textContent=en()?"Unavailable — tap Update to retry":"暂不可用，请点按「更新」重试";
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
+if($("lppStatus"))$("lppStatus").textContent=en()?"Unavailable — tap Sync to retry":"暂不可用，请点按「更新」重试";
 });
 }
 function bind(){
@@ -12732,7 +12845,7 @@ if($("pmLegBot"))$("pmLegBot").textContent=E?"≤0.5 Bottom":"≤0.5 底部带";
 if($("pmLegTop"))$("pmLegTop").textContent=E?"≥3.5 Top":"≥3.5 顶部带";
 if($("pmFsBtn"))$("pmFsBtn").textContent=E?"Fullscreen":"全屏";
 if($("pmFsClose"))$("pmFsClose").textContent=E?"Exit ✕":"退出全屏 ✕";
-if($("pmRefreshBtn"))$("pmRefreshBtn").textContent=E?"Update":"更新";
+if($("pmRefreshBtn"))$("pmRefreshBtn").textContent=E?"Sync":"更新";
 if($("pmSmaSeg"))$("pmSmaSeg").querySelectorAll("button").forEach(function(b){
 var sv=b.getAttribute("data-sma");
 b.textContent=E?(sv+"D"):(sv+"天");
@@ -12857,13 +12970,13 @@ if($("pmStatus"))$("pmStatus").textContent=en()?"Fetching Bitview Puell Multiple
 fetchRaw(force).then(function(){
 if(seq!==S.req)return;
 S.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
 buildView();updateMeta();draw();updateTip(-1);
 },function(){
 if(seq!==S.req)return;
 S.loading=false;
-if(rb){rb.disabled=false;rb.textContent=en()?"Update":"更新"}
-if($("pmStatus"))$("pmStatus").textContent=en()?"Unavailable — tap Update to retry":"暂不可用，请点按「更新」重试";
+if(rb){rb.disabled=false;rb.textContent=en()?"Sync":"更新"}
+if($("pmStatus"))$("pmStatus").textContent=en()?"Unavailable — tap Sync to retry":"暂不可用，请点按「更新」重试";
 });
 }
 function bind(){
@@ -13137,7 +13250,7 @@ if($("afLegOut"))$("afLegOut").textContent=E?"Outflow":"净流出";
 if($("afLegStrongOut"))$("afLegStrongOut").textContent=(E?"Outflow >":"净流出 >")+cfg.thLbl;
 if($("afFsBtn"))$("afFsBtn").textContent=E?"Fullscreen":"全屏";
 if($("afFsClose"))$("afFsClose").textContent=E?"Exit ✕":"退出全屏 ✕";
-if($("afRefreshBtn"))$("afRefreshBtn").textContent=E?"Update":"更新";
+if($("afRefreshBtn"))$("afRefreshBtn").textContent=E?"Sync":"更新";
 var sSeg=$("afSrcSeg");
 if(sSeg)sSeg.querySelectorAll("button").forEach(function(b){
 var k=b.getAttribute("data-src");
@@ -13355,7 +13468,7 @@ fetchIlliquid(false).then(function(){updateMeta()},function(){});
 },function(){
 if(seq!==S.req)return;
 S.loading=false;
-if($("afStatus"))$("afStatus").textContent=en()?"Data source timeout — tap Update or switch metric":"数据源暂时不可用，请点按更新或切换口径";
+if($("afStatus"))$("afStatus").textContent=en()?"Data source timeout — tap Sync or switch metric":"数据源暂时不可用，请点按更新或切换口径";
 });
 }
 function bind(){
