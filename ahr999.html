@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: 2.4.2-20261213 · SATS-GARDEN-V2.4.2 -->
+<!-- BUILD: 2.4.2-20261214 · SATS-GARDEN-V2.4.2 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AHR999">
-<meta name="ahr999-build" content="2.4.2-20261213">
+<meta name="ahr999-build" content="2.4.2-20261214">
 <script>(function(){
   var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}
   if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}
@@ -101,6 +101,7 @@ html.dark .retryBtn,html[data-theme="dark"] .retryBtn{color:#1b1004}
 .liveStrip .liveInfo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .liveStrip .liveTag{font-weight:600;color:var(--ink)}
 .liveStrip.active{box-shadow:inset 0 0 0 1px var(--classic)}
+.noticeStrip{margin-top:8px;padding:7px 11px;border-radius:10px;background:var(--soft);border-left:2px solid var(--classic);font-size:12px;color:var(--muted);line-height:1.45}
 .anchorGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px 0 15px}
 .anchorGrid>div{min-width:0}
 .anchorGrid b{display:block;font-size:clamp(14px,4.2vw,19px);letter-spacing:-.55px;margin-top:4px;overflow-wrap:anywhere}
@@ -155,8 +156,9 @@ blockquote{padding-left:14px;border-left:2px solid #ef9b42;margin-top:18px;font-
 footer{text-align:center;padding:23px 0 calc(34px + env(safe-area-inset-bottom,0px));line-height:1.7}
 [hidden]{display:none!important}
 #note{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:20px;padding:10px 16px;font-size:13px;z-index:20;max-width:90vw;text-align:center;box-shadow:0 8px 24px #0003}
+@media(max-width:460px){html[lang=en] .hero .art{right:-14px;mask-image:linear-gradient(to right,transparent 10%,#000 54%);-webkit-mask-image:linear-gradient(to right,transparent 10%,#000 54%)}}
 @media(max-width:395px){.segment button{padding:0 8px}.nums{gap:5px}.nums b{font-size:26px}.nums span{font-size:11px}.leg{font-size:11px}h2{font-size:16px}.hero h1{font-size:24px}.hero p{font-size:12px}.anchorGrid small,.sub{font-size:11px}.tools button{width:35px}}
-@media(max-width:355px){html{--p:12px;--r:16px}.segment button{padding:0 5px;font-size:11px}.nums{flex-wrap:wrap;gap:2px 6px}.nums b{font-size:24px}.brand{font-size:15px}.hero p{max-width:69%}.tabset button{font-size:12px}.hero .art{width:69%}.unit+.unit{padding-left:4%}td small{display:block;margin:0}td{height:56px}.formula{padding:10px}.formula small{font-size:11px}.formula b{font-size:16px}.tools button{width:32px;height:38px}.originFacts{grid-template-columns:1fr}}
+@media(max-width:355px){html{--p:12px;--r:16px}.segment button{padding:0 5px;font-size:11px}.nums{flex-wrap:wrap;gap:2px 6px}.nums b{font-size:24px}.brand{font-size:15px}.hero p{max-width:69%}.tabset button{font-size:12px}.hero .art{width:66%;right:-18px;mask-image:linear-gradient(to right,transparent 14%,#000 58%);-webkit-mask-image:linear-gradient(to right,transparent 14%,#000 58%)}html[lang=en] .hero .art{right:-26px}.unit+.unit{padding-left:4%}td small{display:block;margin:0}td{height:56px}.formula{padding:10px}.formula small{font-size:11px}.formula b{font-size:16px}.tools button{width:32px;height:38px}.originFacts{grid-template-columns:1fr}}
 @media(min-width:660px) and (max-width:999px){.wrap{max-width:695px}.art{width:60%}.hero{padding:22px 26px}}
 @media(min-width:1000px){
  html{--p:22px;--gap:16px;--r:16px}
@@ -211,6 +213,7 @@ footer{text-align:center;padding:23px 0 calc(34px + env(safe-area-inset-bottom,0
 <div class="emptyState" id="emptyState" hidden></div>
 <div id="periods" class="tabset" role="group"></div>
 <div class="sub" id="caption"></div>
+<div class="noticeStrip" id="gapNotice" hidden></div>
 <div class="liveStrip" id="liveStrip" hidden></div>
 </section>
 <article class="story" id="story"><div class="title"><h2 id="storytitle">一个地址，一段故事</h2><b class="mark">999</b></div><p id="orig"></p><div class="addr">1<mark>AHR999</mark>Dsz1J3it2XHjKJvWsMqRaTaBchm</div><p id="historytext"></p><blockquote id="quote">如果有一天你特难受，特绝望，特孤独。你感觉全世界只有你还相信比特币，你开始动摇了，你快要撑不住了。相信我，其实你并不孤独。</blockquote><div class="row storyFoot"><small id="source"></small><a class="link" id="back" href="#top"></a></div>
@@ -228,12 +231,15 @@ footer{text-align:center;padding:23px 0 calc(34px + env(safe-area-inset-bottom,0
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD_ID="2.4.2-20261213";
+const BUILD_ID="2.4.2-20261214";
 const DAY_MS=86400000;
 const DAY_SEC=86400;
 const GENESIS_MS=Date.UTC(2009,0,3);
 const GENESIS_DAY=GENESIS_MS/DAY_MS;
 const MODELS=[[5.5856,-16.1567],[5.84,-17.01]];
+const SPOT_TTL_MS=30*60*1000;
+const SPOT_FUTURE_SKEW_MS=5*60*1000;
+const INVALID_SPOT_SOURCE_RE=/^(manual|手填|手动|手动价格|unknown|未知|主站状态)$/i;
 const BINANCE_BASES=["https://data-api.binance.vision"];
 const HISTORY_KEY="ahr999_page_history_v1";
 const DEEP_KEY="ahr999_deep_history_v1";
@@ -256,8 +262,12 @@ let view=[];
 let geom={};
 let lock=false;
 let loading=false;
+let deepLoading=false;
+let activeReqSeq=0;
+let lastRenderedUtcDay=Math.floor(Date.now()/DAY_MS);
+let rolloverTimer=0;
 let toastTimer=0;
-let historyMeta={source:"",ts:0,cached:false,error:""};
+let historyMeta={source:"",ts:0,fetchedAt:0,cached:false,stale:false,error:""};
 let spotMeta=null;
 let spotFailed=false;
 let liveTrial=null;
@@ -269,8 +279,15 @@ try{
 }catch(e){}
 
 const T=(zh,enStr)=>en?enStr:zh;
-const finite=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
-const usd=x=>Number.isFinite(x)&&x>0?"$"+Math.round(x).toLocaleString("en-US"):"--";
+const finite=v=>{if(v===null||v===undefined||typeof v==="boolean")return null;if(typeof v==="string"&&!v.trim())return null;const n=Number(v);return Number.isFinite(n)?n:null};
+const usd=x=>{
+  if(!(Number.isFinite(x)&&x>0))return"--";
+  if(x>=100)return"$"+Math.round(x).toLocaleString("en-US");
+  if(x>=0.1)return"$"+x.toFixed(2);
+  if(x>=0.01)return"$"+x.toFixed(4);
+  const d=Math.min(8,Math.max(4,Math.ceil(-Math.log10(x))+2));
+  return"$"+x.toFixed(d);
+};
 const fmt=x=>Number.isFinite(x)&&x>0?x.toFixed(3):"--";
 const idx=x=>x<.45?0:x<1.2?1:x<5?2:3;
 const icon=d=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -283,7 +300,12 @@ const label=i=>i===0?T("新拟合","Refit"):T("经典","Classic");
 const modelOpts=[[2,"对比","Both"],[0,"新拟合","Refit"],[1,"经典","Classic"]];
 const periodOpts=[[30,"30日","30D"],[90,"90日","90D"],[365,"1年","1Y"],[730,"2年","2Y"],[1460,"4年","4Y"],[0,"全部","All"]];
 
+function utcDay(ms){return Math.floor((ms!=null?ms:Date.now())/DAY_MS)}
 function dayIso(dayNum){return new Date(dayNum*DAY_MS).toISOString().slice(0,10)}
+function fmtMonthDayZh(iso){
+  if(!iso||iso.length<10)return iso||"";
+  return Number(iso.slice(5,7))+" 月 "+Number(iso.slice(8,10))+" 日";
+}
 function fmtClock(ts){
   if(!(ts>0))return"";
   try{return new Date(ts).toLocaleTimeString(en?"en-US":"zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false})}
@@ -294,6 +316,11 @@ function fmtStamp(ts){
   const d=new Date(ts),now=new Date();
   const sameDay=d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate();
   return sameDay?fmtClock(ts):(String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+fmtClock(ts));
+}
+function fmtFullStamp(ts){
+  if(!(ts>0))return"";
+  const d=new Date(ts);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+fmtClock(ts);
 }
 function growthForDay(dayNum,mIdx){
   const age=Math.max(1,dayNum-GENESIS_DAY);
@@ -313,15 +340,48 @@ function normalizeRows(input){
   });
   return Array.from(map.values()).sort(function(a,b){return a.day-b.day});
 }
+function filterConfirmedRows(rawRows,refTs,nowMs){
+  const curNow=nowMs!=null?nowMs:Date.now();
+  const todayDay=utcDay(curNow);
+  const ref=finite(refTs)||0;
+  const cutoffDay=ref>0?Math.min(todayDay,utcDay(ref)):todayDay;
+  return normalizeRows(rawRows).filter(function(r){return r.day<cutoffDay});
+}
 function mergeRows(deep,recent){
-  const d=normalizeRows(deep),r=normalizeRows(recent);
-  if(!d.length)return r;
-  if(!r.length)return d;
-  const cut=r[0].day;
-  return normalizeRows(d.filter(function(x){return x.day<cut}).concat(r));
+  const map=new Map();
+  normalizeRows(deep).forEach(function(r){map.set(r.day,r)});
+  normalizeRows(recent).forEach(function(r){map.set(r.day,r)});
+  return Array.from(map.values()).sort(function(a,b){return a.day-b.day});
+}
+function mergeRowSets(sets){
+  const ordered=(Array.isArray(sets)?sets:[]).filter(function(s){return s&&Array.isArray(s.rows)&&s.rows.length})
+    .slice().sort(function(a,b){
+      const pa=a.priority||0,pb=b.priority||0;
+      if(pa!==pb)return pa-pb;
+      return (a.dataTs||0)-(b.dataTs||0);
+    });
+  const map=new Map();
+  ordered.forEach(function(s){
+    normalizeRows(s.rows).forEach(function(r){map.set(r.day,r)});
+  });
+  return Array.from(map.values()).sort(function(a,b){return a.day-b.day});
+}
+function splitContiguousSegments(list){
+  const segs=[];
+  let cur=[];
+  for(let i=0;i<list.length;i++){
+    if(cur.length&&list[i].day-cur[cur.length-1].day!==1){
+      segs.push(cur);
+      cur=[list[i]];
+    }else{
+      cur.push(list[i]);
+    }
+  }
+  if(cur.length)segs.push(cur);
+  return segs;
 }
 function buildCompletedSeries(rawRows,nowMs){
-  const todayDay=Math.floor((nowMs||Date.now())/DAY_MS);
+  const todayDay=utcDay(nowMs);
   const completed=normalizeRows(rawRows).filter(function(r){return r.day<todayDay});
   const out=[];
   let win=[],sum=0,prevDay=null;
@@ -343,25 +403,34 @@ function buildCompletedSeries(rawRows,nowMs){
 }
 function buildLiveTrial(completed,spot,nowMs){
   if(!spot||!(spot.price>0))return null;
-  const todayDay=Math.floor((nowMs||Date.now())/DAY_MS);
-  const base={day:todayDay,date:dayIso(todayDay),p:spot.price,change:finite(spot.change),source:spot.source||"",ts:spot.ts||0,cached:!!spot.cached,valid:false};
-  if(!completed||completed.length<199)return base;
+  const curNow=nowMs!=null?nowMs:Date.now();
+  const todayDay=utcDay(curNow);
+  const spotTs=finite(spot.ts)||0;
+  const spotSrc=typeof spot.source==="string"?spot.source.trim():"";
+  const isManual=!!(spot.manual||spot.manualPrice||spot.priceManual||INVALID_SPOT_SOURCE_RE.test(spotSrc));
+  const base={day:todayDay,date:dayIso(todayDay),p:spot.price,change:finite(spot.change),source:spotSrc,ts:spotTs,cached:!!spot.cached,manual:isManual,valid:false,reason:""};
+  if(isManual){base.reason="manual";return base;}
+  if(!(spotTs>0)){base.reason="unknown_ts";return base;}
+  if(spotTs>curNow+SPOT_FUTURE_SKEW_MS){base.reason="future_ts";return base;}
+  if(curNow-spotTs>SPOT_TTL_MS){base.reason="expired";return base;}
+  if(utcDay(spotTs)!==todayDay){base.reason="wrong_day";return base;}
+  if(!completed||completed.length<199){base.reason="insufficient_history";return base;}
   const last=completed[completed.length-1];
   // Require strict continuity up to yesterday UTC (no gap bridging!)
-  if(last.day!==todayDay-1)return base;
+  if(last.day!==todayDay-1){base.reason="history_gap";return base;}
   let sum=1/spot.price,count=1;
   for(let i=completed.length-1;i>=0&&count<200;i--){
     const expectedDay=todayDay-count;
-    if(completed[i].day!==expectedDay)return base;
+    if(completed[i].day!==expectedDay){base.reason="history_gap";return base;}
     sum+=1/completed[i].c;
     count++;
   }
-  if(count<200||!(sum>0))return base;
+  if(count<200||!(sum>0)){base.reason="insufficient_history";return base;}
   const c=200/sum;
   const g=[growthForDay(todayDay,0),growthForDay(todayDay,1)];
   const v=[spot.price*spot.price/(c*g[0]),spot.price*spot.price/(c*g[1])];
-  if(!(Number.isFinite(v[0])&&v[0]>0&&Number.isFinite(v[1])&&v[1]>0))return base;
-  return Object.assign(base,{c:c,g:g,v:v,valid:true});
+  if(!(Number.isFinite(v[0])&&v[0]>0&&Number.isFinite(v[1])&&v[1]>0)){base.reason="invalid_calc";return base;}
+  return Object.assign(base,{c:c,g:g,v:v,valid:true,reason:""});
 }
 
 // --- Storage & IndexedDB (compatible with V2.4.1 keys) ---
@@ -405,22 +474,49 @@ async function ahrKvPut(key,val){
   try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}
 }
 async function readCachedRows(){
+  const nowMs=Date.now();
   const own=await ahrKvGet(HISTORY_KEY);
-  const ownRows=normalizeRows(own&&own.rows);
+  const ownFetchedAt=finite(own&&(own.fetchedAt!=null?own.fetchedAt:own.ts))||0;
+  const ownDataTs=finite(own&&(own.dataTs!=null?own.dataTs:own.ts))||0;
+  const ownRows=filterConfirmedRows(own&&own.rows,ownFetchedAt,nowMs);
+
   const mainRaw=readJson(MAIN_DAILY_KEY);
-  const mainRows=normalizeRows(mainRaw&&Array.isArray(mainRaw.rows)?mainRaw.rows:mainRaw);
-  if(ownRows.length>=mainRows.length){
-    return{rows:ownRows,ts:finite(own&&own.ts)||0,source:own&&own.source?own.source:"本机缓存"};
-  }
-  return{rows:mainRows,ts:finite(mainRaw&&mainRaw.ts)||0,source:"主站缓存"};
+  const mainLive=readJson(MAIN_LIVE_KEY);
+  const mainArr=mainRaw&&Array.isArray(mainRaw.rows)?mainRaw.rows:mainRaw;
+  const mainFetchedAt=finite(mainRaw&&(mainRaw.fetchedAt!=null?mainRaw.fetchedAt:mainRaw.ts))||finite(mainLive&&mainLive.ts)||0;
+  const mainDataTs=finite(mainRaw&&(mainRaw.dataTs!=null?mainRaw.dataTs:mainRaw.ts))||finite(mainLive&&mainLive.ts)||0;
+  const mainRows=filterConfirmedRows(mainArr,mainFetchedAt,nowMs);
+
+  const ownLastDay=ownRows.length?ownRows[ownRows.length-1].day:0;
+  const mainLastDay=mainRows.length?mainRows[mainRows.length-1].day:0;
+  const mainPreferred=mainRows.length>0&&(mainLastDay>ownLastDay||(mainLastDay===ownLastDay&&mainDataTs>ownDataTs));
+  const merged=mainPreferred?mergeRows(ownRows,mainRows):mergeRows(mainRows,ownRows);
+  const ts=mainPreferred?(mainDataTs||ownDataTs):(ownDataTs||mainDataTs);
+  const fetchedAt=mainPreferred?(mainFetchedAt||ownFetchedAt):(ownFetchedAt||mainFetchedAt);
+  const source=mainPreferred?"主站缓存":(own&&own.source?own.source:(merged.length?"本机缓存":""));
+  const stale=mainPreferred?false:!!(own&&own.stale);
+  return{rows:merged,ts:ts,dataTs:ts,fetchedAt:fetchedAt,source:source,stale:stale};
 }
 function readCachedPrice(){
   const live=readJson(MAIN_LIVE_KEY);
   const lp=finite(live&&live.data&&live.data.price);
-  if(lp>0)return{price:lp,change:finite(live&&live.data&&live.data.change),source:"本机缓存",ts:finite(live&&live.ts)||0,cached:true};
+  if(lp>0){
+    const healthAt=finite(live&&live.health&&live.health["价格"]&&live.health["价格"].at)||0;
+    const ts=healthAt>0?healthAt:(finite(live&&live.ts)||0);
+    const srcRaw=live&&live.data&&typeof live.data.priceSource==="string"?live.data.priceSource.trim():"";
+    const chg=finite(live&&live.data&&(live.data.change24h!=null?live.data.change24h:live.data.change));
+    const manual=!!(live&&live.data&&(live.data.manualPrice||live.data.priceManual||live.data.manual));
+    return{price:lp,change:chg,source:srcRaw||"主站缓存",ts:ts,cached:true,manual:manual};
+  }
   const state=readJson(MAIN_STATE_KEY);
   const sp=finite(state&&state.price);
-  if(sp>0)return{price:sp,change:null,source:"本机缓存",ts:finite(state&&state.updatedAt)||0,cached:true};
+  if(sp>0){
+    const isManual=!!(state&&(state.manualPrice||state.priceManual||state.manual));
+    const priceAt=finite(state&&state.priceAt)||0;
+    const priceSrc=state&&typeof state.priceSource==="string"?state.priceSource.trim():"";
+    if(isManual||!(priceAt>0)||!priceSrc)return null;
+    return{price:sp,change:null,source:priceSrc,ts:priceAt,cached:true,manual:false};
+  }
   return null;
 }
 
@@ -466,12 +562,14 @@ function fetchPrecomputedHistory(force){
   if(_preHistP)return _preHistP;
   _preHistP=timedJson("./data/v28/charts.json",6000,!!force).then(function(j){
     if(!j||j.v!==1||!j.priceAll||!Array.isArray(j.priceAll.v))return null;
+    const nowMs=Date.now();
     const ts=finite(j.ts)||0;
-    const fresh=ts>0&&Date.now()-ts<36*3600*1000;
+    const fresh=ts>0&&nowMs-ts<36*3600*1000;
     const t0=Math.floor(Date.parse(String(j.priceAll.start)+"T00:00:00Z")/1000);
     if(!Number.isFinite(t0))return null;
-    const rows=normalizeRows(j.priceAll.v.map(function(v,i){return{t:t0+i*DAY_SEC,c:+v}}));
-    return rows.length>=2000?{rows:rows,fresh:fresh,ts:ts,source:"站内预计算"}:null;
+    const raw=j.priceAll.v.map(function(v,i){return{t:t0+i*DAY_SEC,c:+v}});
+    const rows=filterConfirmedRows(raw,ts,nowMs);
+    return rows.length>=2000?{rows:rows,fresh:fresh,stale:!fresh,ts:ts,fetchedAt:nowMs,source:"站内预计算"}:null;
   }).catch(function(){return null});
   return _preHistP;
 }
@@ -496,25 +594,37 @@ async function fetchSpot(force){
   const core=await timedJson("./data/v28/core.json",5000,!!force);
   const cp=finite(core&&core.latest&&core.latest.price);
   if(!(cp>0))throw new Error("spot unavailable");
-  return{price:cp,change:null,source:"Bitview",ts:finite(core&&core.ts)||Date.now(),cached:false};
+  const coreTs=finite(core&&core.ts)||0;
+  return{price:cp,change:null,source:"Bitview",ts:coreTs,cached:true};
 }
 async function fetchHistory(force){
+  const nowMs=Date.now();
+  const todayDay=utcDay(nowMs);
   const cached=await ahrKvGet(HISTORY_KEY);
-  const cachedRows=normalizeRows(cached&&cached.rows);
-  const cachedTs=finite(cached&&cached.ts)||0;
-  if(!force&&cachedRows.length>1000&&cachedTs>0&&Date.now()-cachedTs<12*60*60*1000){
-    return{rows:cachedRows,ts:cachedTs,source:cached&&cached.source?cached.source:"本机缓存",cached:true};
+  const cachedDataTs=finite(cached&&(cached.dataTs!=null?cached.dataTs:cached.ts))||0;
+  const cachedFetchedAt=finite(cached&&(cached.fetchedAt!=null?cached.fetchedAt:cached.ts))||0;
+  const cachedStale=!!(cached&&cached.stale);
+  const cachedRows=filterConfirmedRows(cached&&cached.rows,cachedFetchedAt,nowMs);
+  const cachedLastDay=cachedRows.length?cachedRows[cachedRows.length-1].day:0;
+
+  // Fresh cache must be non-stale, within 12h of fetch, AND already include yesterday's confirmed UTC close
+  if(!force&&!cachedStale&&cachedRows.length>1000&&cachedFetchedAt>0&&nowMs-cachedFetchedAt<12*60*60*1000&&cachedLastDay>=todayDay-1){
+    return{rows:cachedRows,ts:cachedDataTs,dataTs:cachedDataTs,fetchedAt:cachedFetchedAt,source:cached&&cached.source?cached.source:"本机缓存",cached:true,stale:false,refreshed:false};
   }
   if(!force){
     const pre=await fetchPrecomputedHistory(false);
-    if(pre&&pre.fresh&&pre.rows.length>1000){
-      const savedTs=pre.ts||Date.now();
-      await ahrKvPut(HISTORY_KEY,{ts:savedTs,source:"站内预计算",rows:pre.rows});
-      if(pre.rows[0].t<1325376000)await saveDeep(pre.rows,savedTs);
-      return{rows:pre.rows,ts:savedTs,source:"站内预计算",cached:false};
+    if(pre){
+      const preTs=finite(pre.ts)||0;
+      const preRows=filterConfirmedRows(pre.rows,preTs,nowMs);
+      const preLastDay=preRows.length?preRows[preRows.length-1].day:0;
+      if(pre.fresh&&!pre.stale&&preTs>0&&preRows.length>1000&&preLastDay>=todayDay-1){
+        await ahrKvPut(HISTORY_KEY,{ts:preTs,dataTs:preTs,fetchedAt:nowMs,stale:false,source:"站内预计算",rows:preRows});
+        if(preRows[0].t<1325376000)await saveDeep(preRows,preTs,false);
+        return{rows:preRows,ts:preTs,dataTs:preTs,fetchedAt:nowMs,source:"站内预计算",cached:false,stale:false,refreshed:true};
+      }
     }
   }
-  let end=Date.now(),all=[],src="";
+  let end=nowMs,all=[],src="";
   try{
     for(let i=0;i<5;i++){
       const path="/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&endTime="+Math.floor(end);
@@ -525,59 +635,90 @@ async function fetchHistory(force){
       end=page[0].t*1000-1;
       if(page.length<1000)break;
     }
-    if(normalizeRows(all).length>=200)src="Binance";
+    if(filterConfirmedRows(all,Date.now(),Date.now()).length>=200)src="Binance";
   }catch(e){all=[]}
-  if(normalizeRows(all).length<200){
+  if(filterConfirmedRows(all,Date.now(),Date.now()).length<200){
     try{
       const j=await timedJson("https://bitview.space/api/series/bulk?index=day1&series=date,price&start=-5000",12000);
       const ref=j&&j[0],pc=j&&j[1],d=(ref&&ref.data)||[],p=(pc&&pc.data)||[],s0=+(ref&&ref.start)||0,s1=+(pc&&pc.start)||0;
       all=d.map((day,i)=>{const k=s0+i-s1,v=k>=0&&k<p.length?p[k]:null;return[Date.parse(String(day)+"T00:00:00Z"),v,v,v,v]}).filter(k=>Number.isFinite(k[0])&&+k[4]>0);
-      if(normalizeRows(all).length>=200)src="Bitview";
-    }catch(e){}
+      if(filterConfirmedRows(all,Date.now(),Date.now()).length>=200)src="Bitview";
+    }catch(e){all=[]}
   }
-  if(normalizeRows(all).length<200){
-    const preFallback=await fetchPrecomputedHistory(!!force);
-    if(preFallback&&preFallback.rows.length>=200){
-      all=preFallback.rows;
-      src="站内预计算";
+  const liveNow=Date.now();
+  const liveRows=filterConfirmedRows(all,liveNow,liveNow);
+  if(liveRows.length>=200){
+    await ahrKvPut(HISTORY_KEY,{ts:liveNow,dataTs:liveNow,fetchedAt:liveNow,stale:false,source:src||"公开接口",rows:liveRows});
+    return{rows:liveRows,ts:liveNow,dataTs:liveNow,fetchedAt:liveNow,source:src||"公开接口",cached:false,stale:false,refreshed:true};
+  }
+  const preFallback=await fetchPrecomputedHistory(!!force);
+  if(preFallback&&Array.isArray(preFallback.rows)){
+    const fbNow=Date.now();
+    const preTs=finite(preFallback.ts)||0;
+    const preRows=filterConfirmedRows(preFallback.rows,preTs,fbNow);
+    const preLastDay=preRows.length?preRows[preRows.length-1].day:0;
+    const isFreshPre=!!preFallback.fresh&&!preFallback.stale&&preTs>0&&preLastDay>=utcDay(fbNow)-1;
+    if(preRows.length>=200){
+      const preSource=preFallback.source||"站内预计算";
+      if(isFreshPre){
+        await ahrKvPut(HISTORY_KEY,{ts:preTs,dataTs:preTs,fetchedAt:fbNow,stale:false,source:preSource,rows:preRows});
+        return{rows:preRows,ts:preTs,dataTs:preTs,fetchedAt:fbNow,source:preSource,cached:false,stale:false,refreshed:true};
+      }
+      // Stale precomputed fallback: keep original data timestamp & stale flag; never grant fresh 12h TTL!
+      if(!cachedRows.length||preLastDay>cachedLastDay){
+        await ahrKvPut(HISTORY_KEY,{ts:preTs,dataTs:preTs,fetchedAt:preTs,stale:true,source:preSource,rows:preRows});
+      }
+      return{rows:preRows,ts:preTs,dataTs:preTs,fetchedAt:fbNow,source:preSource,cached:true,stale:true,refreshed:false};
     }
   }
-  const rows=normalizeRows(all);
-  if(rows.length<200)throw new Error("日线数据不足");
-  const ts=Date.now();
-  await ahrKvPut(HISTORY_KEY,{ts:ts,source:src||"公开接口",rows:rows});
-  return{rows:rows,ts:ts,source:src||"公开接口",cached:false};
+  throw new Error("日线数据不足");
 }
 async function readCachedDeepObj(){
+  const nowMs=Date.now();
   const cached=await ahrKvGet(DEEP_KEY);
-  const rows=normalizeRows(cached&&cached.rows);
-  if(rows.length>=300&&rows[0].t<1483228800)return{rows:rows,full:rows[0].t<1325376000,ts:finite(cached&&cached.ts)||0};
-  return{rows:[],full:false,ts:0};
+  const fetchedAt=finite(cached&&(cached.fetchedAt!=null?cached.fetchedAt:cached.ts))||0;
+  const dataTs=finite(cached&&(cached.dataTs!=null?cached.dataTs:cached.ts))||0;
+  const rows=filterConfirmedRows(cached&&cached.rows,fetchedAt,nowMs);
+  if(rows.length>=300&&rows[0].t<1483228800)return{rows:rows,full:rows[0].t<1325376000,ts:dataTs,fetchedAt:fetchedAt,stale:!!(cached&&cached.stale)};
+  return{rows:[],full:false,ts:0,fetchedAt:0,stale:false};
 }
-function saveDeep(rows,ts){return ahrKvPut(DEEP_KEY,{ts:ts||Date.now(),rows:rows})}
+function saveDeep(rows,ts,stale){
+  const nowMs=Date.now();
+  const dataTs=finite(ts)||nowMs;
+  const confirmed=filterConfirmedRows(rows,Math.min(dataTs,nowMs),nowMs);
+  if(!confirmed.length)return Promise.resolve();
+  return ahrKvPut(DEEP_KEY,{ts:dataTs,dataTs:dataTs,fetchedAt:stale?dataTs:nowMs,stale:!!stale,rows:confirmed});
+}
 async function fetchDeepHistory(force){
   const cached=await readCachedDeepObj();
   if(!force&&cached.full)return cached.rows;
   const pre=await fetchPrecomputedHistory(!!force);
-  if(pre&&pre.rows.length>=2000&&pre.rows[0].t<1325376000){await saveDeep(pre.rows,pre.ts);return pre.rows;}
+  if(pre&&pre.rows.length>=2000&&pre.rows[0].t<1325376000){
+    const preRows=filterConfirmedRows(pre.rows,pre.ts,Date.now());
+    if(preRows.length>=2000&&preRows[0].t<1325376000){await saveDeep(preRows,pre.ts,!pre.fresh);return preRows;}
+  }
   try{
     const j=await timedJson("./data/old-coins.json",8000,!!force);
     if(j&&j.v===1&&Array.isArray(j.rows)&&j.rows.length>=2000){
-      const out=normalizeRows(j.rows.filter(function(r){return Array.isArray(r)&&+r[1]>0}).map(function(r){return{t:Math.floor(Date.parse(String(r[0])+"T00:00:00Z")/1000),c:+r[1]}}));
-      if(out.length>=2000&&out[0].t<1325376000){saveDeep(out);return out;}
+      const jTs=finite(j.ts)||0;
+      const nowMs=Date.now();
+      const out=filterConfirmedRows(j.rows.filter(function(r){return Array.isArray(r)&&+r[1]>0}).map(function(r){return{t:Math.floor(Date.parse(String(r[0])+"T00:00:00Z")/1000),c:+r[1]}}),jTs,nowMs);
+      if(out.length>=2000&&out[0].t<1325376000){saveDeep(out,jTs||nowMs,!(jTs>0&&nowMs-jTs<36*3600*1000));return out;}
     }
   }catch(e){}
   try{
     const j=await timedJson("https://bitview.space/api/series/bulk?index=day1&series=date,price&start=2010-07-01",14000);
     const ref=j&&j[0],pc=j&&j[1],d=(ref&&ref.data)||[],p=(pc&&pc.data)||[],s0=+(ref&&ref.start)||0,s1=+(pc&&pc.start)||0;
-    const out=normalizeRows(d.map(function(day,i){const k=s0+i-s1;return{t:Math.floor(Date.parse(String(day)+"T00:00:00Z")/1000),c:k>=0&&k<p.length?+p[k]:0}}));
-    if(out.length>=2000&&out[0].t<1325376000){saveDeep(out);return out;}
+    const nowMs=Date.now();
+    const out=filterConfirmedRows(d.map(function(day,i){const k=s0+i-s1;return{t:Math.floor(Date.parse(String(day)+"T00:00:00Z")/1000),c:k>=0&&k<p.length?+p[k]:0}}),nowMs,nowMs);
+    if(out.length>=2000&&out[0].t<1325376000){saveDeep(out,nowMs,false);return out;}
   }catch(e){}
   try{
     const j=await timedJson("https://min-api.cryptocompare.com/data/v2/histoday?fsym=BTC&tsym=USD&allData=true&tryConversion=false",20000);
     const arr=j&&j.Data&&j.Data.Data;
-    const out=normalizeRows((arr||[]).map(function(x){return{t:x.time,c:x.close}}));
-    if(out.length>=2000&&out[0].t<1325376000){saveDeep(out);return out;}
+    const nowMs=Date.now();
+    const out=filterConfirmedRows((arr||[]).map(function(x){return{t:x.time,c:x.close}}),nowMs,nowMs);
+    if(out.length>=2000&&out[0].t<1325376000){saveDeep(out,nowMs,false);return out;}
   }catch(e){}
   try{
     let toTs=Math.floor(Date.now()/1000),all=[];
@@ -589,8 +730,9 @@ async function fetchDeepHistory(force){
       toTs=arr[0].time-DAY_SEC;
       if(arr[0].time<1279324800)break;
     }
-    const out=normalizeRows(all.map(function(x){return{t:x.time,c:x.close}}));
-    if(out.length>=2000&&out[0].t<1325376000){saveDeep(out);return out;}
+    const nowMs=Date.now();
+    const out=filterConfirmedRows(all.map(function(x){return{t:x.time,c:x.close}}),nowMs,nowMs);
+    if(out.length>=2000&&out[0].t<1325376000){saveDeep(out,nowMs,false);return out;}
   }catch(e){}
   try{
     let start=1313539200,all=[];
@@ -603,8 +745,9 @@ async function fetchDeepHistory(force){
       if(arr.length<1000||lastT>=1502928000)break;
       start=lastT+DAY_SEC;
     }
-    const out=normalizeRows(all);
-    if(out.length>=1500){saveDeep(out);return out;}
+    const nowMs=Date.now();
+    const out=filterConfirmedRows(all,nowMs,nowMs);
+    if(out.length>=1500){saveDeep(out,nowMs,false);return out;}
   }catch(e){}
   try{
     let t0=1437350400,all=[];
@@ -614,8 +757,9 @@ async function fetchDeepHistory(force){
       if(Array.isArray(j))all=all.concat(j.map(function(x){return{t:x[0],c:x[4]}}));
       t0=t1+DAY_SEC;
     }
-    const out=normalizeRows(all);
-    if(out.length>=400){saveDeep(out);return out;}
+    const nowMs=Date.now();
+    const out=filterConfirmedRows(all,nowMs,nowMs);
+    if(out.length>=400){saveDeep(out,nowMs,false);return out;}
   }catch(e){}
   if(cached.rows.length)return cached.rows;
   throw new Error("早期历史不可用");
@@ -624,6 +768,13 @@ async function fetchDeepHistory(force){
 function sourceDisplay(src){
   const map={"本机缓存":"Device cache","主站缓存":"Site cache","站内预计算":"Precomputed","公开接口":"Public API"};
   return en?(map[src]||src||"Cached"):(src||"本机缓存");
+}
+function formatSourceTag(src,cached,stale){
+  const name=sourceDisplay(src);
+  const hasCacheWord=/缓存|cache/i.test(name);
+  if(stale)return hasCacheWord?name:(name+" · "+T("旧缓存","Stale"));
+  if(cached&&!hasCacheWord)return name+" · "+T("缓存","Cached");
+  return name;
 }
 function toast(msg){
   const n=$("note");
@@ -747,16 +898,26 @@ function renderEmpty(){
   $("plot").setAttribute("hidden","");
   const empty=$("emptyState");
   empty.hidden=false;
-  const reason=loading
-    ?T("正在加载公开市场历史日线…","Loading daily BTC history…")
-    :(historyMeta.error
-      ?T("历史日线加载失败或不足连续 200 个有效 UTC 收盘价。","Daily history unavailable or fewer than 200 consecutive valid UTC closes.")
-      :T("等待加载至少 200 个连续 UTC 收盘日线。","Waiting for at least 200 consecutive completed UTC closes."));
+  const rawLen=completedRaw.length;
+  const lastRawDate=rawLen?dayIso(completedRaw[rawLen-1].day):"";
+  let reason="";
+  if(loading){
+    reason=T("正在加载公开市场历史日线…","Loading daily BTC history…");
+  }else if(rawLen>0&&rawLen<200){
+    reason=T("已获取 "+rawLen+" 天已确认 UTC 收盘（截至 "+lastRawDate+"），不足连续 200 天，暂无法计算 200 日成本。","Loaded "+rawLen+" confirmed UTC closes (through "+lastRawDate+"); at least 200 consecutive days are required.");
+  }else if(rawLen>=200){
+    reason=T("已获取 "+rawLen+" 天已确认 UTC 收盘（最新原始日 "+lastRawDate+"），但存在日期缺口，未形成连续 200 日窗口（不跨缺口拼接）。","Loaded "+rawLen+" confirmed UTC closes (latest raw "+lastRawDate+"), but date gaps broke every 200-day window.");
+  }else{
+    reason=historyMeta.error
+      ?T("历史日线加载失败，尚未获取到有效 UTC 收盘数据。","Daily history unavailable; no valid UTC closes loaded.")
+      :T("等待加载至少 200 个连续 UTC 收盘日线。","Waiting for at least 200 consecutive completed UTC closes.");
+  }
   empty.innerHTML="<b>"+(loading?T("正在同步数据","Syncing data"):T("暂无可计算的 AHR999 数据","No valid AHR999 data"))+"</b><span>"+reason+"</span>"+(loading?"":'<button type="button" class="retryBtn" id="retryBtn">'+T("重试加载","Retry")+"</button>");
   const rb=$("retryBtn");
   if(rb)rb.onclick=function(){loadData(true)};
   $("values").innerHTML=(mode===2?[0,1]:[mode]).map(i=>'<div class="unit '+(i?"old":"")+'"><div class="leg"><i class="stroke"></i>'+label(i)+" · "+(i?"2018":"2026")+'</div><div class="nums"><b>--</b><span style="color:var(--muted)">'+T("等待数据","Waiting")+"</span></div></div>").join("");
   $("caption").innerHTML='<span><i class="dot"></i>'+(loading?T("正在同步…","Syncing…"):T("暂无数据","Unavailable"))+"</span><span>--</span>";
+  $("gapNotice").hidden=true;
   $("liveStrip").hidden=true;
   $("active").textContent="--";
   $("levdate").textContent="--";
@@ -765,14 +926,40 @@ function renderEmpty(){
   $("table").innerHTML="<thead><tr><th>AHR999</th><th>"+label(0)+"</th><th>"+label(1)+"</th></tr></thead><tbody>"+[.45,1,1.2,5].map((v,k)=>"<tr><td>"+v+"<small>"+T(["深度低估线","周期中轴","低估上沿","高估风险线"],["Deep value","Midline","Upper value","High risk"])[k]+"</small></td><td>--</td><td>--</td></tr>").join("")+"</tbody>";
 }
 
+function renderGapNotice(){
+  const box=$("gapNotice");
+  if(!days.length){box.hidden=true;return;}
+  const lastSeries=days[days.length-1];
+  const lastRaw=completedRaw.length?completedRaw[completedRaw.length-1]:null;
+  const yesterdayDay=utcDay(Date.now())-1;
+  if(lastRaw&&lastRaw.day>lastSeries.day){
+    const rawIso=dayIso(lastRaw.day);
+    box.hidden=false;
+    box.textContent=T("数据存在缺口（最新原始日 "+rawIso+"），连续 200 日窗口中断，已停算至 "+lastSeries.date,"Gap in daily data (latest raw "+rawIso+"); 200D window broken, calculation stops at "+lastSeries.date);
+    return;
+  }
+  if(!loading&&lastSeries.day<yesterdayDay){
+    box.hidden=false;
+    box.textContent=T("尚未拉取昨日 UTC 收盘，当前停留在最近已确认日 "+lastSeries.date,"Yesterday’s UTC close not yet synced; showing last confirmed close "+lastSeries.date);
+    return;
+  }
+  if(deepUnavailable&&(range===0||range>=730)){
+    box.hidden=false;
+    box.textContent=T("早期历史暂不可用，当前仅展示近期已确认日线","Early history unavailable; showing recent confirmed closes");
+    return;
+  }
+  box.hidden=true;
+}
+
 function renderLiveStrip(){
   const strip=$("liveStrip");
   if(!days.length){strip.hidden=true;return;}
   if(liveTrial&&liveTrial.valid){
     strip.hidden=false;
     strip.classList.toggle("active",inspectLive);
-    const srcTxt=sourceDisplay(liveTrial.source)+(liveTrial.cached?" · "+T("缓存","Cached"):"")+(liveTrial.ts?" · "+fmtStamp(liveTrial.ts):"");
-    const chg=Number.isFinite(liveTrial.change)?(" ("+(liveTrial.change>=0?"+":"−")+Math.abs(liveTrial.change).toFixed(2)+"%)"):"";
+    const srcTag=formatSourceTag(liveTrial.source,liveTrial.cached,false);
+    const srcTxt=srcTag+(liveTrial.ts?" · "+fmtStamp(liveTrial.ts):"");
+    const chg=liveTrial.change!==null&&Number.isFinite(liveTrial.change)?(" ("+(liveTrial.change>=0?"+":"−")+Math.abs(liveTrial.change).toFixed(2)+"%)"):"";
     const btnTxt=inspectLive?T("回到最新收盘 ↺","Back to close ↺"):T("查看盘中拆解","Inspect intraday");
     strip.innerHTML='<div class="liveInfo"><span><i class="dot '+(liveTrial.cached?"":"intraday")+'"></i><span class="liveTag">'+T("盘中试算","Intraday")+"</span></span><span>BTC <b>"+usd(liveTrial.p)+"</b>"+chg+"</span><span>"+label(0)+" <b>"+fmt(liveTrial.v[0])+"</b> · "+label(1)+" <b>"+fmt(liveTrial.v[1])+"</b></span><span>("+srcTxt+")</span></div>"+
       '<button type="button" class="liveSwitch" id="liveToggle">'+btnTxt+"</button>";
@@ -783,10 +970,20 @@ function renderLiveStrip(){
     };
     return;
   }
-  if(liveTrial&&!liveTrial.valid&&liveTrial.p>0){
+  if(liveTrial&&!liveTrial.valid&&liveTrial.p>0&&liveTrial.reason!=="manual"){
     strip.hidden=false;
     strip.classList.remove("active");
-    const srcTxt=sourceDisplay(liveTrial.source)+(liveTrial.ts?" · "+fmtStamp(liveTrial.ts):"");
+    const srcTag=formatSourceTag(liveTrial.source,liveTrial.cached,liveTrial.reason==="expired"||liveTrial.reason==="wrong_day");
+    if(liveTrial.reason==="expired"||liveTrial.reason==="wrong_day"){
+      const stamp=liveTrial.ts?" · "+fmtFullStamp(liveTrial.ts):"";
+      strip.innerHTML='<div class="liveInfo"><span><i class="dot"></i>'+T("旧现价参考","Stale quote")+" <b>"+usd(liveTrial.p)+"</b> ("+srcTag+stamp+") · "+T("已过期或非今日 UTC，不参与盘中试算","Expired or prior UTC day; intraday trial omitted")+"</span></div>";
+      return;
+    }
+    if(liveTrial.reason==="unknown_ts"||liveTrial.reason==="future_ts"){
+      strip.innerHTML='<div class="liveInfo"><span><i class="dot"></i>'+T("现价参考","Spot reference")+" <b>"+usd(liveTrial.p)+"</b> ("+srcTag+") · "+T("报价时间未知或异常，不参与盘中试算","Unknown or invalid quote time; intraday trial omitted")+"</span></div>";
+      return;
+    }
+    const srcTxt=srcTag+(liveTrial.ts?" · "+fmtStamp(liveTrial.ts):"");
     strip.innerHTML='<div class="liveInfo"><span><i class="dot"></i>'+T("实时现价参考","Spot reference")+" <b>"+usd(liveTrial.p)+"</b> ("+srcTxt+") · "+T("最新日线未连续到昨日，不跨缺口计算盘中 200 日成本","Daily close not continuous to yesterday; intraday 200D cost omitted")+"</span></div>";
     return;
   }
@@ -809,10 +1006,11 @@ function read(){
   ).join("");
 
   const isSelected=selectedDay!==null||isLive;
-  const statusSrc=sourceDisplay(historyMeta.source)+(historyMeta.cached?" · "+T("缓存","Cached"):"")+(historyMeta.ts?" · "+fmtStamp(historyMeta.ts):"")+(deepUnavailable?" · "+T("早期历史暂不可用","Early history unavailable"):"");
+  const srcTag=formatSourceTag(historyMeta.source,historyMeta.cached,historyMeta.stale);
+  const statusSrc=srcTag+(historyMeta.ts?" · "+fmtStamp(historyMeta.ts):"");
   const leftCap=isSelected
     ?'<button type="button" id="reset">'+T("回到最新收盘","Reset date")+" ↺</button>"
-    :'<span><i class="dot '+(historyMeta.cached?"":"live")+'"></i>'+(loading?T("正在同步…","Syncing…"):statusSrc)+"</span>";
+    :'<span><i class="dot '+((historyMeta.cached||historyMeta.stale)?"":"live")+'"></i>'+(loading?T("正在同步…","Syncing…"):statusSrc)+"</span>";
   const rightCap=isLive
     ?'<span>'+d.date+" · "+T("盘中试算（非收盘）","Intraday trial (not close)")+"</span>"
     :'<span>'+d.date+" · "+T("UTC 收盘","UTC close")+"</span>";
@@ -833,12 +1031,13 @@ function read(){
   $("plot").setAttribute("aria-valuenow",String(Math.max(0,j)));
   $("plot").setAttribute("aria-valuetext",d.date+" "+$("values").innerText);
 
-  if(geom.X&&geom.Y&&view[j]){
-    const {X,Y,a,h}=geom,xx=X(j),pt=view[j];
+  if(geom.XDay&&geom.Y&&view[j]){
+    const {XDay,Y,a,h}=geom,pt=view[j],xx=XDay(pt.day);
     const showGuide=selectedDay!==null&&!isLive;
     $("marker").innerHTML=(showGuide?'<path d="M'+xx.toFixed(2)+" 9 V"+h+'" stroke="var(--muted)" stroke-dasharray="3 4" opacity=".6"/>':"")+
       a.map(i=>'<circle cx="'+xx.toFixed(2)+'" cy="'+Y(pt.v[i]).toFixed(2)+'" r="4.5" stroke="var(--paper)" stroke-width="2" fill="var(--'+(i?"classic":"primary")+'")/>').join("");
   }
+  renderGapNotice();
   renderLiveStrip();
 }
 
@@ -846,7 +1045,10 @@ function draw(){
   if(!days.length){renderEmpty();return;}
   $("plot").removeAttribute("hidden");
   $("emptyState").hidden=true;
-  view=range?days.slice(-range):days;
+  const lastSeriesDay=days[days.length-1].day;
+  const rangeStartDay=range>0?lastSeriesDay-range+1:days[0].day;
+  view=range>0?days.filter(function(d){return d.day>=rangeStartDay}):days;
+  if(!view.length)view=[days[days.length-1]];
   const svg=$("plot"),w=svg.clientWidth,H=svg.clientHeight,h=H-27,r=w-38;
   if(w<100||H<60){read();return;}
   const a=mode===2?[0,1]:[mode];
@@ -855,10 +1057,13 @@ function draw(){
   let lo=fn(Math.min(...vals)),hi=fn(Math.max(...vals));
   if(Math.abs(hi-lo)<1e-6){lo-=0.2;hi+=0.2;}
   const pad=(hi-lo)*0.1,lb=log?lo-pad:Math.max(0,lo-pad),ub=hi+pad;
-  const denom=Math.max(1,view.length-1);
-  const X=i=>view.length===1?r:4+(r-4)*i/denom;
+  const startDay=range>0?Math.min(view[0].day,rangeStartDay):view[0].day;
+  const endDay=view[view.length-1].day;
+  const daySpan=Math.max(1,endDay-startDay);
+  const XDay=dayNum=>startDay===endDay?r:4+(r-4)*(dayNum-startDay)/daySpan;
+  const X=i=>XDay(view[i].day);
   const Y=v=>h-(h-12)*(fn(v)-lb)/(ub-lb);
-  geom={X,Y,a,h,r};
+  geom={X,XDay,Y,a,h,r,startDay,endDay,daySpan};
   svg.setAttribute("viewBox","0 0 "+w+" "+H);
   svg.setAttribute("aria-valuemin","0");
   svg.setAttribute("aria-valuemax",String(Math.max(0,view.length-1)));
@@ -874,27 +1079,41 @@ function draw(){
     const c=v===.45?"var(--primary)":"var(--muted)",y=Y(v);
     html+='<path d="M4 '+y.toFixed(2)+"H"+r+'" stroke="'+c+'" opacity=".52" stroke-dasharray="3 4"/>'+labelAt(w-1,y+4,v,"end",c);
   }
-  // Peak/valley-preserving downsampling for long ranges; readouts always use exact daily rows
-  const stride=Math.max(1,Math.ceil(view.length/(r*2)));
+  // Split into contiguous daily segments BEFORE downsampling so gaps break both stroke and area fill
+  const segments=splitContiguousSegments(view);
   a.forEach(m=>{
-    const pts=[];
-    for(let i=0;i<view.length;i+=stride){
-      let l=i,u=i;
-      for(let j=i+1;j<Math.min(i+stride,view.length);j++){
-        if(view[j].v[m]<view[l].v[m])l=j;
-        if(view[j].v[m]>view[u].v[m])u=j;
+    segments.forEach(seg=>{
+      if(seg.length===1){
+        html+='<circle cx="'+XDay(seg[0].day).toFixed(2)+'" cy="'+Y(seg[0].v[m]).toFixed(2)+'" r="2.2" fill="var(--'+(m?"classic":"primary")+'")/>';
+        return;
       }
-      if(l===u)pts.push(l);else pts.push(Math.min(l,u),Math.max(l,u));
-    }
-    if(pts.at(-1)!==view.length-1)pts.push(view.length-1);
-    const d="M"+pts.map(i=>X(i).toFixed(2)+","+Y(view[i].v[m]).toFixed(2)).join(" ");
-    if(!m&&view.length>1)html+='<path d="'+d+"L"+r+" "+h+'H4Z" fill="url(#shade)"/>';
-    html+='<path d="'+d+'" fill="none" stroke="var(--'+(m?"classic":"primary")+')" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(m?1.65:2)+'" '+(m&&mode===2?'stroke-dasharray="4 4"':"")+"/>";
+      const segPx=Math.max(1,XDay(seg[seg.length-1].day)-XDay(seg[0].day));
+      const stride=Math.max(1,Math.ceil(seg.length/(segPx*2)));
+      const pts=[0];
+      for(let i=0;i<seg.length;i+=stride){
+        let l=i,u=i;
+        for(let j=i+1;j<Math.min(i+stride,seg.length);j++){
+          if(seg[j].v[m]<seg[l].v[m])l=j;
+          if(seg[j].v[m]>seg[u].v[m])u=j;
+        }
+        const first=Math.min(l,u),second=Math.max(l,u);
+        if(first!==pts[pts.length-1])pts.push(first);
+        if(second!==first&&second!==pts[pts.length-1])pts.push(second);
+      }
+      if(pts[pts.length-1]!==seg.length-1)pts.push(seg.length-1);
+      const d="M"+pts.map(k=>XDay(seg[k].day).toFixed(2)+","+Y(seg[k].v[m]).toFixed(2)).join(" ");
+      if(!m){
+        const x0=XDay(seg[0].day).toFixed(2),x1=XDay(seg[seg.length-1].day).toFixed(2);
+        html+='<path d="'+d+"L"+x1+" "+h+"H"+x0+'Z" fill="url(#shade)"/>';
+      }
+      html+='<path d="'+d+'" fill="none" stroke="var(--'+(m?"classic":"primary")+')" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(m?1.65:2)+'" '+(m&&mode===2?'stroke-dasharray="4 4"':"")+"/>";
+    });
   });
-  const n=Math.min(view.length,w<500?3:5);
+  const n=startDay===endDay?1:(w<500?3:5);
   for(let i=0;i<n;i++){
-    const j=n===1?0:Math.round((view.length-1)*i/(n-1)),d=view[j].date;
-    html+=labelAt(X(j),H-6,range===0||range>=730?d.slice(0,7):d.slice(5),i===0?"start":i===n-1?"end":"middle");
+    const tickDay=n===1?endDay:Math.round(startDay+(endDay-startDay)*i/(n-1));
+    const dt=dayIso(tickDay);
+    html+=labelAt(XDay(tickDay),H-6,range===0||range>=730?dt.slice(0,7):dt.slice(5),i===0?"start":i===n-1?"end":"middle");
   }
   svg.innerHTML=html+'<g id="marker"></g>';
   read();
@@ -906,8 +1125,16 @@ let touchDown=null;
 function pick(clientX){
   if(!view.length||!geom.r)return;
   const xx=clientX-plot.getBoundingClientRect().left;
-  const j=view.length===1?0:Math.round((xx-4)/(geom.r-4)*(view.length-1));
-  const k=Math.max(0,Math.min(j,view.length-1));
+  const ratio=geom.r>4?Math.max(0,Math.min(1,(xx-4)/(geom.r-4))):1;
+  const targetDay=geom.startDay+ratio*geom.daySpan;
+  let lo=0,hi=view.length-1;
+  while(lo<hi){
+    const mid=(lo+hi)>>1;
+    if(view[mid].day<targetDay)lo=mid+1;
+    else hi=mid;
+  }
+  let k=lo;
+  if(k>0&&Math.abs(view[k-1].day-targetDay)<Math.abs(view[k].day-targetDay))k=k-1;
   const nextDay=view[k].day;
   if(inspectLive||selectedDay!==nextDay){
     inspectLive=false;
@@ -924,9 +1151,8 @@ plot.onpointerdown=function(e){
     pick(e.clientX);
     return;
   }
-  lock=true;
-  touchDown={id:e.pointerId,x:e.clientX,y:e.clientY,scrub:false};
-  pick(e.clientX);
+  // Touch: record start point only — never mutate selectedDay/inspectLive/lock on pointerdown
+  touchDown={id:e.pointerId,x:e.clientX,y:e.clientY,scrub:false,cancelled:false};
 };
 plot.onpointermove=function(e){
   if(!view.length)return;
@@ -935,24 +1161,40 @@ plot.onpointermove=function(e){
     return;
   }
   if(touchDown&&e.pointerId===touchDown.id){
+    if(touchDown.cancelled)return;
     const dx=Math.abs(e.clientX-touchDown.x),dy=Math.abs(e.clientY-touchDown.y);
-    if(!touchDown.scrub&&dx>8&&dx>=dy){
-      touchDown.scrub=true;
-      try{plot.setPointerCapture(e.pointerId)}catch(err){}
+    if(!touchDown.scrub){
+      if(dy>8&&dy>dx){
+        touchDown.cancelled=true;
+        return;
+      }
+      if(dx>10&&dx>dy*1.2){
+        touchDown.scrub=true;
+        lock=true;
+        try{plot.setPointerCapture(e.pointerId)}catch(err){}
+      }
     }
     if(touchDown.scrub)pick(e.clientX);
   }
 };
 plot.onpointerup=function(e){
   if(!view.length)return;
-  if(e.pointerType==="mouse"){lock=true;pick(e.clientX);}
-  else if(touchDown&&e.pointerId===touchDown.id){
-    if(touchDown.scrub)pick(e.clientX);
+  if(e.pointerType==="mouse"){lock=true;pick(e.clientX);return;}
+  if(touchDown&&e.pointerId===touchDown.id){
+    const td=touchDown;
+    const dx=Math.abs(e.clientX-td.x),dy=Math.abs(e.clientY-td.y);
     touchDown=null;
+    if(td.cancelled)return;
+    if(td.scrub){
+      pick(e.clientX);
+    }else if(dx<=10&&dy<=10){
+      lock=true;
+      pick(e.clientX);
+    }
   }
 };
 plot.onpointerleave=function(e){if(e.pointerType==="mouse"&&!lock&&!plot.hasPointerCapture(e.pointerId))reset()};
-plot.onpointercancel=function(){touchDown=null};
+plot.onpointercancel=function(e){if(touchDown&&(!e||e.pointerId===touchDown.id))touchDown=null};
 plot.onkeydown=function(e){
   if(!view.length)return;
   const n=view.length-1,j=resolveViewIndex();
@@ -988,7 +1230,7 @@ function applyTheme(t){
   if(meta)meta.setAttribute("content",dark?"#0c1119":"#f2f5f8");
   paintTheme();
 }
-function setLoading(on){
+function syncLoadingBtn(on){
   loading=on;
   const btn=$("refresh");
   if(btn){
@@ -997,53 +1239,169 @@ function setLoading(on){
     const ic=btn.querySelector("svg");
     if(ic)ic.classList.toggle("spin",on);
   }
+}
+function setLoading(on){
+  syncLoadingBtn(on);
   if(!days.length)renderEmpty();
   else read();
 }
 function applyDataset(rawRows,meta,spot,spotErr,deepErr){
-  const built=buildCompletedSeries(rawRows,Date.now());
+  const nowMs=Date.now();
+  lastRenderedUtcDay=utcDay(nowMs);
+  const built=buildCompletedSeries(rawRows,nowMs);
   completedRaw=built.completed;
   days=built.series;
-  historyMeta=Object.assign({source:"",ts:0,cached:false,error:""},meta||{});
+  historyMeta=Object.assign({source:"",ts:0,fetchedAt:0,cached:false,stale:false,error:""},meta||{});
   if(!days.length&&!historyMeta.error)historyMeta.error="insufficient";
   spotMeta=spot&&spot.price>0?spot:null;
   spotFailed=!!spotErr&&!spotMeta;
   deepUnavailable=!!deepErr;
-  liveTrial=buildLiveTrial(completedRaw,spotMeta,Date.now());
+  liveTrial=buildLiveTrial(completedRaw,spotMeta,nowMs);
   if(inspectLive&&!(liveTrial&&liveTrial.valid))inspectLive=false;
   draw();
 }
 
 async function loadData(force){
-  if(loading)return;
+  if(loading&&!force)return;
+  const seq=++activeReqSeq;
   setLoading(true);
   const [cachedObj,deepObj]=await Promise.all([readCachedRows(),readCachedDeepObj()]);
+  if(seq!==activeReqSeq)return;
   const cachedSpot=readCachedPrice();
-  const cachedMerged=mergeRows(deepObj.rows,cachedObj.rows);
-  if(cachedMerged.length>=200){
-    const cTs=Math.max(cachedObj.ts||0,deepObj.ts||0);
-    applyDataset(cachedMerged,{source:cachedObj.source||"本机缓存",ts:cTs,cached:true,error:""},cachedSpot,false,false);
-  }
-  const results=await Promise.allSettled([fetchHistory(!!force),fetchSpot(!!force),fetchDeepHistory(!!force)]);
-  const histRes=results[0].status==="fulfilled"?results[0].value:null;
-  const spotRes=results[1].status==="fulfilled"?results[1].value:null;
-  const deepRes=results[2].status==="fulfilled"?results[2].value:null;
 
-  const finalRecent=histRes?histRes.rows:cachedObj.rows;
-  const finalDeep=deepRes||deepObj.rows;
-  const merged=mergeRows(finalDeep,finalRecent);
-  const finalSpot=spotRes||cachedSpot;
-  const finalMeta=histRes
-    ?{source:histRes.source,ts:histRes.ts,cached:!!histRes.cached,error:""}
-    :(merged.length>=200
-      ?{source:cachedObj.source||"本机缓存",ts:Math.max(cachedObj.ts||0,deepObj.ts||0),cached:true,error:""}
-      :{source:"",ts:0,cached:false,error:"fetch_failed"});
-  const noDeep=!finalDeep.length&&results[2].status==="rejected";
-  applyDataset(merged,finalMeta,finalSpot,results[1].status==="rejected"&&!finalSpot,noDeep);
-  setLoading(false);
-  if(force){
-    if(histRes||spotRes)toast(T("数据已更新","Data refreshed"));
-    else toast(T("联网更新失败，已保留可用数据","Refresh failed; keeping available data"));
+  const cachedLayerRows=cachedObj.rows;
+  const cachedLayerDataTs=cachedObj.ts||0;
+  let recentRows=[];
+  let recentPriority=1;
+  let recentDataTs=0;
+  let deepRows=deepObj.rows;
+  let deepPriority=1;
+  let deepDataTs=deepObj.ts||0;
+  let currentMeta={source:cachedObj.source||"本机缓存",ts:Math.max(cachedObj.ts||0,deepObj.ts||0),fetchedAt:cachedObj.fetchedAt||0,cached:true,stale:!!cachedObj.stale,error:""};
+  let currentSpot=cachedSpot;
+  let spotErr=false;
+  let deepErr=false;
+  let histSettled=false,spotSettled=false;
+  let histRefreshed=false,spotRefreshed=false;
+
+  const commit=function(){
+    if(seq!==activeReqSeq)return;
+    const merged=mergeRowSets([
+      {rows:deepRows,priority:deepPriority,dataTs:deepDataTs},
+      {rows:cachedLayerRows,priority:1,dataTs:cachedLayerDataTs},
+      {rows:recentRows,priority:recentPriority,dataTs:recentDataTs}
+    ]);
+    const meta=Object.assign({},currentMeta);
+    if(!merged.length&&histSettled)meta.error="fetch_failed";
+    applyDataset(merged,meta,currentSpot,spotErr&&!currentSpot,deepErr&&!deepRows.length);
+  };
+
+  const maybeToastForce=function(){
+    if(!force||seq!==activeReqSeq||!histSettled||!spotSettled)return;
+    const fallbackDate=days.length?days[days.length-1].date:(completedRaw.length?dayIso(completedRaw[completedRaw.length-1].day):"");
+    if(histRefreshed&&spotRefreshed){
+      toast(T("数据已更新","Data refreshed"));
+    }else if(histRefreshed&&!spotRefreshed){
+      toast(T("日线已更新，实时现价暂不可用","Daily closes refreshed; live spot unavailable"));
+    }else if(!histRefreshed&&spotRefreshed){
+      toast(fallbackDate
+        ?T("实时现价已更新，日线更新失败，沿用 "+fmtMonthDayZh(fallbackDate)+" 数据","Live spot refreshed; daily history failed, using "+fallbackDate+" data")
+        :T("实时现价已更新，日线更新失败","Live spot refreshed; daily history failed"));
+    }else{
+      toast(fallbackDate
+        ?T("更新失败，沿用 "+fmtMonthDayZh(fallbackDate)+" 数据","Refresh failed; using "+fallbackDate+" data")
+        :T("联网更新失败，暂无可用数据","Refresh failed; no data available"));
+    }
+  };
+
+  if(mergeRows(deepRows,cachedLayerRows).length>=200)commit();
+
+  deepLoading=true;
+  const histP=fetchHistory(!!force).then(function(histRes){
+    if(seq!==activeReqSeq)return;
+    histSettled=true;
+    histRefreshed=!!histRes.refreshed;
+    const cachedLast=cachedLayerRows.length?cachedLayerRows[cachedLayerRows.length-1].day:0;
+    const resLast=histRes.rows.length?histRes.rows[histRes.rows.length-1].day:0;
+    if(!histRes.stale||resLast>=cachedLast){
+      recentRows=histRes.rows;
+      recentPriority=histRes.refreshed?3:(histRes.stale?1:2);
+      recentDataTs=histRes.ts||0;
+      currentMeta={source:histRes.source,ts:histRes.ts,fetchedAt:histRes.fetchedAt||0,cached:!!histRes.cached,stale:!!histRes.stale,error:""};
+    }
+    syncLoadingBtn(false);
+    commit();
+    maybeToastForce();
+  },function(){
+    if(seq!==activeReqSeq)return;
+    histSettled=true;
+    syncLoadingBtn(false);
+    commit();
+    maybeToastForce();
+  });
+
+  const spotP=fetchSpot(!!force).then(function(spotRes){
+    if(seq!==activeReqSeq)return;
+    spotSettled=true;
+    const nowMs=Date.now();
+    spotRefreshed=!!(spotRes&&!spotRes.cached&&spotRes.ts>0&&nowMs-spotRes.ts<=SPOT_TTL_MS&&utcDay(spotRes.ts)===utcDay(nowMs));
+    currentSpot=spotRes;
+    spotErr=false;
+    commit();
+    maybeToastForce();
+  },function(){
+    if(seq!==activeReqSeq)return;
+    spotSettled=true;
+    spotErr=true;
+    commit();
+    maybeToastForce();
+  });
+
+  // Deep history runs asynchronously without blocking first paint or locking the refresh button
+  fetchDeepHistory(!!force).then(function(deepRes){
+    if(seq!==activeReqSeq)return;
+    deepLoading=false;
+    if(Array.isArray(deepRes)&&deepRes.length){
+      deepRows=deepRes;
+      deepPriority=1.5;
+      deepDataTs=deepObj.ts||0;
+      deepErr=false;
+    }
+    commit();
+  },function(){
+    if(seq!==activeReqSeq)return;
+    deepLoading=false;
+    deepErr=true;
+    commit();
+  });
+
+  return Promise.allSettled([histP,spotP]);
+}
+
+function scheduleRolloverCheck(){
+  clearTimeout(rolloverTimer);
+  const now=Date.now();
+  const nextUtcMidnight=(utcDay(now)+1)*DAY_MS;
+  const delay=Math.max(5000,Math.min(nextUtcMidnight-now+3000,DAY_MS));
+  rolloverTimer=setTimeout(function(){
+    checkUtcRollover();
+    scheduleRolloverCheck();
+  },delay);
+}
+function checkUtcRollover(){
+  const nowMs=Date.now();
+  const curDay=utcDay(nowMs);
+  const rolled=curDay!==lastRenderedUtcDay;
+  const missingYesterday=completedRaw.length>0&&completedRaw[completedRaw.length-1].day<curDay-1;
+  const trialExpired=!!(liveTrial&&liveTrial.valid&&(nowMs-liveTrial.ts>SPOT_TTL_MS||utcDay(liveTrial.ts)!==curDay));
+  if(rolled||trialExpired){
+    liveTrial=buildLiveTrial(completedRaw,spotMeta,nowMs);
+    if(inspectLive&&!(liveTrial&&liveTrial.valid))inspectLive=false;
+    lastRenderedUtcDay=curDay;
+    read();
+  }
+  if((rolled||missingYesterday||trialExpired)&&!loading){
+    loadData(false);
   }
 }
 
@@ -1064,8 +1422,12 @@ $("copy").onclick=async function(){
   if(!active){toast(T("数据尚未就绪","Data not ready"));return;}
   const d=active.data,isLive=active.isLive,m=mode===1?1:0;
   const tag=isLive?T("盘中试算（非收盘）","Intraday trial (not close)"):T("UTC 收盘","UTC close");
+  const srcLine=isLive
+    ?T("报价来源","Quote source")+": "+formatSourceTag(d.source,d.cached,false)+(d.ts?" · "+fmtFullStamp(d.ts):"")
+    :T("数据来源","Data source")+": "+formatSourceTag(historyMeta.source,historyMeta.cached,historyMeta.stale)+(historyMeta.ts?" · "+fmtFullStamp(historyMeta.ts):"");
   const lines=[
     "AHR999 · "+d.date+" · "+tag,
+    srcLine,
     "BTC: "+usd(d.p)+" · "+T("200 日成本","200D cost")+": "+usd(d.c),
     label(0)+": "+fmt(d.v[0])+" ("+zones()[idx(d.v[0])]+") · "+T("幂律估值","Power law")+": "+usd(d.g[0]),
     label(1)+": "+fmt(d.v[1])+" ("+zones()[idx(d.v[1])]+") · "+T("幂律估值","Power law")+": "+usd(d.g[1]),
@@ -1119,21 +1481,39 @@ window.addEventListener("resize",function(){
   clearTimeout(resizeTimer);
   resizeTimer=setTimeout(function(){layout();draw()},80);
 },{passive:true});
-window.addEventListener("pageshow",function(e){if(e.persisted)loadData(false)});
+window.addEventListener("pageshow",function(e){
+  if(e.persisted)loadData(false);
+  else checkUtcRollover();
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible")checkUtcRollover();
+});
+window.addEventListener("online",function(){
+  if(!days.length||historyMeta.stale||historyMeta.cached||completedRaw.length&&completedRaw[completedRaw.length-1].day<utcDay(Date.now())-1){
+    loadData(false);
+  }
+});
 
 // Expose pure test hooks without affecting production UX
 window.__AHR999__={
   buildCompletedSeries:buildCompletedSeries,
   buildLiveTrial:buildLiveTrial,
+  filterConfirmedRows:filterConfirmedRows,
   mergeRows:mergeRows,
+  mergeRowSets:mergeRowSets,
   normalizeRows:normalizeRows,
+  splitContiguousSegments:splitContiguousSegments,
   growthForDay:growthForDay,
-  getState:function(){return{mode:mode,range:range,selectedDay:selectedDay,inspectLive:inspectLive,daysCount:days.length,viewCount:view.length,liveTrial:liveTrial,historyMeta:historyMeta,spotMeta:spotMeta}}
+  usd:usd,
+  formatSourceTag:formatSourceTag,
+  checkUtcRollover:checkUtcRollover,
+  getState:function(){return{mode:mode,range:range,selectedDay:selectedDay,inspectLive:inspectLive,daysCount:days.length,viewCount:view.length,liveTrial:liveTrial,historyMeta:historyMeta,spotMeta:spotMeta,loading:loading,deepLoading:deepLoading,activeReqSeq:activeReqSeq}}
 };
 
 applyTheme(document.documentElement.dataset.theme||"light");
 renderStaticCopy();
 registerSw();
+scheduleRolloverCheck();
 loadData(false);
 </script>
 </body>

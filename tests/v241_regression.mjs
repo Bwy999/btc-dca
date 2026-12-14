@@ -43,10 +43,15 @@ check('Checklist #6 + H5: parseAppBuild, compareAppBuild, updateVerdict, changeS
   assert.equal(ctx.parseAppBuild('2.4.1.2-20261213'), null);
 
   // compareAppBuild: 2.4 == 2.4.0, 2.4.1 > 2.4, 2.10 > 2.4
-  assert.equal(ctx.compareAppBuild('2.4-20261212', '2.4.0-20261212'), 0);
-  assert.equal(ctx.compareAppBuild('2.4.1-20261213', '2.4-20261212'), 1);
-  assert.equal(ctx.compareAppBuild('2.4-20261212', '2.4.1-20261213'), -1);
-  assert.equal(ctx.compareAppBuild('2.10-20261212', '2.4-20261212'), 1);
+  const old = '2.4-20261212';
+  assert.equal(ctx.updateBuild('const BUILD_ID="' + old + '"'), old);
+  assert.equal(ctx.compareAppBuild(old, '2.4.0-20261212'), 0);
+  assert.equal(ctx.compareAppBuild(old, '2.4.0-20261213'), -1);
+  assert.equal(ctx.compareAppBuild('2.4.1-20261213', old), 1);
+  assert.equal(ctx.compareAppBuild(old, '2.4.1-20261213'), -1);
+  assert.equal(ctx.compareAppBuild('2.10-20260101', old), 1);
+  assert.equal(ctx.compareAppBuild('2.10-20261212', old), 1);
+  assert.equal(ctx.compareAppBuild('invalid', old), null);
   assert.equal(ctx.compareAppBuild('2.4.1-20261213', 'invalid'), null);
 
   // H5: V28 -> V2.4 bridge
@@ -63,9 +68,12 @@ check('Checklist #6 + H5: parseAppBuild, compareAppBuild, updateVerdict, changeS
 
   // updateVerdict: valid, upgrade, rollback, mismatch, invalid
   assert.equal(ctx.updateVerdict('2.4.1-20261213', '2.4.1-20261213', '2.4.1-20261213').ready, false);
-  assert.equal(ctx.updateVerdict('2.4-20261212', '2.4.1-20261213', '2.4.1-20261213').ready, true);
-  assert.equal(ctx.updateVerdict('2.4.1-20261213', '2.4-20261212', '2.4-20261212').status, '站点返回旧版');
-  assert.equal(ctx.updateVerdict('2.4-20261212', '2.4.1-20261213', '2.4-20261212').status, '发布尚未配齐');
+  assert.equal(ctx.updateVerdict(old, '2.4.1-20261213', '2.4.1-20261213').ready, true);
+  assert.equal(ctx.updateVerdict(old, builtId, builtId).ready, true);
+  assert.equal(ctx.updateVerdict(builtId, old, old).ready, false);
+  assert.equal(ctx.updateVerdict(old, builtId, old).ready, false);
+  assert.equal(ctx.updateVerdict('2.4.1-20261213', old, old).status, '站点返回旧版');
+  assert.equal(ctx.updateVerdict(old, '2.4.1-20261213', old).status, '发布尚未配齐');
   assert.equal(ctx.updateVerdict('2.4.1-20261213', 'bad', 'bad').status, '无法识别版本');
 
   // changeSnapshot accepts both 2-part and 3-part build IDs
@@ -78,25 +86,37 @@ check('Checklist #6 + H5: parseAppBuild, compareAppBuild, updateVerdict, changeS
     values: { price: 80000, index: 0.9, dma200: 70000, low: 50000, high: 90000, risk: 150000 },
     sources: [{ name: 'Binance', day: '2026-12-13', status: 'live' }],
   };
-  assert.equal(ctx.changeSnapshot({ ...baseSnap, build: '2.4-20261212' }, now)?.build, '2.4-20261212');
+  assert.equal(ctx.changeSnapshot({ ...baseSnap, build: old }, now)?.build, old);
   assert.equal(ctx.changeSnapshot({ ...baseSnap, build: '2.4.1-20261213' }, now)?.build, '2.4.1-20261213');
+  assert.equal(ctx.changeSnapshot({ ...baseSnap, build: builtId }, now)?.build, builtId);
   assert.equal(ctx.changeSnapshot({ ...baseSnap, build: '2.4' }, now), null);
+  assert.equal(ctx.changeSnapshot({ ...baseSnap, build: '2.4-invalid' }, now), null);
 });
 
-// --- 2. planInput strict validation + full-width + L1 reserve clamp ---
-check('Checklist #2 + L1: planInput validation & reserve non-negative clamp', () => {
+// --- 2. planInput strict validation + full-width + L1 reserve clamp + savePlanField rollback ---
+check('Checklist #2 + L1: planInput validation, reserve non-negative clamp & savePlanField rollback', () => {
   const start = srcHtml.indexOf('function planInput(raw,opts){');
-  const end = srcHtml.indexOf('function savePlanField(');
-  assert.ok(start > 0 && end > start, 'planInput + calcRes found');
-  const ctx = vm.createContext({});
+  const end = srcHtml.indexOf('function zoneName(');
+  assert.ok(start > 0 && end > start, 'planInput + calcRes + savePlanField found');
+  let writable = false;
+  let renders = 0;
+  let lastToast = '';
+  const ctx = vm.createContext({
+    save: () => writable,
+    render: () => { renders++; },
+    toast: msg => { lastToast = msg; },
+    en: () => false,
+  });
   vm.runInContext(srcHtml.slice(start, end), ctx);
 
-  // Invalid budget inputs
-  for (const bad of ['-500', '12e34', '1,2', ',500', '1,,000', '99', '99.6', '', '   ', '100000001', 'abc', '¥-500']) {
+  // Invalid budget inputs (including >2 decimal places 100.001 and all legacy cases)
+  for (const bad of ['-500', '−500', '1e4', '12e34', '1,2', '10,00', ',500', '1,,000', '12ab45', '0', '99', '99.6', '100.001', '', '   ', '100000001', 'Infinity', 'abc', '¥-500']) {
     assert.equal(ctx.planInput(bad, { mode: 'budget' }).ok, false, `budget rejects ${JSON.stringify(bad)}`);
   }
-  // Valid budget inputs (incl. commas & full-width)
+  // Valid budget inputs (incl. commas, full-width & <=2 decimal places)
   assert.deepEqual({ ...ctx.planInput('100', { mode: 'budget' }) }, { ok: true, value: 100 });
+  assert.deepEqual({ ...ctx.planInput('100.01', { mode: 'budget' }) }, { ok: true, value: 100 });
+  assert.deepEqual({ ...ctx.planInput('100.5', { mode: 'budget' }) }, { ok: true, value: 101 });
   assert.deepEqual({ ...ctx.planInput('2,500', { mode: 'budget' }) }, { ok: true, value: 2500 });
   assert.deepEqual({ ...ctx.planInput('￥２，５００', { mode: 'budget' }) }, { ok: true, value: 2500 });
   assert.deepEqual({ ...ctx.planInput('¥ 12,345.6', { mode: 'budget' }) }, { ok: true, value: 12346 });
@@ -105,9 +125,19 @@ check('Checklist #2 + L1: planInput validation & reserve non-negative clamp', ()
   assert.deepEqual({ ...ctx.planInput('+1200', { mode: 'adj' }) }, { ok: true, value: 1200 });
   assert.deepEqual({ ...ctx.planInput('−200.25', { mode: 'adj' }) }, { ok: true, value: -200.25 });
   assert.deepEqual({ ...ctx.planInput('－￥１，２００．５０', { mode: 'adj' }) }, { ok: true, value: -1200.5 });
-  for (const bad of ['0', '-0', '12.345', '1,2', '12e34', '']) {
+  for (const bad of ['0', '-0', '12.345', '100.001', '1,2', '10,00', '12e34', '1e4', 'Infinity', '']) {
     assert.equal(ctx.planInput(bad, { mode: 'adj' }).ok, false, `adj rejects ${JSON.stringify(bad)}`);
   }
+
+  // savePlanField rolls back on save failure and commits on success
+  const pSave = { budget: 2000 };
+  assert.equal(ctx.savePlanField(pSave, 'budget', 3200), false);
+  assert.equal(pSave.budget, 2000);
+  assert.ok(lastToast.length > 0 && renders === 1);
+  writable = true;
+  assert.equal(ctx.savePlanField(pSave, 'budget', 3200), true);
+  assert.equal(pSave.budget, 3200);
+  assert.equal(renders, 2);
 
   // calcRes non-negative clamp logic
   const D = { rows: [{ m: '2026-11' }, { m: '2026-12' }], zone: ['n', 'n'], deep: [false, false] };
@@ -368,6 +398,58 @@ check('H4: light-ledger ¥2,000 monthly cap preserved in logB()', () => {
   const logBSrc = srcHtml.slice(logBStart, logBEnd);
   assert.match(logBSrc, /view\.total\+a>2000\.005/, '¥2,000 monthly cap intact');
   assert.doesNotMatch(logBSrc, /price=Number\(\$\("lp"\)\.value\)\|\|S\.price/, 'no silent fallback to S.price');
+});
+
+// --- 11. syncQuickBuyPrice manual-edit & focus protection (migrated from desktop_fixed_regression.mjs) ---
+check('Legacy migration: syncQuickBuyPrice slice boundary, manual-edit, focus & force sync', () => {
+  const start = srcHtml.indexOf('function syncQuickBuyPrice(');
+  const end = srcHtml.indexOf('function paintSpotEarly(', start);
+  assert.ok(start > 0 && end > start, 'syncQuickBuyPrice sits directly before paintSpotEarly');
+  const slice = srcHtml.slice(start, end);
+  assert.doesNotMatch(slice, /\bBITVIEW_FLOOR_SEED\b/, 'no unrelated seed globals between syncQuickBuyPrice and paintSpotEarly');
+  const input = { value: '74251.25' };
+  const doc = { activeElement: null };
+  const ctx = vm.createContext({ $: id => (id === 'lp' ? input : null), document: doc, lpManual: true });
+  vm.runInContext(slice, ctx);
+  // Preserves manual input unless forced
+  ctx.syncQuickBuyPrice(81000);
+  assert.equal(input.value, '74251.25');
+  // Force sync overwrites when not focused
+  ctx.syncQuickBuyPrice(81000, true);
+  assert.equal(+input.value, 81000);
+  // Focused input is never overwritten
+  ctx.lpManual = false;
+  doc.activeElement = input;
+  ctx.syncQuickBuyPrice(83000, true);
+  assert.equal(+input.value, 81000);
+  // Unfocused non-manual input tracks live price updates
+  doc.activeElement = null;
+  ctx.syncQuickBuyPrice(82000);
+  assert.equal(+input.value, 82000);
+});
+
+// --- 12. showAhrCloseZone bilingual 4-zone mapping (migrated from desktop_fixed_regression.mjs) ---
+check('Legacy migration: showAhrCloseZone renders 4 distinct zones in zh and en', () => {
+  const start = srcHtml.indexOf('function showAhrCloseZone(');
+  const end = srcHtml.indexOf('function focusChartRead(', start);
+  assert.ok(start > 0 && end > start, 'showAhrCloseZone block found');
+  const nodes = { homeAhrReadZone: { style: {} }, homeAhrReadValue: { style: {} }, homeAhrZoneBrief: { style: {} } };
+  const ctx = vm.createContext({
+    window: { BTC_LANG: 'zh' },
+    document: { getElementById: id => nodes[id] },
+  });
+  vm.runInContext(srcHtml.slice(start, end), ctx);
+  for (const lang of ['zh', 'en']) {
+    ctx.window.BTC_LANG = lang;
+    const zones = new Set();
+    for (const value of [0.44, 0.45, 1.2, 5]) {
+      ctx.showAhrCloseZone({ value, low: 0.45, high: 1.2, risk: 5 });
+      const z = nodes.homeAhrReadZone.textContent;
+      assert.ok(z && nodes.homeAhrZoneBrief.textContent.includes(z), `${lang} brief includes ${z}`);
+      zones.add(z);
+    }
+    assert.equal(zones.size, 4, `${lang} has 4 distinct zones`);
+  }
 });
 
 console.log(`PASS v241_regression.mjs: ${passed} suites passed`);

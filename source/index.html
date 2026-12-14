@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4.2-20261213 · SATS-GARDEN-V2.4.2 -->
+<!-- BUILD: 2.4.2-20261214 · SATS-GARDEN-V2.4.2 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="2.4.2-20261213" />
+  <meta name="btc-dca-build" content="2.4.2-20261214" />
   <link rel="preconnect" href="https://bitview.space" crossorigin />
   <link rel="preconnect" href="https://data-api.binance.vision" crossorigin />
   <link rel="dns-prefetch" href="https://www.okx.com" />
@@ -483,7 +483,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="2.4.2-20261213";const BUILD_LABEL="V2.4.2";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
+<script>const BUILD_ID="2.4.2-20261214";const BUILD_LABEL="V2.4.2";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -13293,7 +13293,6 @@ const ENDPOINT_LABELS={"bitview.space":"Bitview / BRK","data-api.binance.vision"
 let HEALTH={},FALLBACK_HEALTH={},METRIC_PREV={},METRIC_HISTORY={},progActive=false,progN=0,PROG_EST=26,priceTimer=null,fullTimer=null,fetchInFlight=false,priceTickInFlight=false,lastTickAt=0,lastFullAt=0,personalChart=null,personalSeries=null,personalMarkers=null,decisionChart=null,decisionSeries=null,decisionMarkers=null,decisionRange="1Y",decisionMode="D",decisionDataKey="",decisionHalvingTime=null,miningData=null,miningSource="",miningLoading=false,miningRange="1Y",miningHashChart=null,miningHashSeries=null,miningHashDataKey="",miningDiffChart=null,miningDiffSeries=null,miningDiffDataKey="",holderData=null,holderSource="",holderLoading=false,holderPeriod="_24h",holderHistory={},deepLossData=DEEP_LOSS_SEED,deepLossSource="snapshot",deepLossFailAt=0,deepLossLoading=false,moduleHealthRaf=0;
 let ENDPOINT_HEALTH={},HEALTH_FILTER="all",HEALTH_RUNTIME={online:navigator.onLine!==false,storageOk:null,persistent:null,storageUsage:null,storageQuota:null,swState:"检查中",lastSyncAt:0,lastSyncDuration:null,lastSyncOk:null,priceConsensus:null};
 let DAILY=[],STATUS_HISTORY=[],personalDataKey="",personalDefaultLabel="",onPTimer=null,lpManual=false,lastHistorySaveAt=0,intelligenceRaf=0,calcSaveTimer=0,ntfTimer=0,SWEEP_PENDING=new Set(),sweepCollect=false,BOOT_PAINTED=false;
-function syncQuickBuyPrice(price,force=false){const lp=$("lp");if(!lp)return;if((lpManual&&!force)||document.activeElement===lp)return;lp.value=Number.isFinite(+price)&&+price>0?+price:""}
 let bitviewFloorData=BITVIEW_FLOOR_SEED,bitviewFloorSource="snapshot",bitviewFloorLoading=false,bitviewOverviewData=BITVIEW_OVERVIEW_SEED,bitviewOverviewSource="snapshot",bitviewOverviewLoading=false,lthPulseData=BITVIEW_LTH_SEED,lthPulseSource="snapshot",lthPulseLoading=false,lthPsilData=null,lthPsilSource="",lthPsilLoading=false,lthPsilRange="ALL",lthPsilResizeObserver=null,lthPsilPlot=null,costBasisData=null,costBasisSource="",costBasisLoading=false,costBasisRange="ALL",costBasisResizeObserver=null,costBasisPlot=null,capitalizedData=null,capitalizedSource="",capitalizedLoading=false,capitalizedRange="ALL",capitalizedResizeObserver=null,capitalizedPlot=null,custodyData=CUSTODY_SEED,custodySource="snapshot",custodyLoading=false;
 let floorRows=FLOOR_SEED.slice(),floorRange="ALL",floorSource="snapshot",floorStamp="2026-07-23T12:50:25Z",floorLoading=false,floorResizeObserver=null,floorPlot=null;
 let powerHistory=[],powerSource="local",powerProvider="",powerLoading=false,powerResizeObserver=null,powerPlot=null;
@@ -14711,6 +14710,7 @@ async function copyHealthReport(){
 function arrangeDashboard(){const market=$("market"),marketDivider=$("marketDivider"),valuationDivider=$("valuationDivider");if(market&&marketDivider&&valuationDivider){valuationDivider.parentNode.insertBefore(marketDivider,valuationDivider);valuationDivider.parentNode.insertBefore(market,valuationDivider)}}
 function moduleIsReady(id){const el=$(id);return!!(el&&(el.dataset.ready==="1"||el.dataset.lazyVisible==="1"))}
 function renderInitializedPriceViews(){renderBitviewOverview();if(moduleIsReady("costbasis"))renderCostBasisPrice();if(moduleIsReady("coststate"))renderCostStructureState();if(moduleIsReady("decision"))renderDecisionChart();if(moduleIsReady("powerlaw"))renderPowerLaw();if(moduleIsReady("floor")){renderBitviewFloor();renderFloorSummary();drawFloorChart()}if(moduleIsReady("capitalized"))drawCapitalizedChart();if($("personal")&&$("personal").open)renderPersonalChart()}
+function syncQuickBuyPrice(price,force=false){const lp=$("lp");if(!lp)return;if((lpManual&&!force)||document.activeElement===lp)return;lp.value=Number.isFinite(+price)&&+price>0?+price:""}
 function paintSpotEarly(price,change,source){
   if(!(price>0))return;S.manualPrice=false;S.price=Math.round(price);rollInput($("bp"),S.price);syncQuickBuyPrice(S.price);
   if(Number.isFinite(change))renderPriceDelta24(change);
@@ -26848,13 +26848,13 @@ mountGlassTabs();
     if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s))return {ok:false};
     var num=Number(s.replace(/,/g,""));
     if(!Number.isFinite(num))return {ok:false};
+    var dot=s.indexOf(".");
+    if(dot>=0&&s.length-dot-1>2)return {ok:false};
     if(opts.mode==="budget"){
       if(sign==="-")return {ok:false};
       if(num<100||num>1e8)return {ok:false};
       return {ok:true,value:Math.round(num)};
     }
-    var dot=s.indexOf(".");
-    if(dot>=0&&s.length-dot-1>2)return {ok:false};
     var signedVal=sign==="-"?-num:num;
     if(signedVal===0||Math.abs(signedVal)>1e8)return {ok:false};
     return {ok:true,value:Math.round(signedVal*100)/100};
