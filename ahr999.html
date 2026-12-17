@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<!-- BUILD: 2.4.2-20261214 · SATS-GARDEN-V2.4.2 -->
+<!-- BUILD: 2.4.4-20261217 · SATS-GARDEN-V2.4.4 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f5f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AHR999">
-<meta name="ahr999-build" content="2.4.2-20261214">
+<meta name="ahr999-build" content="2.4.4-20261217">
 <script>(function(){
   var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}
   if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}
@@ -19,6 +20,7 @@
   var t=null;try{t=localStorage.getItem("btc_theme_v1")}catch(e){}
   if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
   d.dataset.theme=t;
+  d.style.colorScheme=t;
   d.classList.toggle("dark",t==="dark");
   var m=document.querySelector('meta[name="theme-color"]');
   if(m)m.setAttribute("content",t==="dark"?"#0c1119":"#f2f5f8");
@@ -68,7 +70,7 @@ small,.sub,.muted,footer{font-size:12px;color:var(--muted);font-weight:450}
 .title small{text-align:right;min-width:0}
 .segment,.tabset{background:var(--soft);padding:3px;gap:1px;border-radius:10px}
 .segment{flex-shrink:0}
-.segment button,.tabset button{flex:1;border-radius:7px;color:var(--muted);white-space:nowrap;font-size:12px;min-height:29px;padding:0 10px;position:relative}
+.segment button,.tabset button{flex:1;border-radius:7px;color:var(--muted);white-space:nowrap;font-size:12px;min-height:32px;padding:0 10px;position:relative}
 .segment button:after,.tabset button:after{content:"";position:absolute;inset:-4px 0}
 button[aria-pressed=true]{background:var(--paper);font-weight:650;box-shadow:0 1px 4px #14253617,0 0 0 1px var(--edge);color:var(--ink)}
 .tabset{margin:8px 0 4px}
@@ -166,7 +168,8 @@ footer{text-align:center;padding:23px 0 calc(34px + env(safe-area-inset-bottom,0
  nav{background:var(--paper);border-bottom:1px solid var(--edge);margin-bottom:20px}
  .links{display:flex;gap:7px}
  .links a{font-size:14px;font-weight:540;padding:9px 15px;border-radius:9px;color:var(--muted);white-space:nowrap}
- .links a.sel,.links a:hover{color:var(--accent);background:var(--tin)}
+ .links a.sel{color:var(--accent);background:var(--tin)}
+@media (hover: hover){.links a:hover{color:var(--accent);background:var(--tin)}}
  header{height:64px}
  .brand{font-size:19px}
  .tools{gap:7px}
@@ -231,7 +234,7 @@ footer{text-align:center;padding:23px 0 calc(34px + env(safe-area-inset-bottom,0
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD_ID="2.4.2-20261214";
+const BUILD_ID="2.4.4-20261217";
 const DAY_MS=86400000;
 const DAY_SEC=86400;
 const GENESIS_MS=Date.UTC(2009,0,3);
@@ -1225,6 +1228,7 @@ function paintTheme(){
 function applyTheme(t){
   const dark=t==="dark";
   document.documentElement.dataset.theme=dark?"dark":"light";
+  document.documentElement.style.colorScheme=dark?"dark":"light";
   document.documentElement.classList.toggle("dark",dark);
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute("content",dark?"#0c1119":"#f2f5f8");

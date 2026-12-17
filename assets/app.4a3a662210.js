@@ -163,90 +163,41 @@ executionRenderSlotInput();
 const FLOOR_EMBEDDED={
 "schema": 2,
 "source": "https://bitview.space/api",
-"sourceDate": "2026-09-27",
-"sourceUpdatedAt": "2026-09-27T12:30:00Z",
-"updatedAt": "2026-09-27T12:30:00.346Z",
-"checkedAt": "2026-09-27T12:30:00.349Z",
+"sourceDate": "2026-12-16",
+"sourceUpdatedAt": "2026-12-16T23:59:59Z",
+"updatedAt": "2026-12-17T11:31:15Z",
+"checkedAt": "2026-12-17T11:31:15Z",
 "status": "fallback",
 "model": "Consensus",
-"price": 85040.97,
+"price": 43908.68,
 "levels": {
-"p95": 63891.5,
-"p98": 62973,
-"p99": 62365.5,
-"p995": 61568.5,
-"p999": 56433.5
+"p95": 47090.0,
+"p98": 46030.0,
+"p99": 45300.0,
+"p995": 44690.0,
+"p999": 44040.0
 },
 "models": {
 "Raw": {
-"p95": 62942,
-"p98": 59523,
-"p99": 54074,
-"p995": 47909,
-"p999": 42356
+"p95": 47390.0,
+"p98": 46250.0,
+"p99": 45790.0,
+"p995": 44760.0,
+"p999": 44120.0
 },
 "Cointime": {
-"p95": 63846,
-"p98": 62942,
-"p99": 62249,
-"p995": 60944,
-"p999": 53717
+"p95": 47090.0,
+"p98": 46030.0,
+"p99": 45300.0,
+"p995": 44690.0,
+"p999": 44040.0
 },
 "CM": {
-"p95": 63762,
-"p98": 62436,
-"p99": 61478,
-"p995": 59526,
-"p999": 44106
-},
-"CM 8y": {
-"p95": 63796,
-"p98": 62434,
-"p99": 60946,
-"p995": 59571,
-"p999": 44555
-},
-"CM 4y": {
-"p95": 63867,
-"p98": 62921,
-"p99": 62228,
-"p995": 60859,
-"p999": 51078
-},
-"CM 2y": {
-"p95": 63916,
-"p98": 63004,
-"p99": 62482,
-"p995": 62193,
-"p999": 59150
-},
-"CM 1y": {
-"p95": 64127,
-"p98": 63081,
-"p99": 62942,
-"p995": 62418,
-"p999": 61128
-},
-"CM 6m": {
-"p95": 64278,
-"p98": 63111,
-"p99": 62942,
-"p995": 62584,
-"p999": 61609
-},
-"CM 3m": {
-"p95": 64386,
-"p98": 63231,
-"p99": 62961,
-"p995": 62802,
-"p999": 61674
-},
-"CM 1m": {
-"p95": 64581,
-"p98": 63789,
-"p99": 63060,
-"p995": 62942,
-"p999": 61720
+"p95": 46860.0,
+"p98": 46010.0,
+"p99": 44920.0,
+"p995": 44310.0,
+"p999": 43700.0
 }
 }
 }
@@ -466,25 +417,25 @@ const BITVIEW_PSIL_SERIES=["date","lth_supply_in_loss_share","price"],BITVIEW_PS
 const BITVIEW_COST_BASIS_SERIES=["date","price","sth_realized_price","true_market_mean"],BITVIEW_COST_BASIS_CACHE_KEY="btc_bitview_cost_basis_v1",BITVIEW_COST_BASIS_CACHE_TTL=6*3600*1000;
 const BITVIEW_CAPITALIZED_SERIES=["date","price","sth_capitalized_price","lth_capitalized_price","capitalized_price"],BITVIEW_CAPITALIZED_CACHE_KEY="btc_bitview_capitalized_price_v1",BITVIEW_CAPITALIZED_CACHE_TTL=6*3600*1000;
 const CUSTODY_API={fees:"https://bitview.space/api/v1/fees/recommended",mempool:"https://bitview.space/api/mempool",difficulty:"https://bitview.space/api/v1/difficulty-adjustment"},CUSTODY_CACHE_KEY="btc_custody_window_v1",CUSTODY_CACHE_TTL=10*60*1000;
-const BITVIEW_OVERVIEW_SEED={schema:1,day:"2026-08-08",stamp:"2026-08-08T14:07:47Z",days:["2026-08-08"],phases:["deep_bear"],scores:[-2],sth:67409.25,trueMean:75826.97,active:83073.91,rarity:{coins:0,profit:0,capitulation:0,regret:0,exhaustion:0}};
-const BITVIEW_LTH_SEED={schema:1,day:"2026-08-08",stamp:"2026-08-08T14:07:47Z",days:["2026-08-08"],sopr:[0.868367],pl:[0.484478],cdd:[151014342.175]};
-const CUSTODY_SEED={schema:1,ts:Date.parse("2026-08-08T14:15:00Z"),fees:{fastestFee:1.5,halfHourFee:1.011,hourFee:.56,economyFee:.2,minimumFee:.1},mempool:{count:63807,vsize:38964287,total_fee:7873617},difficulty:{progressPercent:98.0655,difficultyChange:.6706,estimatedRetargetDate:1786229868000,remainingBlocks:39}};
+const BITVIEW_OVERVIEW_SEED={schema:1,day:"2026-12-16",stamp:"2026-12-17T11:31:15Z",days:["2026-12-16"],phases:["deep_bear"],scores:[-2],sth:59513.11,trueMean:69891.92,active:77252.16,rarity:{coins:0,profit:0,capitulation:0,regret:0,exhaustion:0}};
+const BITVIEW_LTH_SEED={schema:1,day:"2026-12-16",stamp:"2026-12-17T11:31:15Z",days:["2026-12-16"],sopr:[0.780864],pl:[0.389848],cdd:[560356130.505]};
+const CUSTODY_SEED={schema:1,ts:1797507076680,fees:{fastestFee:3.0,halfHourFee:3.0,hourFee:1.0,economyFee:1.0,minimumFee:1.0},mempool:{count:112955,vsize:40379346,total_fee:8984777},difficulty:{progressPercent:37.8472,difficultyChange:2.4255,estimatedRetargetDate:1798242304220,remainingBlocks:1253}};
 // 冷启动保险层：仅在实时源和本机成功缓存都不可用时启用。
 // 数值来自 2026-08-21 已成功显示的最近有效快照；界面必须标注数据日，不得冒充实时值。
 const CHAIN_LAST_GOOD_SNAPSHOT={
-day:"2026-08-21",ts:Date.parse("2026-08-21T00:00:00Z"),
+day:"2026-12-16",ts:Date.parse("2026-12-16T00:00:00Z"),
 metrics:{
-"SOPR":{key:"sopr",values:{sopr:1.012,prevSopr:1.001},series:[
-{day:"2026-07-22",value:1.007},{day:"2026-08-14",value:.998},{day:"2026-08-20",value:1.001},{day:"2026-08-21",value:1.012}
+"SOPR":{key:"sopr",values:{sopr:0.8773,prevSopr:0.9735},series:[
+{day:"2026-11-16",value:0.9795},{day:"2026-12-09",value:0.9585},{day:"2026-12-15",value:0.9735},{day:"2026-12-16",value:0.8773}
 ]},
-"Puell":{key:"puell",values:{puell:.754,prevPuell:.676},series:[
-{day:"2026-07-22",value:.721},{day:"2026-08-14",value:.762},{day:"2026-08-20",value:.676},{day:"2026-08-21",value:.754}
+"Puell":{key:"puell",values:{puell:0.6014,prevPuell:0.5899},series:[
+{day:"2026-11-16",value:0.9841},{day:"2026-12-09",value:0.6095},{day:"2026-12-15",value:0.5899},{day:"2026-12-16",value:0.6014}
 ]},
-"RR":{key:"rr",values:{rr:.0006,prevRr:.00057},series:[
-{day:"2026-07-22",value:.00056},{day:"2026-08-14",value:.00053},{day:"2026-08-20",value:.00057},{day:"2026-08-21",value:.0006}
+"RR":{key:"rr",values:{rr:0.000696,prevRr:0.000705},series:[
+{day:"2026-11-16",value:0.001035},{day:"2026-12-09",value:0.000794},{day:"2026-12-15",value:0.000705},{day:"2026-12-16",value:0.000696}
 ]},
-"LTH-NUPL":{key:"lthnupl",values:{lthNupl:.3289,prevLthNupl:.2906},series:[
-{day:"2026-07-22",value:.2578},{day:"2026-08-14",value:.2254},{day:"2026-08-20",value:.2906},{day:"2026-08-21",value:.3289}
+"LTH-NUPL":{key:"lthnupl",values:{lthNupl:-0.0703,prevLthNupl:-0.0623},series:[
+{day:"2026-11-16",value:0.254},{day:"2026-12-09",value:0.0541},{day:"2026-12-15",value:-0.0623},{day:"2026-12-16",value:-0.0703}
 ]}
 }
 };
@@ -493,7 +444,7 @@ bulk:"https://bitview.space/api/series/bulk?index=day1&series=date,price,cost_ba
 };
 const FLOOR_CACHE_KEY="btc_utxo_floor_v1",FLOOR_CACHE_TTL=24*3600*1000;
 const COST_STATE_KEY="btc_cost_structure_state_v1";
-const FLOOR_SEED=[["2015-01-01",314.39,330,309.76,301.51],["2015-04-01",245.84,257,220.71,208.46],["2015-07-01",257.89,243,210.02,200.3],["2015-10-01",237.58,237,207.25,196.96],["2016-01-01",433.57,282,249.87,237.88],["2016-04-01",416.94,338,303.29,287.88],["2016-07-01",676.17,392,352.59,334.59],["2016-10-01",611.13,417,377.66,357.22],["2017-01-01",999.19,442,404.56,378.99],["2017-04-01",1072.62,551,506.9,473.55],["2017-07-01",2418.18,612,564.98,526.76],["2017-10-01",4341.26,822,761.25,710.63],["2018-01-01",13506.63,2549,2368.15,2212.21],["2018-04-01",6804.1,3506,3269.82,3059.58],["2018-07-01",6383.76,4357,4077.81,3831.33],["2018-10-01",6557.08,5750,5392.64,5065.38],["2019-01-01",3833.42,3865,3581.45,3342.45],["2019-04-01",4141.58,3850,3565.81,3341.26],["2019-07-01",10525.85,4101,3807.18,3572.79],["2019-10-01",8322.87,5564,5180.4,4866.97],["2020-01-01",7163.73,6434,5998.87,5652.08],["2020-04-01",6666.46,6199,5779.55,5431.27],["2020-07-01",9225.75,6695,6252.13,5884.36],["2020-10-01",10600.06,7167,6708.31,6309.77],["2021-01-01",29310.83,8138,7629.09,7174.66],["2021-04-01",58889.08,9263,8697.35,8204.4],["2021-07-01",33465.93,10246,9633.27,9125.07],["2021-10-01",47957.6,11088,10438.67,9897.26],["2022-01-01",47332.22,13161,12413.68,11810.98],["2022-04-01",46231.75,16980,16028.08,15255.01],["2022-07-01",19309.6,19156,18092.27,17227.37],["2022-10-01",19282.25,19179,18146.02,17252.37],["2023-01-01",16595.17,16595,15697.16,14932.48],["2023-04-01",28503.61,16978,16080.89,15318.38],["2023-07-01",30551.17,19284,18308.61,17419.59],["2023-10-01",27868.77,20230,19227.94,18314.66],["2024-01-01",43739.99,21842,20806.9,19802],["2024-04-01",69939.43,26288,25096.82,23887.76],["2024-07-01",63063.53,27537,26319.72,25121.13],["2024-10-01",60913.79,29190,27932.52,26649.05],["2025-01-01",94460.79,36899,35344.04,33742.57],["2025-04-01",85128.69,39279,37694.72,35960.59],["2025-07-01",105794.69,42742,41120.73,39229.1],["2025-10-01",117739.73,50320,48488.94,46234.93],["2026-01-01",88448.95,61681,59520.75,56727.83],["2026-04-01",68256.91,63762,61562.37,58665.84],["2026-07-01",60246.33,61022,58909.4,56212.41],["2026-07-23",65361.01,62419,60276.47,57506.7]];
+const FLOOR_SEED=[["2015-01-01",314.39,329.6,309.52,300.99],["2015-04-01",245.84,252.5,216.83,203.96],["2015-07-01",257.89,243.4,210.86,199.24],["2015-10-01",237.58,237.4,208.44,200.8],["2016-01-01",433.57,279.2,247.78,237.6],["2016-04-01",416.94,338.2,302.07,288.42],["2016-07-01",676.17,392.1,352.24,335.78],["2016-10-01",611.13,417.0,375.67,357.76],["2017-01-01",999.19,442.4,404.15,379.86],["2017-04-01",1072.62,550.8,507.01,474.28],["2017-07-01",2418.18,611.8,565.56,528.07],["2017-10-01",4341.26,822.0,761.96,712.22],["2018-01-01",13506.63,2549.0,2370.77,2214.23],["2018-04-01",6804.1,3506.0,3274.27,3056.15],["2018-07-01",6383.76,4357.0,4084.93,3831.73],["2018-10-01",6557.08,5750.0,5401.02,5090.07],["2019-01-01",3833.42,3865.0,3587.73,3349.42],["2019-04-01",4141.58,3850.0,3569.53,3344.8],["2019-07-01",10525.85,4101.0,3811.69,3567.42],["2019-10-01",8322.87,5564.0,5184.18,4878.32],["2020-01-01",7163.73,6434.0,6000.59,5655.35],["2020-04-01",6666.46,6199.0,5780.14,5443.56],["2020-07-01",9225.75,6695.0,6260.32,5885.29],["2020-10-01",10600.06,7167.0,6716.48,6312.43],["2021-01-01",29310.83,8138.0,7641.51,7208.53],["2021-04-01",58889.08,9263.0,8707.35,8213.97],["2021-07-01",33465.93,10250.0,9657.06,9107.9],["2021-10-01",47957.6,11090.0,10459.58,9896.86],["2022-01-01",47332.22,13160.0,12417.07,11758.6],["2022-04-01",46231.75,16980.0,16034.97,15234.01],["2022-07-01",19309.6,19160.0,18104.83,17211.7],["2022-10-01",19282.25,19180.0,18176.58,17247.78],["2023-01-01",16595.17,16600.0,15692.07,14929.91],["2023-04-01",28503.61,16980.0,16121.28,15285.92],["2023-07-01",30551.17,19280.0,18321.9,17369.29],["2023-10-01",27868.77,20230.0,19248.91,18240.35],["2024-01-01",43739.99,21840.0,20824.83,19713.95],["2024-04-01",69939.43,26290.0,25120.29,23814.48],["2024-07-01",63063.53,27540.0,26327.34,24997.99],["2024-10-01",60913.79,29190.0,27939.66,26634.7],["2025-01-01",94460.79,36900.0,35369.03,33698.18],["2025-04-01",85128.69,39280.0,37733.28,35912.39],["2025-07-01",105794.69,42740.0,41189.92,39136.77],["2025-10-01",117739.73,50320.0,48532.7,46156.53],["2026-01-01",88448.95,61680.0,59545.26,56720.44],["2026-04-01",68256.91,63760.0,61625.07,58696.53],["2026-07-01",60246.33,61020.0,58972.87,56251.45],["2026-10-01",84571.87,63710.0,61594.94,58747.37],["2026-12-16",43908.68,48590.0,46770.37,44470.55]];
 const CORE_HEALTH=["AHR999","200WMA","MVRV","FGI","Puell","RR","SOPR"];
 const MODULE_HEALTH=["BRK信号","Floor模型","UTXO底价","精准底价","成本状态机","幂律历史","矿业趋势","持币群体","成本基础","资本化价格","LTH花费","LTH筹码集中","URPD","深度亏损","自托管窗口","定投回测"];
 const SOURCE_ORDER=["价格","价格共识","AHR999","200WMA","均线","FGI","资金费率","Coinbase溢价","减半","关机价","MVRV","均衡价","概率","USDT","USDC","LTH-NUPL","LTH_PSIL","SOPR","Puell","RR",...MODULE_HEALTH];
@@ -517,9 +468,8 @@ const ENDPOINT_LABELS={"bitview.space":"Bitview / BRK","data-api.binance.vision"
 let HEALTH={},FALLBACK_HEALTH={},METRIC_PREV={},METRIC_HISTORY={},progActive=false,progN=0,PROG_EST=26,priceTimer=null,fullTimer=null,fetchInFlight=false,priceTickInFlight=false,lastTickAt=0,lastFullAt=0,personalChart=null,personalSeries=null,personalMarkers=null,decisionChart=null,decisionSeries=null,decisionMarkers=null,decisionRange="1Y",decisionMode="D",decisionDataKey="",decisionHalvingTime=null,miningData=null,miningSource="",miningLoading=false,miningRange="1Y",miningHashChart=null,miningHashSeries=null,miningHashDataKey="",miningDiffChart=null,miningDiffSeries=null,miningDiffDataKey="",holderData=null,holderSource="",holderLoading=false,holderPeriod="_24h",holderHistory={},deepLossData=DEEP_LOSS_SEED,deepLossSource="snapshot",deepLossFailAt=0,deepLossLoading=false,moduleHealthRaf=0;
 let ENDPOINT_HEALTH={},HEALTH_FILTER="all",HEALTH_RUNTIME={online:navigator.onLine!==false,storageOk:null,persistent:null,storageUsage:null,storageQuota:null,swState:"检查中",lastSyncAt:0,lastSyncDuration:null,lastSyncOk:null,priceConsensus:null};
 let DAILY=[],STATUS_HISTORY=[],personalDataKey="",personalDefaultLabel="",onPTimer=null,lpManual=false,lastHistorySaveAt=0,intelligenceRaf=0,calcSaveTimer=0,ntfTimer=0,SWEEP_PENDING=new Set(),sweepCollect=false,BOOT_PAINTED=false;
-function syncQuickBuyPrice(price,force=false){const lp=$("lp");if(!lp)return;if((lpManual&&!force)||document.activeElement===lp)return;lp.value=Number.isFinite(+price)&&+price>0?+price:""}
 let bitviewFloorData=BITVIEW_FLOOR_SEED,bitviewFloorSource="snapshot",bitviewFloorLoading=false,bitviewOverviewData=BITVIEW_OVERVIEW_SEED,bitviewOverviewSource="snapshot",bitviewOverviewLoading=false,lthPulseData=BITVIEW_LTH_SEED,lthPulseSource="snapshot",lthPulseLoading=false,lthPsilData=null,lthPsilSource="",lthPsilLoading=false,lthPsilRange="ALL",lthPsilResizeObserver=null,lthPsilPlot=null,costBasisData=null,costBasisSource="",costBasisLoading=false,costBasisRange="ALL",costBasisResizeObserver=null,costBasisPlot=null,capitalizedData=null,capitalizedSource="",capitalizedLoading=false,capitalizedRange="ALL",capitalizedResizeObserver=null,capitalizedPlot=null,custodyData=CUSTODY_SEED,custodySource="snapshot",custodyLoading=false;
-let floorRows=FLOOR_SEED.slice(),floorRange="ALL",floorSource="snapshot",floorStamp="2026-07-23T12:50:25Z",floorLoading=false,floorResizeObserver=null,floorPlot=null;
+let floorRows=FLOOR_SEED.slice(),floorRange="ALL",floorSource="snapshot",floorStamp="2026-12-16T23:59:59Z",floorLoading=false,floorResizeObserver=null,floorPlot=null;
 let powerHistory=[],powerSource="local",powerProvider="",powerLoading=false,powerResizeObserver=null,powerPlot=null;
 function endpointName(url){try{const host=new URL(url,location.href).hostname;return ENDPOINT_LABELS[host]||host.replace(/^www\./,"")}catch(e){return"未知接口"}}
 function shortEndpointError(error){const s=String(error&&error.name==="AbortError"?"超时":error&&error.message||error||"请求失败");return s.replace(/https?:\/\/\S+/g,"").trim().slice(0,48)||"请求失败"}
@@ -673,6 +623,35 @@ const ts=c&&c.ts||null,status=effectiveHealthStatus(name,"cache",ts);HEALTH[name
 });
 ensureModuleHealth();
 }
+let _sgOfflineDismissed=false;
+function syncOfflineBanner(state){
+const bar=$("sgOfflineBar");if(!bar)return;
+if(!bar.dataset.bound){
+bar.dataset.bound="1";
+const dm=$("sgOfflineDismiss");
+if(dm)dm.addEventListener("click",()=>{_sgOfflineDismissed=true;bar.hidden=true});
+const rt=$("sgOfflineRetry");
+if(rt)rt.addEventListener("click",()=>{_sgOfflineDismissed=false});
+window.addEventListener("offline",()=>{_sgOfflineDismissed=false;syncOfflineBanner("offline")});
+window.addEventListener("online",()=>{_sgOfflineDismissed=false;syncOfflineBanner("online")});
+}
+const quote=HEALTH["价格"];
+const fresh=!!(quote&&quote.status==="ok"&&S.price>0&&!S.manualPrice);
+const core=typeof coreHealthInfo==="function"?coreHealthInfo():{live:0,reliable:0};
+const liveCnt=Number(core.live)||0;
+const offline=navigator.onLine===false;
+const allFailed=!offline&&state!=="loading"&&!fetchInFlight&&!fresh&&liveCnt===0&&(HEALTH_RUNTIME.lastSyncAt>0||(!!quote&&quote.status==="fail"));
+if(fresh||liveCnt>0){_sgOfflineDismissed=false;bar.hidden=true;return}
+if(!offline&&!allFailed){bar.hidden=true;return}
+if(_sgOfflineDismissed){bar.hidden=true;return}
+const en=window.BTC_LANG==="en";
+const txt=$("sgOfflineText");
+if(txt)txt.textContent=offline
+?(en?"Network offline · Showing cached/fallback snapshot":"当前处于离线状态 · 展示缓存或兜底快照")
+:(en?"Live feeds temporarily unavailable · Showing cached/fallback snapshot":"实时源暂时不可用 · 展示缓存或兜底快照");
+const rt=$("sgOfflineRetry");if(rt)rt.textContent=en?"Retry":"重试";
+bar.hidden=false;
+}
 function setLiveStatus(state,msg){
 const quote=HEALTH["价格"];
 const fresh=quote&&quote.status==="ok"&&S.price>0&&!S.manualPrice;
@@ -681,6 +660,7 @@ const el=$("lupdated"),h=HEALTH["价格"],stamp=h&&(h.dataAt||h.ts);
 el.title=[msg,h&&freshnessTitle(h)].filter(Boolean).join("\n");
 const priceLabel=S.manualPrice?"手动价格":stamp?`价格 ${cacheAge(stamp)}`:"价格时间未知";
 el.textContent=String(msg).replace(/ · 核心 \d+\/7/g,"").replace(/^\d{1,2}:\d{2}(?= ·)/,priceLabel);
+syncOfflineBanner(state);
 }
 async function checkAppUpdate(){return inspectAppUpdate()}
 function reloadLatest(){return applyAppUpdate()}
@@ -1909,6 +1889,7 @@ const text=healthReportText();try{if(navigator.clipboard&&window.isSecureContext
 function arrangeDashboard(){const market=$("market"),marketDivider=$("marketDivider"),valuationDivider=$("valuationDivider");if(market&&marketDivider&&valuationDivider){valuationDivider.parentNode.insertBefore(marketDivider,valuationDivider);valuationDivider.parentNode.insertBefore(market,valuationDivider)}}
 function moduleIsReady(id){const el=$(id);return!!(el&&(el.dataset.ready==="1"||el.dataset.lazyVisible==="1"))}
 function renderInitializedPriceViews(){renderBitviewOverview();if(moduleIsReady("costbasis"))renderCostBasisPrice();if(moduleIsReady("coststate"))renderCostStructureState();if(moduleIsReady("decision"))renderDecisionChart();if(moduleIsReady("powerlaw"))renderPowerLaw();if(moduleIsReady("floor")){renderBitviewFloor();renderFloorSummary();drawFloorChart()}if(moduleIsReady("capitalized"))drawCapitalizedChart();if($("personal")&&$("personal").open)renderPersonalChart()}
+function syncQuickBuyPrice(price,force=false){const lp=$("lp");if(!lp)return;if((lpManual&&!force)||document.activeElement===lp)return;lp.value=Number.isFinite(+price)&&+price>0?+price:""}
 function paintSpotEarly(price,change,source){
 if(!(price>0))return;S.manualPrice=false;S.price=Math.round(price);rollInput($("bp"),S.price);syncQuickBuyPrice(S.price);
 if(Number.isFinite(change))renderPriceDelta24(change);
@@ -2677,7 +2658,18 @@ function renderDecisionChart(){
 const section=$("decision");if(section&&!section.dataset.lazyVisible)return;
 const empty=$("decisionChartEmpty"),d=decisionPayload(),label=decisionMode==="D"?"MA200D":"MA40W";
 $("decisionTrendLabel").textContent=label;$("decisionLegendTrend").textContent=decisionMode==="D"?"200日趋势":"40周趋势";
-if(!d.price.length){decisionHalvingTime=null;positionHalvingGuide();empty.classList.add("on");$("decisionDot").className="dot";$("decisionFresh").textContent="等待数据";$("decisionFresh").className="fresh-badge warn";setDecisionReadout(null,null);return}
+if(!d.price.length){
+if(!window.__decisionSeedTried&&typeof window.__loadCycleSeed==="function"){
+window.__decisionSeedTried=true;
+window.__loadCycleSeed().then(()=>{
+if(!DAILY.length&&typeof CYCLE_SEED!=="undefined"&&Array.isArray(CYCLE_SEED.rows)&&CYCLE_SEED.rows.length>200){
+DAILY=CYCLE_SEED.rows.map(r=>[r.time,r.close,r.close,r.close,r.close]);
+renderDecisionChart();
+}
+}).catch(()=>{});
+}
+decisionHalvingTime=null;positionHalvingGuide();empty.classList.add("on");$("decisionDot").className="dot";$("decisionFresh").textContent="等待数据";$("decisionFresh").className="fresh-badge warn";setDecisionReadout(null,null);return;
+}
 if(!ensureVendor()){empty.classList.add("on");empty.textContent=window.__lwcErr?"图表组件加载失败":"正在加载图表组件…";return}
 empty.classList.remove("on");makeDecisionChart();decisionSeries.price.setData(d.price);decisionSeries.trend.setData(d.trend);
 const markers=d.halving?[{time:d.halving.time,position:"belowBar",color:chartTheme().btc,shape:"circle",text:"2024 减半",size:1}]:[];
@@ -4899,16 +4891,26 @@ $("cycleReadout").textContent=`第 ${cycleCursor} 天 · `+(fragments.join("；"
 const marker=$("cycleCrosshair"),px=cyclePlot.x(cycleCursor);if(marker)marker.innerHTML=`<line x1="${px}" x2="${px}" y1="20" y2="300" stroke="currentColor" opacity=".35" stroke-dasharray="4 4"/>`;
 }
 function initCycleDrawdown(){
-if(cycleStarted)return;cycleStarted=true;cycleReadSeed();cycleReadCache();
+if(cycleStarted)return;cycleStarted=true;cycleReadCache();
 const fold=$("cycleDrawdownFold"),svg=$("cycleChart");if(!fold||!svg)return;
-const resume=()=>{if(!cycleActive())return;cycleQueue();refreshCycleDrawdown(false)};
+const ensureSeed=()=>{
+if(typeof CYCLE_SEED!=="undefined"){cycleReadSeed();return Promise.resolve()}
+if(typeof window.__loadCycleSeed==="function"){
+return window.__loadCycleSeed().then(()=>{cycleReadSeed()}).catch(()=>{});
+}
+return Promise.resolve();
+};
+const resume=()=>{
+if(!cycleActive())return;
+ensureSeed().then(()=>{cycleQueue();refreshCycleDrawdown(false)});
+};
 fold.addEventListener("toggle",resume);window.addEventListener("tab-navigation",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",resume);window.addEventListener("online",resume);window.addEventListener("offline",cycleQueue);
 svg.addEventListener("pointerdown",e=>{if(!cyclePlot)return;const rect=svg.getBoundingClientRect();if(rect.width>0)cycleReadAt(((e.clientX-rect.left)*640/rect.width-68)/554*cyclePlot.xMax)},{passive:true});
 svg.addEventListener("pointermove",e=>{if(!cyclePlot||(e.pointerType!=="mouse"&&!e.buttons))return;const rect=svg.getBoundingClientRect();if(rect.width>0)cycleReadAt(((e.clientX-rect.left)*640/rect.width-68)/554*cyclePlot.xMax)},{passive:true});
 svg.addEventListener("keydown",e=>{if(!cyclePlot||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();cycleReadAt(e.key==="Home"?0:e.key==="End"?cyclePlot.xMax:(cycleCursor||0)+(e.key==="ArrowLeft"?-1:1))});
 // Reuse the existing quote rendering lifecycle without changing pricing or ledger logic.
 const original=renderPriceSpark;renderPriceSpark=function(...args){const result=original.apply(this,args);cycleQueue();return result};
-setInterval(resume,60000);renderCycleDrawdown();resume();
+setInterval(resume,60000);if(cycleActive())resume();
 }
 function initLthPulse(){const sec=$("lthpulse");if(!sec||sec.dataset.ready)return;sec.dataset.ready="1";const cached=lthPulseReadCache();if(cached){lthPulseData=cached.data;lthPulseSource="cache"}renderLthPulse();refreshLthPulse(false)}
 function custodyValid(d){
@@ -6576,6 +6578,7 @@ setLiveStatus("","更新中断。点按更新图标重试。");
 fetchInFlight=false;
 if(!failed&&typeof collectImportantChanges==="function")collectImportantChanges();
 if(force){HEALTH_RUNTIME.lastSyncAt=Date.now();HEALTH_RUNTIME.lastSyncDuration=Date.now()-healthSyncStarted;HEALTH_RUNTIME.lastSyncOk=coreHealthInfo().ready}
+if(typeof syncOfflineBanner==="function")syncOfflineBanner(failed?"error":"done");
 focusSetBusy(refreshBtn,false);
 sweepCollect=false;
 FALLBACK_HEALTH={};
@@ -6697,7 +6700,8 @@ function scrollSectionToAppTop(el,behavior){
 if(!el)return;
 const jumpId=++sectionJumpId;
 if(typeof revealFocusSection==="function")revealFocusSection(el);
-const mode=window.innerWidth>=1024?"instant":behavior||"auto";
+const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mode=reduced?"auto":(window.innerWidth>=1024?"instant":behavior||"auto");
 try{el.scrollIntoView({block:"start",inline:"nearest",behavior:mode})}
 catch(e){
 const y=el.getBoundingClientRect().top+window.scrollY-appSectionTopOffset(true);
@@ -6734,7 +6738,7 @@ syncStandaloneSafeArea(true);
 // Accordion wrappers inherit the tab of their existing module; their IDs remain deep-linkable.
 let pending=[],last=TAB_DEFS[0].id;
 [...w.children].forEach(el=>{
-if(el.classList.contains("sg-brand-bar")||el.classList.contains("aurum-hero")||
+if(el.classList.contains("sg-brand-bar")||el.classList.contains("sg-offline-bar")||el.classList.contains("aurum-hero")||
 el.classList.contains("nav-dock")||el.classList.contains("tab-bar")||
 el.classList.contains("section-nav"))return;
 const t=tabOf(el.dataset.module||el.id||"");
@@ -7242,11 +7246,9 @@ restoreMetricHistoryCache();
 if(typeof restoreFocusView==="function")restoreFocusView();
 initTabs();
 initPriceHint();
-calc();upB();trig();upH2();upG();renderExecutionReview();rSig();renderMA();if(S.ahr)renderAhr(S.ahr);renderPriceSpark();renderFunds();renderDailyChanges();updateAnchorMode();initBitviewOverview();initDecisionControls();lazySection("decision",renderDecisionChart);lazySection("powerlaw",initPowerLaw);lazySection("floor",()=>{initBitviewFloor();initFloorModel()});lazySection("coststate",initCostStructureState);lazySection("mining",initMiningTrends);lazySection("holders",initHolderCohorts);lazySection("costbasis",initCostBasisPrice);lazySection("capitalized",initCapitalizedPrice);lazySection("lthpsil",initLthPsil);lazySection("lthpulse",initLthPulse);lazySection("lossdepth",initDeepLoss);lazySection("custody",initCustodyWindow);lazySection("dcalab",initDcaLab);initPersonalLazy();initModalA11y();
-try{renderStableCombined()}catch(e){console.error("稳定币卡片初始化失败",e)}
-setTweak(!!S.tweak,true);initIndicatorNav();initSectionNav();initAutoHideDock();
+calc();upB();trig();upH2();upG();renderExecutionReview();rSig();renderMA();if(S.ahr)renderAhr(S.ahr);renderPriceSpark();updateAnchorMode();initDecisionControls();lazySection("decision",renderDecisionChart);lazySection("powerlaw",initPowerLaw);lazySection("floor",()=>{initBitviewFloor();initFloorModel()});lazySection("coststate",initCostStructureState);lazySection("mining",initMiningTrends);lazySection("holders",initHolderCohorts);lazySection("costbasis",initCostBasisPrice);lazySection("capitalized",initCapitalizedPrice);lazySection("lthpsil",initLthPsil);lazySection("lthpulse",initLthPulse);lazySection("lossdepth",initDeepLoss);lazySection("custody",initCustodyWindow);lazySection("dcalab",initDcaLab);initPersonalLazy();initModalA11y();
+setTweak(!!S.tweak,true);
 if(typeof initFocusLayout==="function")initFocusLayout();
-if(typeof initCycleDrawdown==="function")initCycleDrawdown();
 const c=readCache(false),stale=c||readCache(true);
 if(stale){
 lastTickAt=stale.ts||0;restoreCacheHealth(stale);const core=coreHealthInfo();lastFullAt=core.ready?stale.successAt||stale.ts||0:0;applyLive(stale.data);renderHealth();
@@ -7254,7 +7256,17 @@ const veryFresh=!!(c&&core.ready&&Date.now()-(+c.ts||0)<60000);
 setLiveStatus(core.ready?"ok":"",veryFresh?`缓存 ${cacheAge(stale.ts)} · 核心 ${core.reliable}/7`:`${c?"缓存":"本机快照"} ${cacheAge(stale.ts)} · 核心 ${core.reliable}/7 · 后台更新`);
 if(!veryFresh)setTimeout(()=>fetchLive(true),c?900:120);
 }else fetchLive(true);
-renderBitviewOverview();
+// V2.4.3: Yield secondary / off-tab renders into short post-paint chunks to keep main-thread responsive
+requestAnimationFrame(()=>{
+initIndicatorNav();initSectionNav();initAutoHideDock();
+setTimeout(()=>{
+try{renderFunds()}catch(e){}
+try{renderDailyChanges()}catch(e){}
+try{renderStableCombined()}catch(e){console.error("稳定币卡片初始化失败",e)}
+try{initBitviewOverview();renderBitviewOverview()}catch(e){}
+if(typeof initCycleDrawdown==="function")try{initCycleDrawdown()}catch(e){}
+},0);
+});
 setTimeout(()=>{if($("lupdated").textContent==="等待加载")fetchLive(true)},800);
 if(!priceTimer)priceTimer=setInterval(tickPrice,60000);
 if(!fullTimer)fullTimer=setInterval(()=>{if(document.visibilityState==="visible"&&!fetchInFlight)fetchLive(true)},CACHE_TTL);

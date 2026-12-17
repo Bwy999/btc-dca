@@ -239,26 +239,11 @@ def verdict(a, t):
 
 
 def bark(title, body):
-    key = os.environ.get("BARK_KEY", "").strip()
-    if not key:
-        print("BARK_KEY 未设置，跳过推送")
-        return False
-    base = key if key.startswith("http") else f"https://api.day.app/{key}"
-    payload = json.dumps({"title": title, "body": body, "group": "BTC", "url": SITE}, ensure_ascii=False).encode("utf-8")
-    headers = {"User-Agent": "btc-intelligence-daily/1.0", "Content-Type": "application/json; charset=utf-8"}
-    last = None
-    for k in range(2):
-        try:
-            req = urllib.request.Request(base.rstrip("/"), data=payload, method="POST", headers=headers)
-            with urllib.request.urlopen(req, timeout=25) as r:
-                r.read()
-            print("已推送：", title)
-            return True
-        except Exception as e:
-            last = e
-            time.sleep(2 + 2 * k)
-    print("推送失败：", last)
-    return False
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import notify
+    return notify.send_ok(title, body, group="BTC", url=SITE)
 
 
 def main():

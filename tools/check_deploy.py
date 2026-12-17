@@ -79,7 +79,7 @@ def main():
     for pg in page_files:
         ptxt = read(pg)
         pg_assets = set(re.findall(r'(?:src|href)="(?:\./)?((?:assets/)[^"?#]+)"', ptxt))
-        pg_assets |= set(re.findall(r'(?:I18N_SRC|LWC_SRC|EXT_SRC|VHE_WORKER_SRC|VHE_ENGINE_SRC)="(?:\./)?(assets/[^"]+)"', ptxt))
+        pg_assets |= set(re.findall(r'(?:I18N_SRC|LWC_SRC|EXT_SRC|SEED_CYCLE_SRC|VHE_WORKER_SRC|VHE_ENGINE_SRC)="(?:\./)?(assets/[^"]+)"', ptxt))
         if "__VHE_" in ptxt or "__SEED_CYCLE_" in ptxt:
             fails.append(f"{pg} 存在未替换的构建占位符")
         for a_ref in sorted(pg_assets):
@@ -151,6 +151,24 @@ def main():
                 fails.append(f"{p} 的生成时间在未来：{g}")
         except Exception as e:
             fails.append(f"{p} 不是有效 JSON：{e}")
+
+    # 6a. 嵌入式兜底种子新鲜度提示（超过 30 天提醒用 tools/sync_seeds.py 更新）
+    app_js = next((f for f in (os.listdir(adir) if os.path.isdir(adir) else []) if re.match(r"^app\.[0-9a-f]{10}\.js$", f)), None)
+    if app_js:
+        app_txt = open(os.path.join(adir, app_js), encoding="utf-8").read()
+        seed_dates = []
+        for pat in (r'sourceDate\s*:\s*"(\d{4}-\d{2}-\d{2})"', r'BITVIEW_OVERVIEW_SEED\s*=\s*\{[^}]*day\s*:\s*"(\d{4}-\d{2}-\d{2})"'):
+            sm = re.search(pat, app_txt)
+            if sm:
+                seed_dates.append(sm.group(1))
+        if seed_dates:
+            oldest = min(seed_dates)
+            try:
+                age_days = (now.date() - datetime.strptime(oldest, "%Y-%m-%d").date()).days
+                if age_days > 30:
+                    notes.append(f"内置兜底种子最早停在 {oldest}（已过 {age_days} 天，可运行 python3 tools/sync_seeds.py 刷新）")
+            except ValueError:
+                pass
 
     # 6b. README.md 版本徽章与构建号同步
     if exists("README.md") and vals.get("BUILD_ID"):

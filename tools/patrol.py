@@ -118,10 +118,49 @@ def open_issue(text):
         print("开 Issue 失败：", e)
 
 
+def check_precomputed(site_url):
+    """检查线上同源预计算 JSON 是否可读且在 48 小时内更新。"""
+    base = site_url.rstrip("/")
+    stale = []
+    now = time.time()
+    for rel in ("data/v28/core.json", "data/stablecoins.json"):
+        try:
+            req = urllib.request.Request(f"{base}/{rel}", headers={"User-Agent": "sats-garden-patrol/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                j = json.loads(r.read().decode("utf-8"))
+            gen = j.get("generated")
+            if gen:
+                from datetime import datetime, timezone
+                dt = datetime.strptime(gen, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                age_h = (now - dt.timestamp()) / 3600
+                if age_h > 48:
+                    stale.append(f"{rel} 已过期 {age_h:.0f}h")
+        except Exception as e:
+            stale.append(f"{rel} 不可读（{str(e)[:40]}）")
+    return stale
+
+
+def push_alert(problems):
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import notify
+        summary = "；".join(p.splitlines()[0] for p in problems[:4])
+        notify.send("Sats Garden 巡检告警", summary, group="BTC-Ops", url=SITE, level="timeSensitive")
+    except Exception as e:
+        print("巡检推送失败：", e)
+
+
 def main():
     rep = asyncio.run(run())
+    rep["precomputedWarn"] = check_precomputed(SITE)
     problems = judge(rep)
+    if len(rep["precomputedWarn"]) >= 2:
+        problems.append("同源预计算数据异常：" + "；".join(rep["precomputedWarn"]))
     md = report_md(rep, problems)
+    if rep["precomputedWarn"]:
+        md += "\n**同源预计算检查**：" + "；".join(rep["precomputedWarn"])
     print(md)
     with open(os.path.join(SHOTS, "report.json"), "w", encoding="utf-8") as f:
         json.dump(rep, f, ensure_ascii=False, indent=1)
@@ -131,6 +170,7 @@ def main():
             f.write("## 网站巡检\n\n" + md + "\n")
     if problems:
         open_issue(md)
+        push_alert(problems)
         return 1
     return 0
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4.2-20261214 · SATS-GARDEN-V2.4.2 -->
+<!-- BUILD: 2.4.4-20261217 · SATS-GARDEN-V2.4.4 -->
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -7,11 +7,11 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
   <meta name="theme-color" content="#0A0A0A" />
-  <meta name="old-coins-build" content="2.4.2-20261214" />
-  <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;})();</script>
+  <meta name="old-coins-build" content="2.4.4-20261217" />
+  <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0d0f13":"#f3f4f6");})();</script>
   <title>老比特币异动筛选器 · Sats Garden</title>
   <meta property="og:title" content="老比特币异动筛选器 · Sats Garden" />
   <meta property="og:image" content="https://9992100.xyz/btc/docs/cover.jpg" />
@@ -58,7 +58,7 @@
     .btitle{font-size:15px;font-weight:750;line-height:1.2}.bsub{font-size:11px;color:var(--ink3)}
     .hdr-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .lang-seg{display:inline-flex;align-items:center;padding:2px;border-radius:999px;background:var(--fill);border:1px solid var(--hair)}
-    .lang-seg button{border:0;background:transparent;color:var(--ink2);border-radius:999px;padding:3px 8px;font:inherit;font-size:11.5px;font-weight:650;cursor:pointer}
+    .lang-seg button{border:0;background:transparent;color:var(--ink2);border-radius:999px;padding:4px 10px;min-width:34px;min-height:32px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
     .lang-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
     .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--fill);color:var(--ink2)}
     .badge.ok{background:var(--green-soft);color:var(--green)}.badge.warn{background:var(--amber-soft);color:var(--amber)}.badge.bad{background:var(--red-soft);color:var(--red)}
@@ -80,8 +80,9 @@
     .inp-wrap .inp{width:100%;padding-right:46px}
     .inp-unit{position:absolute;right:10px;font-size:11px;font-weight:600;color:var(--ink3);pointer-events:none}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
-    .chip{border:1px solid var(--hair);background:var(--fill);color:var(--ink2);border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+    .chip{border:1px solid var(--hair);background:var(--fill);color:var(--ink2);border-radius:8px;padding:6px 11px;min-height:34px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
     .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
     .btn{height:38px;padding:0 16px;border-radius:10px;border:0;font:inherit;font-size:13px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-blue{background:var(--blue);color:#fff}.btn-green{background:var(--green);color:#fff}.btn-ghost{background:var(--fill);color:var(--ink)}
     .preset{width:100%;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid rgba(37,99,235,.22);background:rgba(37,99,235,.06);color:var(--ink);font:inherit;cursor:pointer;margin-bottom:7px}
@@ -111,7 +112,7 @@
     th{text-align:left;padding:10px 12px;font-weight:600;color:var(--ink3);border-bottom:1px solid var(--hair);background:var(--fill);white-space:nowrap}
     td{padding:10px 12px;border-bottom:1px solid var(--hair);white-space:nowrap}
     th.r,td.r{text-align:right}
-    tbody tr{cursor:pointer}tbody tr:hover{background:var(--fill)}
+    tbody tr{cursor:pointer}@media (hover: hover){tbody tr:hover{background:var(--fill)}}
     .up{color:var(--green);font-weight:650}.dn{color:var(--red);font-weight:650}
     .detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
     @media (min-width:640px){.detail-grid{grid-template-columns:repeat(4,1fr)}}
@@ -977,6 +978,9 @@
     $("refreshBtn").addEventListener("click", function () { loadData(true); });
     function syncThemeUi(t) {
       document.documentElement.dataset.theme = t;
+      document.documentElement.style.colorScheme = t;
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", t === "dark" ? "#0d0f13" : "#f3f4f6");
       $("themeBtn").textContent = t === "dark" ? "☀" : "☾";
       $("themeBtn").setAttribute("aria-label", en() ? (t === "dark" ? "Switch to light" : "Switch to dark") : (t === "dark" ? "切换到浅色" : "切换到深色"));
     }

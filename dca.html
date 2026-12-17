@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4.2-20261214 · SATS-GARDEN-V2.4.2 -->
+<!-- BUILD: 2.4.4-20261217 · SATS-GARDEN-V2.4.4 -->
 <html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
@@ -8,11 +8,11 @@
   <meta name="color-scheme" content="dark light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden DCA" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#000000" />
-  <meta name="btc-dca-build" content="2.4.2-20261214" />
+  <meta name="btc-dca-build" content="2.4.4-20261217" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -36,6 +36,7 @@
       }catch(e){}
       if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
       document.documentElement.dataset.theme=t;
+      document.documentElement.style.colorScheme=t;
       var meta=document.querySelector('meta[name="theme-color"]');
       if(meta)meta.content=t==="dark"?"#000000":"#f6f3ed";
     })();
@@ -71,12 +72,12 @@
     .shell{width:min(100% - 36px,760px);margin:0 auto}
     .site-header{position:sticky;top:0;z-index:50;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);border-bottom:1px solid var(--line2);background:var(--chrome);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
     .header-inner{height:55px;display:flex;align-items:center;gap:8px}
-    .back{display:flex;align-items:center;gap:9px;min-width:0}
+    .back{display:flex;align-items:center;gap:9px;min-width:0;min-height:34px}
     .back-mark{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:var(--btc);color:#080400;font-size:14px;font-weight:900;flex:none}
     .wordmark{color:var(--muted);font:700 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .save-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--quiet);font:650 10px/1 var(--mono);white-space:nowrap}
     .save-state i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--greenTint)}
-    .theme-toggle{height:30px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap;flex:none}
+    .theme-toggle{height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap;flex:none}
     .hero{padding:37px 0 30px;border-bottom:1px solid var(--line2)}
     .eyebrow{margin:0;color:var(--quiet);font:720 9.5px/1.2 var(--mono);letter-spacing:.15em;text-transform:uppercase}
     .hero-row{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-top:13px}
@@ -331,7 +332,7 @@ function calculateLedger(ledger, currentRate, price) {
 
   <script>
   "use strict";
-  const BUILD="2.4.2-20261214";
+  const BUILD="2.4.4-20261217";
   const KEY="btc_dca_ledger_v1",HOST_KEY="btc_exec_v7",MARKET_KEY="btc_dca_market_v1";
   const BASES=["https://data-api.binance.vision"];
   const $=id=>document.getElementById(id),num=v=>Number.isFinite(+v)?+v:0,en=()=>window.BTC_LANG==="en";
@@ -639,6 +640,7 @@ function calculateLedger(ledger, currentRate, price) {
 
   function syncThemeMeta(t){
     document.documentElement.dataset.theme=t;
+    document.documentElement.style.colorScheme=t;
     const meta=document.querySelector('meta[name="theme-color"]');
     if(meta)meta.content=t==="dark"?"#000000":"#f6f3ed";
     themeLabel();

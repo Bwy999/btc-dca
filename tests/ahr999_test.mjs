@@ -184,15 +184,17 @@ async function check(name, fn) {
 const calcCtx = makePureCtx();
 
 // 1. Static hygiene & 二.5 CSS
-await check("Static hygiene & 二.5 CSS: build 2.4.2-20261214, zero demo seed, relative links, 320px EN art & touch targets", () => {
+await check("Static hygiene & 二.5 CSS: build synced with site, zero demo seed, relative links, 320px EN art & touch targets", () => {
+  const expectedBuild = (srcHtml.match(/const BUILD_ID="([^"]+)"/) || [])[1];
+  assert(expectedBuild && /^\d+\.\d+\.\d+-\d{8}$/.test(expectedBuild), "source BUILD_ID valid");
   assert(!ahrHtml.includes("const seed=[["), "must not embed design demo seed array");
   assert(!ahrHtml.includes("设计预览"), "must not contain design preview banner");
   assert(!ahrHtml.includes("非实时行情"), "must not contain 'not live' preview notice");
   assert(!ahrHtml.includes("data:image/png;base64,"), "must use ./btc-logo.png, not base64 PNG");
   assert(ahrHtml.includes('href="./index.html#ahr"'), "must link back to ./index.html#ahr");
   assert(ahrHtml.includes('src="./btc-logo.png"'), "must use ./btc-logo.png");
-  assert(ahrHtml.includes('content="2.4.2-20261214"'), "must carry 2.4.2-20261214 build meta");
-  assert(ahrHtml.includes('BUILD_ID="2.4.2-20261214"'), "must carry 2.4.2-20261214 BUILD_ID");
+  assert(ahrHtml.includes(`content="${expectedBuild}"`), `must carry ${expectedBuild} build meta`);
+  assert(ahrHtml.includes(`BUILD_ID="${expectedBuild}"`), `must carry ${expectedBuild} BUILD_ID`);
   assert(ahrHtml.includes('class="art"'), "must retain mountain contour SVG");
   assert(ahrHtml.includes('id="gapNotice"'), "must include #gapNotice container");
   assert(ahrHtml.includes(".segment button:after,.tabset button:after"), "must retain touch hit-target extensions");

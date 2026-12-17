@@ -118,9 +118,19 @@ def split(src, out):
         if idx == 0:
             seed = re.search(r'\nconst CYCLE_SEED=\{.*?\};\n', code, re.S)
             if seed:
-                seed_fn = emit('seed-cycle', 'js', seed.group(0).strip() + '\n')
+                seed_fn = emit('seed-cycle', 'js', seed.group(0).strip() + '\n', precache=False)
                 code = code[:seed.start()] + '\n/*CYCLE_SEED*/\n' + code[seed.end():]  # 记下原位置，join 时放回
-                tags += f'<script defer src="{seed_fn}" data-inline="seed"></script>\n'
+                tags += (
+                    f'<script data-inline="seed">window.SEED_CYCLE_SRC="{seed_fn}";'
+                    'window.__loadCycleSeed=function(){'
+                    'if(typeof CYCLE_SEED!=="undefined")return Promise.resolve(CYCLE_SEED);'
+                    'if(window.__seedCycleP)return window.__seedCycleP;'
+                    'window.__seedCycleP=new Promise(function(res,rej){'
+                    'var sc=document.createElement("script");sc.src=window.SEED_CYCLE_SRC;sc.async=true;'
+                    'sc.onload=function(){res(typeof CYCLE_SEED!=="undefined"?CYCLE_SEED:null)};'
+                    'sc.onerror=function(){window.__seedCycleP=null;try{sc.remove()}catch(e){}rej(new Error("seed"))};'
+                    'document.head.appendChild(sc)});return window.__seedCycleP};</script>\n'
+                )
             tags += f'<script defer src="{emit("app", "js", minify_js(code))}" data-inline="app"></script>'
         elif code.lstrip().startswith('window.I18N_EN='):
             # V26.4 / V28.0.3：英文对照表只在英文模式下下载；英文模式同步预加载并立即拉取扩展包，消除串行白屏等待
@@ -155,10 +165,10 @@ def split(src, out):
         )
         pieces[ext_slot] = (a, b, ext_loader)
     for a, b, tags in reversed(pieces): s = s[:a] + tags + s[b:]
-    # V28.4.1: Preload critical deferred scripts in <head> so downloads start in parallel with HTML parsing
+    # V28.4.1 / V2.4.3: Preload only critical deferred app.js (seed-cycle is lazy-loaded on demand)
     preloads = []
     for a in assets:
-        if a.startswith('assets/seed-cycle.') or a.startswith('assets/app.') and a.endswith('.js'):
+        if a.startswith('assets/app.') and a.endswith('.js'):
             preloads.append(f'<link rel="preload" as="script" href="{a}" data-inline="preload" />')
     if preloads:
         s = s.replace('</head>', '\n'.join(preloads) + '\n</head>', 1)
@@ -204,7 +214,7 @@ def join(dist, dst):
     s = re.sub(r'<link rel="stylesheet" href="([^"]+)" data-inline="css" />', lambda m: '<style>\n' + read(m.group(1)) + '</style>', s)
     s = re.sub(r'<script[^>]*data-inline="vendor"[^>]*>window\.LWC_SRC="([^"]+)".*?</script>', lambda m: '<script id="lwcVendor" type="text/plain">' + read(m.group(1)) + '</script>', s, flags=re.S)
     s = re.sub(r'<script src="([^"]+)" data-inline="vendor"></script>', lambda m: '<script id="lwcVendor" type="text/plain">' + read(m.group(1)) + '</script>', s)
-    seed = re.search(r'<script(?: defer)? src="([^"]+)" data-inline="seed"></script>\n', s)
+    seed = re.search(r'<script[^>]*data-inline="seed"[^>]*>window\.SEED_CYCLE_SRC="([^"]+)".*?</script>\n?', s, re.S) or re.search(r'<script(?: defer)? src="([^"]+)" data-inline="seed"></script>\n', s)
     seed_code = read(seed.group(1)) if seed else ''
     if seed: s = s[:seed.start()] + s[seed.end():]
     def app(m):

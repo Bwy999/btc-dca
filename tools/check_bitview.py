@@ -136,6 +136,14 @@ def main():
             http(f"https://api.github.com/repos/{repo}/issues/{num}/comments", "POST", json.dumps({"body": text}).encode(), hdr)
         else:
             http(f"https://api.github.com/repos/{repo}/issues", "POST", json.dumps({"title": title, "body": text}).encode(), hdr)
+    try:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import notify
+        brief = "；".join(p.splitlines()[0].replace("*", "") for p in problems[:3])
+        notify.send("Bitview 数据源异常", f"{brief}（{sync_line or '请查看 GitHub Issue'}）", group="BTC-Ops", level="active")
+    except Exception as e:
+        print("告警推送失败：", e)
     return 1
 
 

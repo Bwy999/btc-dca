@@ -67,7 +67,7 @@ assert(Boolean(seedAssetPath && fs.existsSync(seedAssetPath)), "找到随包哈�
 const seedSandbox = {};
 vm.runInNewContext(fs.readFileSync(seedAssetPath, "utf8") + "\n;globalThis.__SEED = CYCLE_SEED;", seedSandbox);
 const CYCLE_SEED = seedSandbox.__SEED;
-assert(CYCLE_SEED && Array.isArray(CYCLE_SEED.rows) && CYCLE_SEED.rows.length === 5884, "CYCLE_SEED 包含 5884 条完整 UTC 日收盘");
+assert(CYCLE_SEED && Array.isArray(CYCLE_SEED.rows) && CYCLE_SEED.rows.length >= 5884, "CYCLE_SEED 包含完整 UTC 日收盘（>=5884 条）");
 
 function buildSyntheticSeries(startIso, prices) {
   const ms0 = Date.parse(startIso + "T00:00:00Z");
@@ -286,8 +286,9 @@ function buildSyntheticSeries(startIso, prices) {
 // ============================================================================
 // Test Group C: Prefix Invariance (Zero Look-Ahead Bias) & Execution Order
 // ============================================================================
-const seedNorm = VHE.normalizeHistory(CYCLE_SEED, "2026-11-26T00:00:00Z");
-assert(seedNorm.ok && seedNorm.meta.isSeed && seedNorm.meta.isLagged && seedNorm.meta.validCount === 5884, "CYCLE_SEED 规范化通过且明确标为历史滞后种子");
+const seedRefIso = new Date((CYCLE_SEED.rows.at(-1).time + 60 * 86400) * 1000).toISOString();
+const seedNorm = VHE.normalizeHistory(CYCLE_SEED, seedRefIso);
+assert(seedNorm.ok && seedNorm.meta.isSeed && seedNorm.meta.isLagged && seedNorm.meta.validCount === CYCLE_SEED.rows.length, "CYCLE_SEED 规范化通过且明确标为历史滞后种子");
 
 {
   const baseCutoff = "2024-06-01";
@@ -342,6 +343,7 @@ for (const b of expectedBenchmarks) {
   const res = VHE.runBacktest(seedNorm, {
     initialBTC: 0.3,
     start: b.start,
+    end: "2026-09-26",
     tradeRatio: 0.10,
     exitPolicy: b.exitPolicy,
     feeRate: 0.001,

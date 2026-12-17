@@ -2667,9 +2667,16 @@
 
   // ==================== 事件绑定 ====================
   function bindEvents() {
+    function applyVheThemeMeta(t) {
+      document.documentElement.dataset.theme = t;
+      document.documentElement.style.colorScheme = t;
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", t === "dark" ? "#0A0A0A" : "#F5F5F7");
+    }
+
     $("btnThemeToggle").addEventListener("click", function () {
       state.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = state.theme;
+      applyVheThemeMeta(state.theme);
       try { localStorage.setItem(THEME_KEY, state.theme); } catch (_) {}
       syncThemeButton();
       // 仅重绘可见图表，不重算回测
@@ -2679,7 +2686,7 @@
     window.addEventListener("storage", function (ev) {
       if (ev.key === THEME_KEY && (ev.newValue === "light" || ev.newValue === "dark") && ev.newValue !== state.theme) {
         state.theme = ev.newValue;
-        document.documentElement.dataset.theme = state.theme;
+        applyVheThemeMeta(state.theme);
         syncThemeButton();
         redrawThemeCharts();
       } else if (ev.key === LANG_KEY && (ev.newValue === "zh" || ev.newValue === "en") && ev.newValue !== state.lang) {
