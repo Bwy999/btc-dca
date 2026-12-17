@@ -1,12 +1,18 @@
 # 每 6 小时预先下载稳定币历史（data/stablecoins.json）与算力难度历史（data/mining.json）。
 # 网页先读这两个文件，读不到或过期才直接去 DefiLlama / mempool.space 取。
-# 同时检查稳定币 12 小时异动，达到市值 0.3% 时通过 Bark 推送（需要仓库 Secrets 里的 BARK_KEY）。
+# 同时检查稳定币 12 小时/24 小时/7 日异动与脱锚，通过已配置的手机推送通道提醒（Bark / ntfy / Telegram / Webhook）。
 name: Precompute market data
 
 on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      test_push:
+        description: "发送一条带真实最新稳定币数据的测试推送到手机"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,9 +30,19 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Download
+      - name: Download and alert
         env:
           BARK_KEY: ${{ secrets.BARK_KEY }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
+          STABLE_ALERT_12H_PCT: ${{ vars.STABLE_ALERT_12H_PCT }}
+          STABLE_ALERT_24H_USD: ${{ vars.STABLE_ALERT_24H_USD }}
+          STABLE_ALERT_7D_USD: ${{ vars.STABLE_ALERT_7D_USD }}
+          PUSH_STABLE_DAILY: ${{ vars.PUSH_STABLE_DAILY }}
+          PUSH_TEST: ${{ inputs.test_push && '1' || '0' }}
           SITE_URL: ${{ vars.SITE_URL || 'https://9992100.xyz/btc/' }}
         run: python3 tools/precompute_market.py data
       - name: Commit
