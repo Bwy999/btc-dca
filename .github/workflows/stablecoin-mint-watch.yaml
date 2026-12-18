@@ -1,0 +1,56 @@
+# 每 15 分钟直连公链 RPC 监控 USDT（ETH/TRON）与 USDC（ETH/SOL/BASE/ARB）合约总供应量。
+# 单币种或合计新增增发达到 $500M（5 亿美元，可通过仓库 Variable MINT_ALERT_USD 自定义）立即高优先级推送手机。
+# 仅在首次初始化、触发告警、显著赎回或满 6 小时时落盘 data/mint-watch-state.json，避免刷屏 git 提交。
+name: Stablecoin Mint Watch
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_push:
+        description: "立即推送一条带当前链上 USDT/USDC 实时供应量的测试通知"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stablecoin-mint-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check on-chain USDT & USDC mints
+        env:
+          BARK_KEY: ${{ secrets.BARK_KEY }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
+          MINT_ALERT_USD: ${{ vars.MINT_ALERT_USD || '500000000' }}
+          MINT_WATCH_TEST: ${{ inputs.test_push && '1' || '0' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://9992100.xyz/btc/' }}
+        run: python3 tools/watch_stable_mint.py data/mint-watch-state.json
+      - name: Commit state if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add data/mint-watch-state.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "no state change"; exit 0; fi
+          git commit -m "data: mint watch $(date -u +%F-%H%M)"
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
