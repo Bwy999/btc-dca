@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "updated": "2026-12-18T00:48:10Z",
+  "savedAt": 1797554890.5,
+  "thresholdUsd": 500000000,
+  "baselines": {
+    "eth_usdt": 80281260943.55,
+    "tron_usdt": 91195324348.56,
+    "eth_usdc": 46566062478.7,
+    "sol_usdc": 7972580922.52,
+    "base_usdc": 4132131032.27,
+    "arb_usdc": 2040474487.04
+  },
+  "lastTotals": {
+    "USDT": 171476585292.11,
+    "USDC": 60711248920.54
+  },
+  "lastErrors": {}
+}
