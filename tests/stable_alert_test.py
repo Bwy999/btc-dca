@@ -139,11 +139,21 @@ with tempfile.TemporaryDirectory() as td:
         os.environ.pop("PUSH_STABLE_DAILY", None)
         os.environ.pop("PUSH_TEST", None)
 
-# 6. On-chain real-time mint watcher tests (tools/watch_stable_mint.py)
+# 6. On-chain real-time daily tiered watcher + daily report tests (tools/watch_stable_mint.py)
 import watch_stable_mint as wm  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+CST = timezone(timedelta(hours=8))
+
+def cst_ts(y, m, d, h, mi=0):
+    return datetime(y, m, d, h, mi, tzinfo=CST).timestamp()
 
 with tempfile.TemporaryDirectory() as td:
     sp = os.path.join(td, "mint-watch-state.json")
+    # Also write a sample stablecoins.json in td to verify 7d/30d reference lines in daily report
+    with open(os.path.join(td, "stablecoins.json"), "w", encoding="utf-8") as f:
+        json.dump(make_stable_data(d1_u=2e8, d1_c=1e8, d7_u=1.2e9, d7_c=0.6e9), f)
+
     alerts = []
     def mock_mint_send(title, body, **kw):
         alerts.append((title, body, kw))
@@ -153,42 +163,79 @@ with tempfile.TemporaryDirectory() as td:
         "eth_usdt": 80e9, "tron_usdt": 91e9,
         "eth_usdc": 46e9, "sol_usdc": 8e9, "base_usdc": 4e9, "arb_usdc": 2e9,
     }
-    t0 = 1_797_600_000.0
 
-    # 6a. Cold start initializes baselines without false alert
-    r0 = wm.evaluate_and_alert(sp, supplies=dict(base_sup), now=t0, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch cold start initializes without alert", not r0["initialized"] and r0["triggered"] == [] and r0["saved"] and len(alerts) == 0)
+    # 6a. Cold start at 09:00 CST initializes today's baseline without alert or daily report
+    r0 = wm.evaluate_and_alert(sp, supplies=dict(base_sup), now=cst_ts(2026, 12, 18, 9, 0), sender=mock_mint_send)
+    check("Watch cold start initializes without alert", not r0["initialized"] and r0["triggered"] == [] and not r0["dailySent"] and r0["saved"] and len(alerts) == 0)
 
-    # 6b. Temporary Solana RPC outage -> NO baseline drop and NO false alert upon recovery
+    # 6b. Temporary Solana RPC outage + recovery -> zero false alert
     outage_sup = {k: v for k, v in base_sup.items() if k != "sol_usdc"}
-    r_out = wm.evaluate_and_alert(sp, supplies=outage_sup, errors={"sol_usdc": "timeout"}, now=t0 + 900, threshold=500e6, sender=mock_mint_send)
-    r_rec = wm.evaluate_and_alert(sp, supplies=dict(base_sup), now=t0 + 1800, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch RPC outage + recovery causes zero false alert", r_out["triggered"] == [] and r_rec["triggered"] == [] and len(alerts) == 0)
+    r_out = wm.evaluate_and_alert(sp, supplies=outage_sup, errors={"sol_usdc": "timeout"}, now=cst_ts(2026, 12, 18, 9, 15), sender=mock_mint_send)
+    r_rec = wm.evaluate_and_alert(sp, supplies=dict(base_sup), now=cst_ts(2026, 12, 18, 9, 30), sender=mock_mint_send)
+    check("Watch RPC outage + recovery causes zero false alert", r_out["triggered"] == [] and r_rec["triggered"] == [] and len(alerts) == 0)
 
-    # 6c. Split multi-chain mint: SOL USDC +$250M then ETH USDC +$250M -> cumulative $500M fires immediately
-    s1 = dict(base_sup); s1["sol_usdc"] += 250e6
-    r1 = wm.evaluate_and_alert(sp, supplies=s1, now=t0 + 2700, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch +$250M below $500M threshold stays quiet", r1["triggered"] == [] and len(alerts) == 0)
-    s2 = dict(s1); s2["eth_usdc"] += 250e6
-    r2 = wm.evaluate_and_alert(sp, supplies=s2, now=t0 + 3600, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch split SOL+$250M + ETH+$250M triggers USDC alert", r2["triggered"] == ["USDC"] and len(alerts) == 1 and alerts[0][2]["level"] == "timeSensitive" and "SOL USDC" in alerts[0][1] and "ETH USDC" in alerts[0][1])
+    # 6c. Cross-chain swap (Tether TRON -$1B -> ETH +$1B) + subsequent TRON RPC outage -> zero false alert
+    swap_sup = dict(base_sup); swap_sup["tron_usdt"] -= 1e9; swap_sup["eth_usdt"] += 1e9
+    r_sw = wm.evaluate_and_alert(sp, supplies=swap_sup, now=cst_ts(2026, 12, 18, 9, 45), sender=mock_mint_send)
+    swap_outage = {k: v for k, v in swap_sup.items() if k != "tron_usdt"}
+    r_sw_out = wm.evaluate_and_alert(sp, supplies=swap_outage, errors={"tron_usdt": "timeout"}, now=cst_ts(2026, 12, 18, 10, 0), sender=mock_mint_send)
+    check("Watch cross-chain swap + subsequent RPC outage causes zero false alert", r_sw["triggered"] == [] and r_sw_out["triggered"] == [] and len(alerts) == 0)
 
-    # 6d. Next run at same supply does NOT re-alert (high-water baseline advanced)
+    # 6d. Cumulative mint hits 1亿 ($120M via USDT +$60M & USDC +$60M) -> fires 1 亿 tier once
+    s_100 = dict(swap_sup); s_100["eth_usdt"] += 60e6; s_100["sol_usdc"] += 60e6
+    r_100 = wm.evaluate_and_alert(sp, supplies=s_100, now=cst_ts(2026, 12, 18, 10, 15), sender=mock_mint_send)
+    check("Watch cumulative +$120M crosses 1亿 tier", r_100["triggered"] == ["USDT+USDC:up:100M"] and len(alerts) == 1 and "超 1 亿" in alerts[0][0] and "增发" in alerts[0][0] and alerts[0][2]["level"] == "timeSensitive")
+
+    # 6e. Further +$80M (total +$200M, still < 5亿) does NOT repeat 1亿 alert
     alerts.clear()
-    r3 = wm.evaluate_and_alert(sp, supplies=dict(s2), now=t0 + 4500, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch advances baseline after alert (no repeat spam)", r3["triggered"] == [] and len(alerts) == 0)
+    s_200 = dict(s_100); s_200["eth_usdt"] += 80e6
+    r_200 = wm.evaluate_and_alert(sp, supplies=s_200, now=cst_ts(2026, 12, 18, 11, 0), sender=mock_mint_send)
+    check("Watch +$200M stays quiet between 1亿 and 5亿", r_200["triggered"] == [] and len(alerts) == 0)
 
-    # 6e. Combined USDT + USDC mint ($300M TRON USDT + $200M BASE USDC = $500M) triggers COMBINED alert
-    s3 = dict(s2); s3["tron_usdt"] += 300e6; s3["base_usdc"] += 200e6
-    r4 = wm.evaluate_and_alert(sp, supplies=s3, now=t0 + 5400, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch combined USDT+USDC $500M triggers COMBINED alert", r4["triggered"] == ["COMBINED"] and len(alerts) == 1 and "USDT+USDC" in alerts[0][0])
+    # 6f. Cumulative mint reaches 5亿 (+$520M total) -> fires 5 亿 tier
+    s_500 = dict(s_200); s_500["tron_usdt"] += 320e6
+    r_500 = wm.evaluate_and_alert(sp, supplies=s_500, now=cst_ts(2026, 12, 18, 13, 0), sender=mock_mint_send)
+    check("Watch cumulative +$520M crosses 5亿 tier", r_500["triggered"] == ["USDT+USDC:up:500M"] and len(alerts) == 1 and "超 5 亿" in alerts[0][0])
 
-    # 6f. Redemption lowers baseline -> subsequent $500M mint from lower base still fires
+    # 6g. Cumulative mint reaches 10亿 (+$1.05B total) -> fires 10 亿 tier
     alerts.clear()
-    s4 = dict(s3); s4["eth_usdt"] -= 600e6
-    wm.evaluate_and_alert(sp, supplies=s4, now=t0 + 6300, threshold=500e6, sender=mock_mint_send)
-    s5 = dict(s4); s5["eth_usdt"] += 500e6
-    r5 = wm.evaluate_and_alert(sp, supplies=s5, now=t0 + 7200, threshold=500e6, sender=mock_mint_send)
-    check("MintWatch redemption lowers baseline so next $500M mint fires", r5["triggered"] == ["USDT"] and len(alerts) == 1)
+    s_1000 = dict(s_500); s_1000["eth_usdt"] += 530e6
+    r_1000 = wm.evaluate_and_alert(sp, supplies=s_1000, now=cst_ts(2026, 12, 18, 15, 0), sender=mock_mint_send)
+    check("Watch cumulative +$1.05B crosses 10亿 tier", r_1000["triggered"] == ["USDT+USDC:up:1000M"] and len(alerts) == 1 and "超 10 亿" in alerts[0][0])
+
+    # 6h. Opposite direction same day: USDC reverses to -$150M net -> fires USDC 减少超 1 亿
+    alerts.clear()
+    s_rev = dict(s_1000); s_rev["sol_usdc"] -= 210e6  # sol_usdc was +60M, now -150M net
+    r_rev = wm.evaluate_and_alert(sp, supplies=s_rev, now=cst_ts(2026, 12, 18, 16, 0), sender=mock_mint_send)
+    check("Watch USDC -$150M fires decrease 1亿 tier independently", r_rev["triggered"] == ["USDC:down:100M"] and len(alerts) == 1 and "USDC 今日累计减少超 1 亿" in alerts[0][0])
+
+    # 6i. Daily summary: before 21:00 CST stays quiet; at 21:05 CST pushes once; at 21:20 CST does NOT repeat
+    alerts.clear()
+    r_pre = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 20, 45), sender=mock_mint_send)
+    check("Watch daily report waits until 21:00 CST", not r_pre["dailySent"] and len(alerts) == 0)
+    r_d1 = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 21, 5), sender=mock_mint_send)
+    check("Watch daily report fires at 21:05 CST with 7d ref", r_d1["dailySent"] and "daily" in r_d1["pushed"] and len(alerts) == 1 and "稳定币日报 · 2026-12-18" in alerts[0][0] and "近7日参考" in alerts[0][1])
+    alerts.clear()
+    r_d2 = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 21, 20), sender=mock_mint_send)
+    check("Watch daily report deduplicates within same Beijing day", not r_d2["dailySent"] and len(alerts) == 0)
+
+    # 6j. Midnight rollover (next Beijing day 00:05 CST) resets daily counters & tiers cleanly
+    alerts.clear()
+    r_mid = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 19, 0, 5), sender=mock_mint_send)
+    check("Watch midnight rollover resets daily baseline and fired tiers", r_mid["dayRolled"] and r_mid["dayKey"] == "2026-12-19" and r_mid["triggered"] == [] and r_mid["firedTiers"] == {"up": 0.0, "down": 0.0})
+
+    # 6k. Single-jump -$600M on new day skips duplicate 1亿 popup and fires 5亿 directly
+    s_jump = dict(s_rev); s_jump["eth_usdt"] -= 600e6
+    r_jump = wm.evaluate_and_alert(sp, supplies=s_jump, now=cst_ts(2026, 12, 19, 10, 0), sender=mock_mint_send)
+    check("Watch single-jump -$600M fires highest crossed tier (5亿) once", r_jump["triggered"] == ["USDT:down:500M"] and len(alerts) == 1 and "USDT 今日累计减少超 5 亿" in alerts[0][0])
+
+    # 6l. Legacy v2 state file upgrades cleanly to v3 without false spike
+    sp_v2 = os.path.join(td, "v2-state.json")
+    with open(sp_v2, "w", encoding="utf-8") as f:
+        json.dump({"v": 2, "savedAt": cst_ts(2026, 12, 17, 12, 0), "lowBaselines": dict(base_sup), "highBaselines": dict(base_sup)}, f)
+    alerts.clear()
+    s_upg = dict(base_sup); s_upg["eth_usdt"] += 900e6
+    r_upg = wm.evaluate_and_alert(sp_v2, supplies=s_upg, now=cst_ts(2026, 12, 19, 12, 0), sender=mock_mint_send)
+    check("Watch upgrades legacy v2 state without false alert on first run", not r_upg["initialized"] and r_upg["triggered"] == [] and r_upg["saved"] and len(alerts) == 0)
 
 print(f"PASS stable_alert_test.py: {passed} assertions passed")

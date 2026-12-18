@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""实时链上稳定币大额增发监控（USDT + USDC，默认阈值 $500M / 5 亿美元，增发即刻推送手机）。
+"""实时链上稳定币当日阶梯监控 + 每日定时变动日报（USDT + USDC，增发与减少双向提醒）。
 
-原理：
-  直接查询各核心公链公开只读 RPC 的合约 totalSupply()（秒级上链即感知，无需 API Key，不依赖易限流的 CoinGecko）：
-    - USDT：Ethereum + Tron（覆盖全网 99.9%+ USDT）
-    - USDC：Ethereum + Solana + Base + Arbitrum（覆盖核心增发主链）
-    - 兜底：DefiLlama 全链实时接口（仅作辅助展示与长尾链补充，不重复报警）
-
-防误报与防漏报设计：
-  - 按每条链独立维护基线（data/mint-watch-state.json）；某条链 RPC 临时超时会自动跳过、不改基线，绝不会误报。
-  - 若某链发生赎回（供应下降），自动下移该链基线；若发生分批增发（例如先增发 $250M、几小时后再增发 $250M），
-    累计达到阈值（默认 $500M）立即推送，并推进已触发链的基线，避免重复刷屏，同时确保下一笔 $500M 仍会立刻触发。
-  - 支持单币种（USDT ≥ 阈值 / USDC ≥ 阈值）或双币种合计（USDT + USDC 增发 ≥ 阈值）触发。
+核心规则：
+  1. 当日累计阶梯实时预警（按北京时间 UTC+8 自然日累计，增发与减少双向触发）：
+     - 默认档位：$100M / $500M / $1B（1 亿 / 5 亿 / 10 亿美元，可通过 STABLE_DAILY_TIERS_USD 自定义）；
+     - 单币种（USDT 或 USDC）或双币合计（USDT+USDC）当日累计净增发或净减少突破任一档位，立即发送高优先级推送；
+     - 同方向每个档位当日仅推送一次（跨越多个档位时合并推送最高档位，不刷屏）；零点自动开启新一日统计。
+  2. 每日稳定币变动日报（默认开启，北京时间 21:00 后首次运行自动推送，一天一次）：
+     - 汇总 USDT / USDC 当前链上总量、当日净增发/净减少、单链变动明细，并附带同源 7 日/30 日参考变化（若存在 data/stablecoins.json）。
+  3. 防误报设计：
+     - 直连 6 条核心链免费只读 RPC（USDT: ETH+TRON；USDC: ETH+SOL+BASE+ARB），无需 API Key；
+     - 单链 RPC 临时超时自动跳过、绝不误报；
+     - 同币种跨链迁移自动对冲（Tether Chain Swap / Circle CCTP），总供应不变时不误报。
 
 环境变量：
-  MINT_ALERT_USD       增发触发阈值（美元，默认 500000000 即 5 亿美元；如按 5 亿人民币可设为 70000000）
-  MINT_WATCH_TEST      设为 1 时立即发送一条带当前链上真实余额的连通测试推送
-  SITE_URL             点击通知跳转地址（默认 https://9992100.xyz/btc/）
+  STABLE_DAILY_TIERS_USD   当日阶梯阈值列表（美元，默认 100000000,500000000,1000000000；如按人民币 1/5/10 亿可设为 14000000,70000000,140000000）
+  STABLE_DAILY_REPORT      是否推送每日稳定币变动日报（默认 1 开启，设为 0 关闭）
+  STABLE_DAILY_HOUR_CST    每日日报推送小时（北京时间 0-23，默认 21 即晚 21:00）
+  MINT_WATCH_TEST          设为 1 时立即发送一条带当前链上实时数据的连通测试推送
+  SITE_URL                 点击通知跳转地址（默认 https://9992100.xyz/btc/）
   BARK_KEY / NTFY_URL / TG_BOT_TOKEN+TG_CHAT_ID / PUSH_WEBHOOK_URL  推送通道密钥
 
 用法：
@@ -28,10 +30,12 @@ import os
 import sys
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-UA = {"User-Agent": "sats-garden-mint-watch/1.0", "Accept": "application/json", "Content-Type": "application/json"}
-DEFAULT_THRESHOLD_USD = 500_000_000.0  # 5 亿美元 ($500M)
+UA = {"User-Agent": "sats-garden-mint-watch/3.0", "Accept": "application/json", "Content-Type": "application/json"}
+CST = timezone(timedelta(hours=8))
+DEFAULT_TIERS_USD = (100_000_000.0, 500_000_000.0, 1_000_000_000.0)  # 1 亿 / 5 亿 / 10 亿美元
+DEFAULT_DAILY_HOUR_CST = 21  # 北京时间 21:00 推送每日稳定币变动日报
 SITE = os.environ.get("SITE_URL") or "https://9992100.xyz/btc/"
 STABLE_URL = SITE.rstrip("/") + "/#stableX"
 
@@ -68,6 +72,11 @@ CHAIN_SPECS = (
         "rpcs": ("https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"),
     },
 )
+
+SPECS_BY_COIN = {
+    "USDT": tuple(s for s in CHAIN_SPECS if s["coin"] == "USDT"),
+    "USDC": tuple(s for s in CHAIN_SPECS if s["coin"] == "USDC"),
+}
 
 
 def _post_json(url, payload, timeout=12):
@@ -128,21 +137,55 @@ def fetch_all_supplies(requester=None):
 
 
 def _fmt_usd(v, signed=False):
-    sign = ("+" if v >= 0 else "−") if signed else ("−" if v < 0 else "")
     av = abs(v)
+    if av < 1e4:
+        return "$0M"
+    sign = ("+" if v >= 0 else "−") if signed else ("−" if v < 0 else "")
     if av >= 1e9:
         return f"{sign}${av / 1e9:.2f}B"
-    return f"{sign}${av / 1e6:.0f}M"
+    if av >= 1e6:
+        return f"{sign}${av / 1e6:.0f}M"
+    return f"{sign}${av / 1e6:.2f}M"
 
 
-def _env_threshold():
+def _fmt_tier_label(v):
+    if v >= 1e8 and abs(v / 1e8 - round(v / 1e8)) < 1e-6:
+        return f"{int(round(v / 1e8))} 亿"
+    return _fmt_usd(v)
+
+
+def _env_tiers():
+    raw = (os.environ.get("STABLE_DAILY_TIERS_USD") or "").strip()
+    if raw:
+        parsed = []
+        for part in raw.replace("，", ",").split(","):
+            part = part.strip()
+            if not part:
+                continue
+            try:
+                v = float(part)
+                if v >= 1e6:
+                    parsed.append(v)
+            except Exception:
+                pass
+        if parsed:
+            return tuple(sorted(set(parsed)))
+    return DEFAULT_TIERS_USD
+
+
+def _env_daily_report_enabled():
+    raw = (os.environ.get("STABLE_DAILY_REPORT") or "1").strip().lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def _env_daily_hour_cst():
     try:
-        v = float((os.environ.get("MINT_ALERT_USD") or "").strip())
-        if v >= 1e6:
-            return v
+        h = int((os.environ.get("STABLE_DAILY_HOUR_CST") or "").strip())
+        if 0 <= h <= 23:
+            return h
     except Exception:
         pass
-    return DEFAULT_THRESHOLD_USD
+    return DEFAULT_DAILY_HOUR_CST
 
 
 def _notify():
@@ -161,9 +204,79 @@ def atomic_dump(path, obj):
     os.replace(tmp, path)
 
 
-def evaluate_and_alert(state_path, *, supplies=None, errors=None, now=None, threshold=None, sender=None, dry_run=False, test_push=False):
+def _net_coin_deltas(coin_specs, supplies, base_map):
+    """计算某币种在当前可用链上的净变化，并在所有链均成功返回时自动对冲跨链迁移（Chain Swap / CCTP）。"""
+    present = []
+    for spec in coin_specs:
+        k = spec["key"]
+        if k in supplies and k in base_map:
+            present.append((spec, float(supplies[k]), float(base_map[k])))
+    if not present:
+        return 0.0, {}, 0.0
+
+    deltas = {spec["key"]: cur - base for spec, cur, base in present}
+    swapped = 0.0
+    if len(present) == len(coin_specs):
+        pos_keys = [k for k, d in deltas.items() if d > 0]
+        neg_keys = [k for k, d in deltas.items() if d < 0]
+        pos_sum = sum(deltas[k] for k in pos_keys)
+        neg_sum = sum(-deltas[k] for k in neg_keys)
+        cancel = min(pos_sum, neg_sum)
+        if cancel > 0:
+            swapped = cancel
+            for k in pos_keys:
+                deltas[k] *= (pos_sum - cancel) / pos_sum
+                base_map[k] = round(float(supplies[k]) - deltas[k], 2)
+            for k in neg_keys:
+                deltas[k] *= (neg_sum - cancel) / neg_sum
+                base_map[k] = round(float(supplies[k]) - deltas[k], 2)
+
+    return sum(deltas.values()), deltas, swapped
+
+
+def _load_7d_30d_ref(state_path):
+    """若同目录存在 data/stablecoins.json，读取近 7 日 / 30 日合计变动作为日报补充参考。"""
+    sp = os.path.join(os.path.dirname(os.path.abspath(state_path)), "stablecoins.json")
+    if not os.path.exists(sp):
+        return None
+    try:
+        sd = json.load(open(sp, encoding="utf-8"))
+        u = sd.get("u") or []
+        c = sd.get("c") or []
+        n = min(len(u), len(c))
+        if n < 8:
+            return None
+        uc_now = float(u[n - 1]) + float(c[n - 1])
+        d7 = uc_now - (float(u[n - 8]) + float(c[n - 8]))
+        d30 = (uc_now - (float(u[n - 31]) + float(c[n - 31]))) if n >= 31 else None
+        return d7, d30
+    except Exception:
+        return None
+
+
+def evaluate_and_alert(
+    state_path,
+    *,
+    supplies=None,
+    errors=None,
+    now=None,
+    tiers=None,
+    daily_report=None,
+    daily_hour_cst=None,
+    sender=None,
+    dry_run=False,
+    test_push=False,
+):
     now = time.time() if now is None else float(now)
-    thr = _env_threshold() if threshold is None else float(threshold)
+    tier_list = tuple(sorted(set(float(x) for x in (_env_tiers() if tiers is None else tiers) if float(x) >= 1e6))) or DEFAULT_TIERS_USD
+    report_enabled = _env_daily_report_enabled() if daily_report is None else bool(daily_report)
+    report_hour = _env_daily_hour_cst() if daily_hour_cst is None else int(daily_hour_cst)
+    detail_min = min(10_000_000.0, max(1_000_000.0, tier_list[0] * 0.05))
+    swap_save_step = min(20_000_000.0, max(5_000_000.0, tier_list[0] * 0.1))
+
+    dt_cst = datetime.fromtimestamp(now, tz=CST)
+    day_key = dt_cst.strftime("%Y-%m-%d")
+
     if supplies is None:
         supplies, errors = fetch_all_supplies()
     errors = errors or {}
@@ -175,93 +288,188 @@ def evaluate_and_alert(state_path, *, supplies=None, errors=None, now=None, thre
     except Exception:
         st = {}
 
-    baselines = st.get("baselines") if isinstance(st.get("baselines"), dict) else {}
-    initialized = bool(baselines)
+    is_v3 = (st.get("v") == 3 and isinstance(st.get("dayBaselines"), dict) and bool(st.get("dayKey")))
     prev_save = float(st.get("savedAt") or 0)
+    prev_last_supplies = dict(st.get("lastSupplies")) if isinstance(st.get("lastSupplies"), dict) else {}
+    last_daily_report_day = st.get("lastDailyReportDay") or ""
 
-    by_coin = {"USDT": {"total": 0.0, "mint": 0.0, "details": [], "keys": []},
-               "USDC": {"total": 0.0, "mint": 0.0, "details": [], "keys": []}}
+    day_rolled = False
+    initialized = is_v3
 
-    baseline_changed = False
-    for spec in CHAIN_SPECS:
-        k = spec["key"]
-        coin = spec["coin"]
-        cur = supplies.get(k)
-        if cur is None:
-            continue
-        by_coin[coin]["total"] += cur
-        base = baselines.get(k)
-        if base is None:
-            baselines[k] = round(cur, 2)
-            baseline_changed = True
-            continue
-        base = float(base)
-        delta = cur - base
-        if delta > 0:
-            by_coin[coin]["mint"] += delta
-            if delta >= 10_000_000:  # >= $10M 记入明细，过滤微小零头
-                by_coin[coin]["details"].append((spec["label"], delta, cur))
-                by_coin[coin]["keys"].append(k)
-        elif delta < 0:
-            # 发生赎回时同步下移基线，确保后续从低位重新增发达到阈值时仍能触发
-            baselines[k] = round(cur, 2)
-            if abs(delta) >= 50_000_000:
+    if not is_v3:
+        # 首次冷启动或从旧版 v1/v2 升级：以当前真实链上余额建立今日基准，避免升级首跑误报
+        day_baselines = {k: round(float(v), 2) for k, v in supplies.items()}
+        fired_tiers = {"up": 0.0, "down": 0.0}
+    elif st.get("dayKey") != day_key:
+        # 跨北京时间零点：开启新的一天统计，以当日首次链上余额为基准清零重计
+        day_rolled = True
+        day_baselines = {k: round(float(v), 2) for k, v in supplies.items()}
+        fired_tiers = {"up": 0.0, "down": 0.0}
+    else:
+        day_baselines = dict(st.get("dayBaselines") or {})
+        ft = st.get("firedTiers") if isinstance(st.get("firedTiers"), dict) else {}
+        fired_tiers = {"up": float(ft.get("up") or 0.0), "down": float(ft.get("down") or 0.0)}
+
+    baseline_changed = (not is_v3) or day_rolled
+    by_coin = {}
+    for coin, specs in SPECS_BY_COIN.items():
+        total = 0.0
+        for spec in specs:
+            k = spec["key"]
+            cur = supplies.get(k)
+            if cur is None:
+                continue
+            total += float(cur)
+            if k not in day_baselines:
+                day_baselines[k] = round(float(cur), 2)
                 baseline_changed = True
 
-    usdt_mint = by_coin["USDT"]["mint"]
-    usdc_mint = by_coin["USDC"]["mint"]
-    combined_mint = usdt_mint + usdc_mint
+        net, deltas, swapped = _net_coin_deltas(specs, supplies, day_baselines)
+        if swapped >= swap_save_step:
+            baseline_changed = True
+        details = [
+            (spec["label"], deltas[spec["key"]], float(supplies[spec["key"]]))
+            for spec in specs
+            if abs(deltas.get(spec["key"], 0.0)) >= detail_min
+        ]
+        by_coin[coin] = {
+            "total": total,
+            "net": net,
+            "deltas": deltas,
+            "details": details,
+        }
 
-    triggered = []
-    if initialized:
-        if usdt_mint >= thr:
-            triggered.append("USDT")
-        if usdc_mint >= thr:
-            triggered.append("USDC")
-        if not triggered and combined_mint >= thr:
-            triggered.append("COMBINED")
+    net_u = by_coin["USDT"]["net"]
+    net_c = by_coin["USDC"]["net"]
+    net_total = net_u + net_c
+
+    up_u, up_c, up_comb = max(0.0, net_u), max(0.0, net_c), max(0.0, net_total)
+    dn_u, dn_c, dn_comb = max(0.0, -net_u), max(0.0, -net_c), max(0.0, -net_total)
 
     do_send = (lambda t, b, **kw: _notify().send_ok(t, b, group="BTC", url=STABLE_URL, **kw)) if sender is None else sender
     pushed = []
+    triggered = []
+    totals_line = f"链上核心总量：USDT {_fmt_usd(by_coin['USDT']['total'])} · USDC {_fmt_usd(by_coin['USDC']['total'])}"
 
-    if triggered:
-        if triggered == ["USDT"]:
-            title = f"USDT 链上增发 {_fmt_usd(usdt_mint, signed=True)}"
-            coins_to_report = ("USDT",)
-        elif triggered == ["USDC"]:
-            title = f"USDC 链上增发 {_fmt_usd(usdc_mint, signed=True)}"
-            coins_to_report = ("USDC",)
+    def _check_direction(direction, u_amt, c_amt, comb_amt):
+        nonlocal baseline_changed
+        if not initialized:
+            return
+        max_amt = max(u_amt, c_amt, comb_amt)
+        prev_fired = float(fired_tiers.get(direction) or 0.0)
+        crossed = [t for t in tier_list if max_amt >= t and t > prev_fired]
+        if not crossed:
+            return
+        top_tier = crossed[-1]
+        is_up = (direction == "up")
+        verb = "增发" if is_up else "减少"
+        sign_mul = 1.0 if is_up else -1.0
+
+        # 根据贡献币种生成清晰的标题与明细
+        both_contrib = (u_amt >= detail_min and c_amt >= detail_min)
+        if both_contrib:
+            scope = "USDT+USDC"
+            disp_amt = comb_amt if comb_amt >= top_tier else (u_amt + c_amt)
+            coins_rep = ("USDT", "USDC")
+        elif u_amt >= top_tier and c_amt < detail_min:
+            scope = "USDT"
+            disp_amt = u_amt
+            coins_rep = ("USDT",)
+        elif c_amt >= top_tier and u_amt < detail_min:
+            scope = "USDC"
+            disp_amt = c_amt
+            coins_rep = ("USDC",)
         else:
-            title = f"USDT+USDC 链上增发 {_fmt_usd(combined_mint, signed=True)}"
-            coins_to_report = ("USDT", "USDC")
+            scope = "USDT+USDC"
+            disp_amt = max_amt
+            coins_rep = ("USDT", "USDC")
+
+        tier_lbl = _fmt_tier_label(top_tier)
+        title = f"{scope} 今日累计{verb}超 {tier_lbl}（{_fmt_usd(sign_mul * disp_amt, signed=True)}）"
 
         detail_parts = []
-        for c in coins_to_report:
-            for lbl, d, cur in sorted(by_coin[c]["details"], key=lambda x: -x[1]):
-                detail_parts.append(f"{lbl} {c} {_fmt_usd(d, signed=True)}（现 {_fmt_usd(cur)}）")
-        totals_line = f"链上核心总量：USDT {_fmt_usd(by_coin['USDT']['total'])} · USDC {_fmt_usd(by_coin['USDC']['total'])}"
-        body = ("；".join(detail_parts) + "\n" + totals_line) if detail_parts else totals_line
+        for c in coins_rep:
+            for lbl, d, cur in sorted(by_coin[c]["details"], key=lambda x: -abs(x[1])):
+                if (is_up and d > 0) or ((not is_up) and d < 0):
+                    detail_parts.append(f"{lbl} {c} {_fmt_usd(d, signed=True)}（现 {_fmt_usd(cur)}）")
+        day_line = f"今日净变动：USDT {_fmt_usd(net_u, signed=True)} · USDC {_fmt_usd(net_c, signed=True)}（合计 {_fmt_usd(net_total, signed=True)}）"
+        lines = []
+        if detail_parts:
+            lines.append("；".join(detail_parts))
+        lines.append(day_line)
+        lines.append(totals_line)
+        body = "\n".join(lines)
+
+        tag = f"{scope}:{direction}:{int(round(top_tier / 1e6))}M"
+        triggered.append(tag)
+        if dry_run:
+            print(f"[DRY-RUN] ALERT ({tag}): {title} | {body}")
+            pushed.append(f"{direction}_dry")
+            return
+        ok = do_send(title, body, level="timeSensitive")
+        if ok:
+            pushed.append(direction)
+        if ok or not _notify().configured_channels():
+            fired_tiers[direction] = top_tier
+            baseline_changed = True
+
+    _check_direction("up", up_u, up_c, up_comb)
+    _check_direction("down", dn_u, dn_c, dn_comb)
+
+    # 每日稳定币变动日报（北京时间 report_hour 点后推送一次）
+    daily_sent = False
+    if report_enabled and dt_cst.hour >= report_hour and last_daily_report_day != day_key:
+        if abs(net_total) < 1e6:
+            day_tag = "今日基本持平"
+            comb_desc = "今日基本持平"
+        elif net_total > 0:
+            day_tag = f"今日 {_fmt_usd(net_total, signed=True)}"
+            comb_desc = f"今日净增发 {_fmt_usd(net_total, signed=True)}"
+        else:
+            day_tag = f"今日 {_fmt_usd(net_total, signed=True)}"
+            comb_desc = f"今日净减少 {_fmt_usd(net_total, signed=True)}"
+
+        d_title = f"稳定币日报 · {day_key}（{day_tag}）"
+        d_lines = [
+            f"USDT {_fmt_usd(by_coin['USDT']['total'])}（今日 {_fmt_usd(net_u, signed=True)}）· "
+            f"USDC {_fmt_usd(by_coin['USDC']['total'])}（今日 {_fmt_usd(net_c, signed=True)}）",
+            f"双币合计 {_fmt_usd(by_coin['USDT']['total'] + by_coin['USDC']['total'])}（{comb_desc}）",
+        ]
+        chain_moves = []
+        for c in ("USDT", "USDC"):
+            for lbl, d, _ in sorted(by_coin[c]["details"], key=lambda x: -abs(x[1])):
+                chain_moves.append(f"{lbl} {c} {_fmt_usd(d, signed=True)}")
+        if chain_moves:
+            d_lines.append("单链主要变动：" + "；".join(chain_moves))
+        ref = _load_7d_30d_ref(state_path)
+        if ref is not None:
+            d7, d30 = ref
+            ref_str = f"近7日参考：{_fmt_usd(d7, signed=True)}"
+            if d30 is not None:
+                ref_str += f" · 近30日：{_fmt_usd(d30, signed=True)}"
+            d_lines.append(ref_str)
+        d_body = "\n".join(d_lines)
 
         if dry_run:
-            print(f"[DRY-RUN] ALERT: {title} | {body}")
-            pushed.append("alert_dry")
+            print(f"[DRY-RUN] DAILY: {d_title} | {d_body}")
+            pushed.append("daily_dry")
         else:
-            if do_send(title, body, level="timeSensitive"):
-                pushed.append("alert")
-            # 无论推送成功与否（或只要进入触发态），仅在推送成功或无通道时推进已触发链基线
-            if "alert" in pushed or not _notify().configured_channels():
-                for c in coins_to_report:
-                    for k in by_coin[c]["keys"]:
-                        if k in supplies:
-                            baselines[k] = round(supplies[k], 2)
-                baseline_changed = True
+            ok_d = do_send(d_title, d_body, level="active")
+            if ok_d:
+                pushed.append("daily")
+                last_daily_report_day = day_key
+                daily_sent = True
+            elif not _notify().configured_channels():
+                last_daily_report_day = day_key
+                daily_sent = True
 
     if test_push:
-        t_title = "Sats Garden 实时增发监控测试"
+        tiers_text = " / ".join(_fmt_tier_label(t) for t in tier_list)
+        t_title = "Sats Garden 稳定币监控测试"
         t_body = (
-            f"链上监控已就绪（阈值 ≥ {_fmt_usd(thr)}）！\n"
-            f"当前 USDT {_fmt_usd(by_coin['USDT']['total'])}（ETH+TRON）· "
-            f"USDC {_fmt_usd(by_coin['USDC']['total'])}（ETH+SOL+BASE+ARB）"
+            f"当日阶梯监控已就绪（增发/减少超 {tiers_text} 立即提醒，每日 {report_hour:02d}:00 推日报）！\n"
+            f"当前 USDT {_fmt_usd(by_coin['USDT']['total'])}（今日 {_fmt_usd(net_u, signed=True)}）· "
+            f"USDC {_fmt_usd(by_coin['USDC']['total'])}（今日 {_fmt_usd(net_c, signed=True)}）"
         )
         if dry_run:
             print(f"[DRY-RUN] TEST: {t_title} | {t_body}")
@@ -269,18 +477,31 @@ def evaluate_and_alert(state_path, *, supplies=None, errors=None, now=None, thre
         elif do_send(t_title, t_body, level="active"):
             pushed.append("test")
 
-    # 控制写入频率：首次初始化、触发告警、显著下移或距上次落盘超过 6 小时才更新状态文件，避免每 15 分钟产生无意义 git commit
-    should_save = (not initialized) or bool(triggered) or baseline_changed or (now - prev_save >= 6 * 3600)
+    merged_last_supplies = dict(prev_last_supplies)
+    for k, v in supplies.items():
+        merged_last_supplies[k] = round(float(v), 2)
+
+    # 控制写入频率：初始化、跨零点、触发阶梯预警、发送日报、显著跨链对冲或满 6 小时才落盘
+    should_save = (not initialized) or day_rolled or bool(triggered) or daily_sent or baseline_changed or (now - prev_save >= 6 * 3600)
     if should_save and not dry_run:
         out_state = {
-            "v": 1,
+            "v": 3,
+            "dayKey": day_key,
             "updated": datetime.fromtimestamp(now, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "savedAt": round(now, 1),
-            "thresholdUsd": round(thr),
-            "baselines": baselines,
+            "tiersUsd": [round(t) for t in tier_list],
+            "dayBaselines": day_baselines,
+            "lastSupplies": merged_last_supplies,
+            "firedTiers": fired_tiers,
+            "lastDailyReportDay": last_daily_report_day,
             "lastTotals": {
                 "USDT": round(by_coin["USDT"]["total"], 2),
                 "USDC": round(by_coin["USDC"]["total"], 2),
+            },
+            "lastDayNet": {
+                "USDT": round(net_u, 2),
+                "USDC": round(net_c, 2),
+                "COMBINED": round(net_total, 2),
             },
             "lastErrors": errors,
         }
@@ -288,12 +509,16 @@ def evaluate_and_alert(state_path, *, supplies=None, errors=None, now=None, thre
 
     return {
         "initialized": initialized,
+        "dayKey": day_key,
+        "dayRolled": day_rolled,
         "supplies": supplies,
         "errors": errors,
-        "usdtMint": usdt_mint,
-        "usdcMint": usdc_mint,
-        "combinedMint": combined_mint,
+        "usdtDayNet": net_u,
+        "usdcDayNet": net_c,
+        "combinedDayNet": net_total,
+        "firedTiers": dict(fired_tiers),
         "triggered": triggered,
+        "dailySent": daily_sent,
         "pushed": pushed,
         "saved": should_save and not dry_run,
     }
@@ -306,12 +531,12 @@ def main():
     test_push = (os.environ.get("MINT_WATCH_TEST") == "1") or ("--test-push" in sys.argv)
     res = evaluate_and_alert(state_path, dry_run=dry_run, test_push=test_push)
     print(
-        f"✓ mint-watch | ok={len(res['supplies'])}/{len(CHAIN_SPECS)} "
+        f"✓ stable-watch [{res['dayKey']}] | ok={len(res['supplies'])}/{len(CHAIN_SPECS)} "
         f"| USDT={_fmt_usd(sum(v for k, v in res['supplies'].items() if k.endswith('_usdt')))} "
-        f"(+{res['usdtMint']/1e6:.1f}M) "
+        f"({_fmt_usd(res['usdtDayNet'], signed=True)}) "
         f"| USDC={_fmt_usd(sum(v for k, v in res['supplies'].items() if k.endswith('_usdc')))} "
-        f"(+{res['usdcMint']/1e6:.1f}M) "
-        f"| triggered={res['triggered']} pushed={res['pushed']} saved={res['saved']}"
+        f"({_fmt_usd(res['usdcDayNet'], signed=True)}) "
+        f"| triggered={res['triggered']} daily={res['dailySent']} pushed={res['pushed']} saved={res['saved']}"
     )
     if res["errors"]:
         print("  RPC warnings:", res["errors"])
