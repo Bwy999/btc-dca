@@ -296,7 +296,7 @@ def stable_alert(out, stable_data=None, *, now=None, fetcher=None, sender=None):
         st = {}
 
     pct_12h = _env_float("STABLE_ALERT_12H_PCT", 0.3) / 100.0
-    usd_24h = _env_float("STABLE_ALERT_24H_USD", 1e9)
+    usd_24h = _env_float("STABLE_ALERT_24H_USD", 5e8)
     usd_7d = _env_float("STABLE_ALERT_7D_USD", 3e9)
 
     urgent_lines = []

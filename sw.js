@@ -1,6 +1,6 @@
 "use strict";
 
-const SW_BUILD = "2.4.4-20261217";
+const SW_BUILD = "2.4.5-20261218";
 const CACHE_NAME = "btc-intelligence-v" + SW_BUILD.replace(/\./g, "-");
 const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
@@ -11,7 +11,7 @@ const ASSETS = /*ASSETS*/[
   "./assets/insight.f546db8eac.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.213c58cc16.js", "./assets/ext-bundle.6d6b3e0758.js", "./assets/vhe.91735c6ca1.css", "./assets/vhe-engine.5949a24ae5.js", "./assets/vhe-ui.65636641db.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.213c58cc16.js", "./assets/ext-bundle.260b6f062c.js", "./assets/vhe.91735c6ca1.css", "./assets/vhe-engine.5949a24ae5.js", "./assets/vhe-ui.65636641db.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",

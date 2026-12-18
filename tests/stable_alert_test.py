@@ -139,4 +139,56 @@ with tempfile.TemporaryDirectory() as td:
         os.environ.pop("PUSH_STABLE_DAILY", None)
         os.environ.pop("PUSH_TEST", None)
 
+# 6. On-chain real-time mint watcher tests (tools/watch_stable_mint.py)
+import watch_stable_mint as wm  # noqa: E402
+
+with tempfile.TemporaryDirectory() as td:
+    sp = os.path.join(td, "mint-watch-state.json")
+    alerts = []
+    def mock_mint_send(title, body, **kw):
+        alerts.append((title, body, kw))
+        return True
+
+    base_sup = {
+        "eth_usdt": 80e9, "tron_usdt": 91e9,
+        "eth_usdc": 46e9, "sol_usdc": 8e9, "base_usdc": 4e9, "arb_usdc": 2e9,
+    }
+    t0 = 1_797_600_000.0
+
+    # 6a. Cold start initializes baselines without false alert
+    r0 = wm.evaluate_and_alert(sp, supplies=dict(base_sup), now=t0, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch cold start initializes without alert", not r0["initialized"] and r0["triggered"] == [] and r0["saved"] and len(alerts) == 0)
+
+    # 6b. Temporary Solana RPC outage -> NO baseline drop and NO false alert upon recovery
+    outage_sup = {k: v for k, v in base_sup.items() if k != "sol_usdc"}
+    r_out = wm.evaluate_and_alert(sp, supplies=outage_sup, errors={"sol_usdc": "timeout"}, now=t0 + 900, threshold=500e6, sender=mock_mint_send)
+    r_rec = wm.evaluate_and_alert(sp, supplies=dict(base_sup), now=t0 + 1800, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch RPC outage + recovery causes zero false alert", r_out["triggered"] == [] and r_rec["triggered"] == [] and len(alerts) == 0)
+
+    # 6c. Split multi-chain mint: SOL USDC +$250M then ETH USDC +$250M -> cumulative $500M fires immediately
+    s1 = dict(base_sup); s1["sol_usdc"] += 250e6
+    r1 = wm.evaluate_and_alert(sp, supplies=s1, now=t0 + 2700, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch +$250M below $500M threshold stays quiet", r1["triggered"] == [] and len(alerts) == 0)
+    s2 = dict(s1); s2["eth_usdc"] += 250e6
+    r2 = wm.evaluate_and_alert(sp, supplies=s2, now=t0 + 3600, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch split SOL+$250M + ETH+$250M triggers USDC alert", r2["triggered"] == ["USDC"] and len(alerts) == 1 and alerts[0][2]["level"] == "timeSensitive" and "SOL USDC" in alerts[0][1] and "ETH USDC" in alerts[0][1])
+
+    # 6d. Next run at same supply does NOT re-alert (high-water baseline advanced)
+    alerts.clear()
+    r3 = wm.evaluate_and_alert(sp, supplies=dict(s2), now=t0 + 4500, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch advances baseline after alert (no repeat spam)", r3["triggered"] == [] and len(alerts) == 0)
+
+    # 6e. Combined USDT + USDC mint ($300M TRON USDT + $200M BASE USDC = $500M) triggers COMBINED alert
+    s3 = dict(s2); s3["tron_usdt"] += 300e6; s3["base_usdc"] += 200e6
+    r4 = wm.evaluate_and_alert(sp, supplies=s3, now=t0 + 5400, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch combined USDT+USDC $500M triggers COMBINED alert", r4["triggered"] == ["COMBINED"] and len(alerts) == 1 and "USDT+USDC" in alerts[0][0])
+
+    # 6f. Redemption lowers baseline -> subsequent $500M mint from lower base still fires
+    alerts.clear()
+    s4 = dict(s3); s4["eth_usdt"] -= 600e6
+    wm.evaluate_and_alert(sp, supplies=s4, now=t0 + 6300, threshold=500e6, sender=mock_mint_send)
+    s5 = dict(s4); s5["eth_usdt"] += 500e6
+    r5 = wm.evaluate_and_alert(sp, supplies=s5, now=t0 + 7200, threshold=500e6, sender=mock_mint_send)
+    check("MintWatch redemption lowers baseline so next $500M mint fires", r5["triggered"] == ["USDT"] and len(alerts) == 1)
+
 print(f"PASS stable_alert_test.py: {passed} assertions passed")
