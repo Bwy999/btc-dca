@@ -15,7 +15,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 
-BIPS = ["360", "361"]
+BIPS = ["360", "361", "363"]
 BASE = "https://raw.githubusercontent.com/bitcoin/bips/master/bip-{n}.{ext}"
 
 

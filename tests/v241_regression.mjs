@@ -63,7 +63,7 @@ check('Checklist #6 + H5: parseAppBuild, compareAppBuild, updateVerdict, changeS
 
   // updateBuild extraction from built index.html & sw.js
   const builtId = ctx.updateBuild(distHtml);
-  assert(builtId && /^2\.4\.\d+-\d{8}$/.test(builtId), `unexpected builtId: ${builtId}`);
+  assert(builtId && /^2\.\d+\.\d+-\d{8}$/.test(builtId), `unexpected builtId: ${builtId}`);
   assert.equal(ctx.updateBuild(swJs), builtId);
 
   // updateVerdict: valid, upgrade, rollback, mismatch, invalid

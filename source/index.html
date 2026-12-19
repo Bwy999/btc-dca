@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4.9-20261219 · SATS-GARDEN-V2.4.9 -->
+<!-- BUILD: 2.5.0-20261219 · SATS-GARDEN-V2.5.0 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="2.4.9-20261219" />
+  <meta name="btc-dca-build" content="2.5.0-20261219" />
   <link rel="preconnect" href="https://bitview.space" crossorigin />
   <link rel="preconnect" href="https://data-api.binance.vision" crossorigin />
   <link rel="dns-prefetch" href="https://www.okx.com" />
@@ -483,7 +483,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="2.4.9-20261219";const BUILD_LABEL="V2.4.9";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;})();</script>
+<script>const BUILD_ID="2.5.0-20261219";const BUILD_LABEL="V2.5.0";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -3219,6 +3219,29 @@ body.terminal-ui{--module-gap:28px;--ui-card:color-mix(in srgb,var(--surface-car
 
 
 #homeLadder :is(button):focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
+/* —— V2.5.0 价格关键位动态压力/支撑图 —— */
+#homeLadder .lad-viz-wrap{margin:10px 0 8px;padding:10px 10px 8px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-tint)}
+#homeLadder .lad-viz-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+#homeLadder .lad-viz-read{font-size:12px;line-height:1.4;color:var(--text-secondary);min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#homeLadder .lad-viz-read b{color:var(--text-primary);font-weight:600}
+#homeLadder .lad-viz-read .z-sup{color:var(--market-positive);font-weight:600}
+#homeLadder .lad-viz-read .z-res{color:var(--market-negative);font-weight:600}
+#homeLadder .lad-viz-wins{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--text-primary) 5%,transparent);flex:none}
+#homeLadder .lad-viz-wins button{border:0;background:transparent;color:var(--text-tertiary);font:inherit;font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer;line-height:1.2}
+#homeLadder .lad-viz-wins button[aria-pressed="true"]{background:var(--surface-0);color:var(--text-primary);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#homeLadder .lad-viz-canvas-box{position:relative;width:100%;height:192px}
+#homeLadder #ladderVizCanvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+#homeLadder .lad-viz-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--text-tertiary)}
+#homeLadder .lad-viz-legend span{display:inline-flex;align-items:center;gap:4px}
+#homeLadder .lad-viz-legend i{display:inline-block;width:9px;height:6px;border-radius:2px}
+#homeLadder .lad-viz-legend i.ln{height:2px;width:10px;border-radius:1px}
+/* —— V2.5.0 量子准备度 Waystone P2MR 架构图 —— */
+.qr-arch{margin:10px 0 4px;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:11px;background:var(--surface-tint)}
+.qr-arch-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.qr-arch-h b{font-size:12px;font-weight:700;color:var(--text-primary)}
+.qr-arch-h span{font-size:11px;color:var(--text-tertiary)}
+.qr-arch svg{display:block;width:100%;height:auto;max-width:440px;margin:0 auto}
+.qr-arch-cap{margin:7px 0 0;font-size:11px;line-height:1.5;color:var(--text-tertiary)}
 @media (prefers-reduced-motion:reduce){#homeLadder .lad-row{transition:none}}
 /* —— V25.1.15：首屏回到第一版改版（价格 + AHR 摘要），去掉 30 日价格图；AHR 卡片去掉标题下的模型/成本日行 —— */
 .focus-layout .aurum-hero :is(#homePriceReading,.price-spark-wrap,#homePriceChartMeta,#homePriceFeedback){display:none!important}
@@ -6821,6 +6844,18 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){--wd-pos:#4fd7ae;--wd-neg
     <button type="button" data-lad-filter="floor" aria-pressed="false">底价</button>
     <button type="button" data-lad-filter="model" aria-pressed="false">幂律</button>
   </div>
+  <div class="lad-viz-wrap" id="ladderVizWrap" hidden>
+    <div class="lad-viz-bar">
+      <div class="lad-viz-read num" id="ladderVizRead">加载价格轨迹…</div>
+      <div class="lad-viz-wins" id="ladderVizWins" role="group" aria-label="价格窗口">
+        <button type="button" data-lad-win="30" aria-pressed="false">30天</button>
+        <button type="button" data-lad-win="90" aria-pressed="true">90天</button>
+        <button type="button" data-lad-win="180" aria-pressed="false">180天</button>
+      </div>
+    </div>
+    <div class="lad-viz-canvas-box"><canvas id="ladderVizCanvas" aria-label="BTC 价格与关键压力支撑位动态图"></canvas></div>
+    <div class="lad-viz-legend" id="ladderVizLegend"></div>
+  </div>
   <div class="lad-cols-head" id="ladderColsHead" aria-hidden="true"><span>关键位</span><span>价格</span><span>距现价</span></div>
   <div class="lad-chart" id="ladderChart">
     <svg id="ladderSvg" width="100%" height="0" aria-hidden="true"></svg>
@@ -6902,7 +6937,7 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){--wd-pos:#4fd7ae;--wd-neg
   <div class="hf-top">
     <div class="hf-brand"><img src="./btc-logo.png" alt="" width="16" height="16" loading="lazy"><b translate="no">Sats Garden</b></div>
     <span class="hf-sep" aria-hidden="true">·</span>
-    <button class="hf-ver num" type="button" id="homeFootBuild" data-sg-sheet="changelog" aria-label="查看版本日志与数据健康">V2.4.9</button>
+    <button class="hf-ver num" type="button" id="homeFootBuild" data-sg-sheet="changelog" aria-label="查看版本日志与数据健康">V2.5.0</button>
   </div>
   <div class="hf-links" role="navigation" aria-label="页脚说明">
     <button type="button" class="hf-link-btn" id="hfSourcesBtn" data-sg-sheet="sources">数据来源</button>
@@ -7773,7 +7808,7 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){--wd-pos:#4fd7ae;--wd-neg
 
 <details class="health health-center" id="healthPanel">
     <summary><span>数据健康中心</span><span id="healthSummary">等待检查</span></summary>
-    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V2.4.9</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
+    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V2.5.0</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
       <div class="health-hero">
         <div class="health-score-ring" id="healthScoreRing" role="img" aria-label="数据健康度等待检查"><b class="num" id="healthScore">--</b><small>HEALTH</small></div>
         <div class="health-hero-copy">
@@ -8758,6 +8793,7 @@ html[data-theme=dark] :is(#walletDist,#whaleSupplySec){--wd-pos:#4fd7ae;--wd-neg
 <details class="qr-fold" id="qrFold"><summary><span><b id="qrFoldT">升级进度</b><small id="qrFoldS">主网未激活任何量子升级</small></span></summary>
 <p class="qr-kn" id="qrKn"></p>
 <div class="qr-list" id="qrList"></div>
+<div class="qr-arch" id="qrArch"></div>
 <div class="qr-verdict"><b>主网未激活任何量子升级</b><span>当前无需任何操作；完整迁移预计需要数年。</span></div>
 <div class="qr-tip"><b>个人安全建议</b>：每次收款使用新地址，不重复使用；已用过的地址里的币可转到新地址。这能减少公钥暴露，是通用的安全习惯；转账有手续费，不必急于一时。</div>
 <p class="qr-foot" id="qrFoot">进度条：实色 = 已完成；虚线 = 仅第三方测试网。</p>
@@ -9901,7 +9937,8 @@ function tryFetch(url,ms=8000){
 }
 function ahr999ToSc(v,ts){if(!v)return 65;const k=1;/* V25.1.18：与首页一致，固定分界 0.45 / 1.2 / 5 */if(v<.45*k)return 95;if(v<.7*k)return 88;if(v<k)return 78;if(v<1.5*k)return 62;if(v<2.5*k)return 42;if(v<5*k)return 25;return 12}
 function wma200ToSc(r){if(!r)return 60;if(r<.7)return 95;if(r<.85)return 82;if(r<1.1)return 67;if(r<1.5)return 47;if(r<2.2)return 30;return 15}
-function mvrvToSc(v){if(!v)return 62;if(v<.8)return 95;if(v<1.2)return 85;if(v<1.8)return 72;if(v<2.5)return 52;if(v<3.5)return 32;return 15}
+function sthMvrvToSc(v){if(!(v>0))return null;if(v<.8)return 95;if(v<.95)return 85;if(v<1.05)return 70;if(v<1.2)return 52;if(v<1.4)return 32;return 15}
+function mvrvToSc(v,sthV){if(!v)return 62;const a=v<.8?95:v<1.2?85:v<1.8?72:v<2.5?52:v<3.5?32:15;const b=sthMvrvToSc(sthV);return b!=null?Math.round((a+b)/2):a}
 function fgiToSc(v){if(v==null)return 50;if(v<10)return 95;if(v<20)return 85;if(v<35)return 72;if(v<50)return 58;if(v<65)return 44;if(v<80)return 28;return 15}
 function soprToSc(v){if(!v)return 55;if(v<.95)return 95;if(v<.97)return 88;if(v<.99)return 76;if(v<1)return 64;if(v<1.02)return 50;if(v<1.05)return 34;return 16}
 function puellToSc(v){if(!v)return 60;if(v<.4)return 92;if(v<.5)return 84;if(v<.8)return 70;if(v<1)return 60;if(v<1.5)return 46;if(v<2.5)return 30;return 14}
@@ -10170,7 +10207,7 @@ function getFallbackData(){
   if(d.usdcSeries==null&&S.stbC)d.usdcSeries=S.stbC;
   if(d.stableDataTs==null&&S.stbTs)d.stableDataTs=S.stbTs;
   if(S.raw){
-    ["fgi","fgiLabel","prevFgi","mvrv","prevMvrv","puell","prevPuell","rr","prevRr","lthNupl","prevLthNupl","lthPsil","prevLthPsil","prevSopr","fundingRate","fundingTime","fundingSource","coinbasePrice","coinbasePremium","coinbaseSpread"].forEach(k=>{if(d[k]==null&&S.raw[k]!=null)d[k]=S.raw[k]});
+    ["fgi","fgiLabel","prevFgi","mvrv","prevMvrv","sthRealizedPrice","puell","prevPuell","rr","prevRr","lthNupl","prevLthNupl","lthPsil","prevLthPsil","prevSopr","fundingRate","fundingTime","fundingSource","coinbasePrice","coinbasePremium","coinbaseSpread"].forEach(k=>{if(d[k]==null&&S.raw[k]!=null)d[k]=S.raw[k]});
   }
   const valuation=readValuationCache();
   if(d.mvrv==null&&valuation.mvrv!=null)d.mvrv=+valuation.mvrv;
@@ -10280,13 +10317,13 @@ async function bitviewDiscover(q,pick){
   return names;
 }
 const BITVIEW_FIND={
-  sopr:{q:"sopr 24h",pick:n=>/^sopr_24h$/.test(n)}
+  sopr:{q:"sth adjusted sopr 24h",pick:n=>/^(sth_adjusted_sopr_24h|sopr_24h)$/.test(n)}
 };
 async function bitviewMetric(key,label,names,lo,hi){
   let cached=null;try{cached=JSON.parse(localStorage.getItem("bv5_"+key))}catch(e){}
   if(cached&&Array.isArray(cached.series)&&cached.series.length)METRIC_HISTORY[key]=mergeMetricSeries(METRIC_HISTORY[key],cached.series);
   if(cached&&cached.prev)METRIC_PREV[key]=cached.prev;
-  if(cached&&cached.v!=null&&Date.now()-cached.ts<BITVIEW_DIM_TTL){bitviewHealth(label,cached.sourceTs,true);return cached.v}
+  if(cached&&cached.v!=null&&Date.now()-cached.ts<BITVIEW_DIM_TTL&&!(names&&names.length&&cached.name&&cached.name!==names[0])){bitviewHealth(label,cached.sourceTs,true);return cached.v}
   if(cached&&cached.failTs&&Date.now()-cached.failTs<BITVIEW_DIM_FAIL_TTL)return null;
   for(const name of names){
     try{
@@ -10827,7 +10864,7 @@ function healthQuality(name){const h=HEALTH[name],dataAt=h&&(h.dataAt||h.ts)||nu
 function combinedHealthQuality(names){const a=names.map(healthQuality),valid=a.filter(x=>x.dataAt>0),weight=a.length?Math.min(...a.map(x=>x.weight)):0,dataAt=valid.length?Math.min(...valid.map(x=>x.dataAt)):null,status=weight>=1?"ok":weight>=.85?"fallback":weight>=.75?"cache":weight>0?"stale":"fail";return{weight,status,dataAt,dataDay:dayFromTs(dataAt),source:names.join("+")}}
 function snapshotQuality(){const q=n=>slimQuality(healthQuality(n)),stable=slimQuality(combinedHealthQuality(["USDT","USDC"]));return{ahr:q("AHR999"),wmaRatio:q("200WMA"),mvrv:q("MVRV"),fgi:q("FGI"),puell:q("Puell"),rr:q("RR"),sopr:q("SOPR"),lth:q("LTH-NUPL"),lthPsil:q("LTH_PSIL"),stableD1:stable,stableD7:{...stable},funding:q("资金费率"),premium:q("Coinbase溢价")}}
 function recordQualityWeight(r,key,value){const q=r&&r.quality&&r.quality[key],w=q&&finiteValue(q.w!=null?q.w:q.weight);if(w!=null)return Math.max(0,Math.min(1,w));return r&&r.quality?0:value!=null?1:0}
-function evaluateRecord(r){const values=SCORE_FIELDS.map(k=>finiteValue(r&&r[k]));let available=0,reliable=0,coverage=0,raw=0,adjusted=0;const rowTs=(r&&(+r.ts||Date.parse((r.day||"")+"T00:00:00Z")))||null;values.forEach((v,i)=>{const mapped=v!=null?SCORE_MAPPERS[i](v,rowTs):50,q=v!=null?recordQualityWeight(r,SCORE_FIELDS[i],v):0;if(v!=null)available++;if(v!=null&&q>=.5)reliable++;coverage+=q;raw+=mapped*DM[i].w;adjusted+=(50+(mapped-50)*q)*DM[i].w});const ready=available>=MODEL_MIN_RELIABLE&&reliable>=MODEL_MIN_RELIABLE&&coverage>=MODEL_MIN_COVERAGE;return{ready,available,reliable,coverage,rawScore:Math.round(raw),referenceScore:Math.round(adjusted),score:ready?Math.round(adjusted):null}}
+function evaluateRecord(r){const values=SCORE_FIELDS.map(k=>finiteValue(r&&r[k]));let available=0,reliable=0,coverage=0,raw=0,adjusted=0;const rowTs=(r&&(+r.ts||Date.parse((r.day||"")+"T00:00:00Z")))||null;const sthMvrvCur=(r&&r.sthMvrv>0)?r.sthMvrv:((r&&r.price>0&&S&&S.raw&&S.raw.sthRealizedPrice>0)?(r.price/S.raw.sthRealizedPrice):null);values.forEach((v,i)=>{const mapped=v!=null?(i===2?mvrvToSc(v,sthMvrvCur):SCORE_MAPPERS[i](v,rowTs)):50,q=v!=null?recordQualityWeight(r,SCORE_FIELDS[i],v):0;if(v!=null)available++;if(v!=null&&q>=.5)reliable++;coverage+=q;raw+=mapped*DM[i].w;adjusted+=(50+(mapped-50)*q)*DM[i].w});const ready=available>=MODEL_MIN_RELIABLE&&reliable>=MODEL_MIN_RELIABLE&&coverage>=MODEL_MIN_COVERAGE;return{ready,available,reliable,coverage,rawScore:Math.round(raw),referenceScore:Math.round(adjusted),score:ready?Math.round(adjusted):null}}
 function readStatusInputs(){
   const stable=combinedStableStats(),wm=finiteValue($("swm")&&$("swm").value),soprRaw=$("ssp")&&$("ssp").value,sopr=soprRaw===""?null:finiteValue(soprRaw),lthRaw=$("slth")&&$("slth").value;
   const snap={day:statusDay(),ts:Date.now(),price:finiteValue(S.price),score:null,ahr:S.ahr?finiteValue(S.ahr.v):null,mvrv:finiteValue(S.raw&&S.raw.mvrv),fgi:finiteValue(S.raw&&S.raw.fgi),puell:finiteValue(S.raw&&S.raw.puell),rr:finiteValue(S.raw&&S.raw.rr),sopr,lth:lthRaw===""?null:finiteValue(lthRaw),lthPsil:finiteValue(S.raw&&S.raw.lthPsil),stableD1:stable?finiteValue(stable.d1):null,stableD7:stable?finiteValue(stable.d7):null,wmaRatio:wm>0&&S.price>0?S.price/wm:null,funding:finiteValue(S.raw&&S.raw.fundingRate),premium:finiteValue(S.raw&&S.raw.coinbasePremium),quality:snapshotQuality()};
@@ -11591,15 +11628,30 @@ async function fetchLive(force=false){
               m.archived!==true&&
               m.active!==false
             );
-          const findMkt=(amount,direction)=>markets.find(m=>{
+          const dirMatch=(m,direction)=>{
             const title=String(m.groupItemTitle||"").trim(),
-              q=String(m.question||"").toLowerCase(),
-              nums=numbers(title);
-            if(nums.length!==1||nums[0]!==amount)return false;
+              q=String(m.question||"").toLowerCase();
             return direction==="down"
               ?(/^[↓↘]/.test(title)||/\bdip\b|\bbelow\b|\bless than\b/.test(q))
               :(/^[↑↗]/.test(title)||/\breach\b|\bhit\b|\babove\b|\bgreater than\b/.test(q));
-          });
+          };
+          const findMkt=(amount,direction)=>{
+            const exact=markets.find(m=>{
+              const nums=numbers(String(m.groupItemTitle||"").trim());
+              return nums.length===1&&nums[0]===amount&&dirMatch(m,direction);
+            });
+            if(exact)return exact;
+            // 跨年或原档位已触发结清时，回退至 ±35% 内最近的活跃档位，避免预测卡空白
+            let best=null,bestDiff=Infinity;
+            for(const m of markets){
+              if(!dirMatch(m,direction))continue;
+              const nums=numbers(String(m.groupItemTitle||"").trim());
+              if(nums.length!==1)continue;
+              const diff=Math.abs(nums[0]-amount)/amount;
+              if(diff<=0.35&&diff<bestDiff){bestDiff=diff;best=m;}
+            }
+            return best;
+          };
           const p50=yesProb(findMkt(POLYMARKET_DOWN_PRICE,"down")),
             p90=yesProb(findMkt(POLYMARKET_UP_PRICE,"up"));
           if(p50!=null||p90!=null){picked={...cand,p50,p90};break;}
@@ -11660,8 +11712,8 @@ async function fetchLive(force=false){
     });
     const hasBgKey2=!!getBgApiKey();
     const bgUrls=(full,lite)=>hasBgKey2?full:[lite];
-    const [sopr,puell,rr]=await Promise.all([
-      viaBitview("sopr","SOPR",["sopr_24h"],.5,2,6,()=>bgMetric("sopr","SOPR",bgUrls([
+    const [sopr,puell,rr,sthRp]=await Promise.all([
+      viaBitview("sopr","SOPR",["sth_adjusted_sopr_24h","sopr_24h"],.5,2,6,()=>bgMetric("sopr","SOPR",bgUrls([
         "https://api.bgeometrics.com/v1/sopr",
         "https://api.bitcoin-data.com/v1/sopr",
         "https://bitcoin-data.com/v1/sopr"
@@ -11675,8 +11727,10 @@ async function fetchLive(force=false){
         "https://api.bgeometrics.com/v1/reserve-risk",
         "https://api.bitcoin-data.com/v1/reserve-risk",
         "https://bitcoin-data.com/v1/reserve-risk"
-      ],"https://bitcoin-data.com/v1/reserve-risk"),.00005,.2))
+      ],"https://bitcoin-data.com/v1/reserve-risk"),.00005,.2)),
+      bitviewMetric("sthrp","STH成本",["sth_realized_price"],100,1e7).catch(()=>null)
     ]);
+    if(sthRp>0)result.sthRealizedPrice=sthRp;
     if(sopr!=null){result.sopr=sopr;if(METRIC_PREV.sopr)result.prevSopr=METRIC_PREV.sopr.v}
     else carryBgFields(result,fallback,"SOPR",["sopr","prevSopr"]);
     if(puell!=null){result.puell=puell;if(METRIC_PREV.puell)result.prevPuell=METRIC_PREV.puell.v}
@@ -11802,7 +11856,7 @@ function applyLive(d){
   if(d.ma51)S.mas={m51:d.ma51,m120:d.ma120,m250:d.ma250,m850:d.ma850};
   if(d.spark30&&d.spark30.length)S.spark30=d.spark30.slice(-30);
   if(d.wma200&&d.wma200ratio){const sc=wma200ToSc(d.wma200ratio);$("d1").value=sc;$("r1").textContent=d.wma200ratio.toFixed(2)+"x";S.dims[1]=sc;setInputIfIdle("swm",Math.round(d.wma200))}
-  if(d.mvrv){const sc=mvrvToSc(d.mvrv);$("d2").value=sc;$("r2").textContent=d.mvrv.toFixed(2)+"x";S.dims[2]=sc}
+  if(d.mvrv){const sthP=d.sthRealizedPrice||(S.raw&&S.raw.sthRealizedPrice);const sthM=(S.price>0&&sthP>0)?(S.price/sthP):null;const sc=mvrvToSc(d.mvrv,sthM);$("d2").value=sc;$("r2").textContent=d.mvrv.toFixed(2)+"x";S.dims[2]=sc}
   if(d.fgi!=null){const sc=fgiToSc(d.fgi);$("d3").value=sc;$("r3").textContent=d.fgi;S.dims[3]=sc}
   if(d.halvingDays)setInputIfIdle("shv",d.halvingDays);
   if(d.halvingBlocks>0)S.sigs.hb=Math.round(d.halvingBlocks);
@@ -12749,10 +12803,11 @@ function renderLthPulse(){
   if(sopr<1&&pl<1){title="长期持有者正在亏损移动筹码";desc="LTH SOPR 与实现盈利/亏损比同时低于 1，近期移动的长期筹码以亏损兑现为主。";color="var(--market-negative)"}
   else if(sopr>=1&&pl>=1){title="长期持有者以盈利花费为主";desc="两项盈亏指标都位于 1 上方，长期筹码移动仍以盈利兑现为主。";color="var(--market-positive)"}
   else{title="长期持有者花费信号分化";desc="SOPR 与实现盈利/亏损比暂未同向，等待下一批链上结算确认。";color="var(--market-caution)"}
-  $("lthPulseState").textContent=title;$("lthPulseState").style.color=color;$("lthPulseDesc").textContent=desc;$("lthPulseDay").textContent=`数据日 ${d.day}`;
+  const migHint=ratio!=null&&ratio>=2.5&&(pl<1.2||sopr<1.02);
+  $("lthPulseState").textContent=title;$("lthPulseState").style.color=color;$("lthPulseDesc").textContent=desc+(migHint?"（注：周度币龄销毁放大但实现盈亏偏低，可能含交易所/托管钱包迁移，建议结合已实现盈利观察。）":"");$("lthPulseDay").textContent=`数据日 ${d.day}`;
   $("lthPulseSopr").textContent=sopr.toFixed(3);$("lthPulseSopr").style.color=sopr>=1?"var(--market-positive)":"var(--market-negative)";$("lthPulseSoprSub").textContent=sopr>=1?"近期盈利花费占优":"近期亏损花费占优";
   $("lthPulsePl").textContent=pl.toFixed(3);$("lthPulsePl").style.color=pl>=1?"var(--market-positive)":"var(--market-negative)";$("lthPulsePlSub").textContent=pl>=1?"实现盈利大于亏损":"实现亏损大于盈利";
-  $("lthPulseCdd").textContent=pulseCompact(cdd);$("lthPulseCddSub").textContent=ratio==null?"等待 30 日基线":`近 30 日中位数的 ${ratio.toFixed(2)}×`;
+  $("lthPulseCdd").textContent=pulseCompact(cdd);$("lthPulseCddSub").textContent=ratio==null?"等待 30 日基线":(`近 30 日中位数的 ${ratio.toFixed(2)}×`+(migHint?" · 疑似含大额钱包迁移":""));
   const spark=$("lthPulseSpark"),values=d.sopr.slice(-20),lo=Math.min(...values,.8),hi=Math.max(...values,1.05),days=d.days.slice(-values.length);spark.innerHTML=values.map((v,i)=>{const h=floorClamp((v-lo)/Math.max(.001,hi-lo)*23+5,5,28),c=v>=1?"var(--market-positive)":v>=.9?"var(--market-caution)":"var(--market-negative)";return`<i style="height:${h.toFixed(1)}px;background:${c}" title="${days[i]} · ${v.toFixed(3)}"></i>`}).join("");
   const age=bitviewFloorAge(d.day),source=lthPulseSource==="api"?"Bitview 实时 API":lthPulseSource==="cache"?"Bitview · 本机缓存":"Bitview · 内置快照";$("lthPulseSource").textContent=`${source} · 数据日 ${d.day}`;const kind=age>3?"bad":lthPulseSource==="api"?"good":"warn",status=age>3?"LTH 数据滞后":lthPulseSource==="api"?"LTH 花费已同步":lthPulseSource==="cache"?"LTH 缓存可用":"LTH 内置快照";markModuleHealth("LTH花费",status,kind,d.day);setFresh("freshLthPulse","LTH花费");
 }
@@ -17468,7 +17523,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
 (function(){
   "use strict";
   var DAY=864e5, STALE_DAYS=3;
-  var filter="all", selected="", raf=0, expanded=false;
+  var filter="all", selected="", raf=0, expanded=false, vizDays=90, vizHoverId="", vizLines=[], vizBound=false;
   var GROUP={
     ahr:{label:"AHR999",en:"AHR999",v:"--lad-ahr"},
     cost:{label:"链上成本",en:"On-chain Cost",v:"--lad-cost"},
@@ -17654,6 +17709,264 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
   }
   function staleText(l){return !l.calc&&!!l.day&&ageOf(l.day)>STALE_DAYS}
 
+  function getVizPriceSeries(days,spot){
+    var pts=[];
+    safe(function(){
+      if(typeof focusDailyRows==="function"&&typeof focusHistoryRows==="function"){
+        var dr=focusDailyRows(focusHistoryRows());
+        if(Array.isArray(dr)&&dr.length>1){
+          var cut=Math.floor(Date.now()/864e5)*86400 - days*86400;
+          dr.forEach(function(r){if(r&&r.time>=cut&&Number.isFinite(+r.close)&&+r.close>0)pts.push({t:r.time,p:+r.close})});
+        }
+      }
+    });
+    if(pts.length<2){
+      safe(function(){
+        if(typeof DAILY!=="undefined"&&Array.isArray(DAILY)&&DAILY.length>1){
+          var slice=DAILY.slice(-days);
+          slice.forEach(function(r){
+            var t=Array.isArray(r)?+r[0]:+(r&&r.t||0), p=Array.isArray(r)?+r[1]:+(r&&r.c||r&&r.close||0);
+            if(Number.isFinite(p)&&p>0)pts.push({t:t,p:p});
+          });
+        }
+      });
+    }
+    if(pts.length<2){
+      safe(function(){
+        var sp=(typeof S!=="undefined"&&Array.isArray(S.spark30))?S.spark30:[];
+        var now=Math.floor(Date.now()/864e5)*86400;
+        sp.filter(function(v){return Number.isFinite(+v)&&+v>0}).forEach(function(v,i,arr){
+          pts.push({t:now-(arr.length-1-i)*86400,p:+v});
+        });
+      });
+    }
+    if(spot>0){
+      var today=Math.floor(Date.now()/864e5)*86400;
+      if(!pts.length||Math.abs(pts[pts.length-1].p-spot)/spot>0.0005){
+        pts.push({t:today,p:spot,live:true});
+      }
+    }
+    return pts;
+  }
+
+  function findZones(levels,spot){
+    var zones=[];
+    ["below","above"].forEach(function(side){
+      var arr=levels.filter(function(l){return side==="below"?(l.price<spot):(l.price>spot)}).sort(function(a,b){return a.price-b.price});
+      var i=0;
+      while(i<arr.length){
+        var grp=[arr[i]], j=i+1;
+        while(j<arr.length && arr[j].price<=grp[0].price*1.06){grp.push(arr[j]);j++}
+        if(grp.length>=2){
+          zones.push({side:side,lo:grp[0].price,hi:grp[grp.length-1].price,n:grp.length,items:grp});
+          i=j;
+        }else{i++}
+      }
+    });
+    return zones;
+  }
+
+  function renderViz(matching,spot,en){
+    var wrap=el("ladderVizWrap"),cvs=el("ladderVizCanvas"),read=el("ladderVizRead"),leg=el("ladderVizLegend");
+    if(!wrap||!cvs)return;
+    var pts=getVizPriceSeries(vizDays,spot);
+    if(!(spot>0)||pts.length<2||!matching.length){wrap.hidden=true;return}
+    wrap.hidden=false;
+
+    document.querySelectorAll("[data-lad-win]").forEach(function(b){
+      var d=+b.dataset.ladWin;
+      b.setAttribute("aria-pressed",String(d===vizDays));
+      b.textContent=en?(d+"D"):(d+"天");
+    });
+
+    var rect=cvs.parentElement.getBoundingClientRect();
+    var W=Math.max(240,Math.floor(rect.width||320)), H=192;
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    if(cvs.width!==Math.floor(W*dpr)||cvs.height!==Math.floor(H*dpr)){
+      cvs.width=Math.floor(W*dpr);cvs.height=Math.floor(H*dpr);
+    }
+    var ctx=cvs.getContext("2d");if(!ctx)return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+
+    var cs=getComputedStyle(document.documentElement);
+    var cText=cs.getPropertyValue("--text-primary").trim()||"#18181b";
+    var cSub=cs.getPropertyValue("--text-tertiary").trim()||"#71717a";
+    var cGrid=cs.getPropertyValue("--border-subtle").trim()||"rgba(128,128,128,.16)";
+    var cPos=cs.getPropertyValue("--market-positive").trim()||"#16a34a";
+    var cNeg=cs.getPropertyValue("--market-negative").trim()||"#dc2626";
+    var cSpot="#F7931A";
+    var isDark=document.documentElement.getAttribute("data-theme")==="dark";
+
+    var padL=8, padR=66, padT=14, padB=22;
+    var plotW=W-padL-padR, plotH=H-padT-padB;
+
+    // Smart log Y-axis bounds: cover price curve + nearby levels (within 0.62x..1.55x spot) + active/hovered level
+    var pMin=Infinity, pMax=0;
+    pts.forEach(function(pt){if(pt.p<pMin)pMin=pt.p;if(pt.p>pMax)pMax=pt.p});
+    var activeId=vizHoverId||selected;
+    var nearLvls=matching.filter(function(l){
+      return (l.price>=spot*0.62&&l.price<=spot*1.55)||l.id===activeId;
+    });
+    if(!nearLvls.length)nearLvls=matching.slice().sort(function(a,b){return Math.abs(a.price-spot)-Math.abs(b.price-spot)}).slice(0,4);
+    nearLvls.forEach(function(l){if(l.price<pMin)pMin=l.price;if(l.price>pMax)pMax=l.price});
+    pMin=Math.max(100,pMin*0.94); pMax=pMax*1.06;
+    var logMin=Math.log(pMin), logMax=Math.log(pMax), logSpan=Math.max(0.05,logMax-logMin);
+    function yOf(p){return padT + plotH * (1 - (Math.log(Math.max(1,p))-logMin)/logSpan)}
+    function xOf(i){return padL + (pts.length>1?(i/(pts.length-1))*plotW:plotW)}
+
+    // Gridlines (4 log ticks)
+    ctx.font='500 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
+    ctx.textAlign="left";ctx.textBaseline="middle";
+    for(var gi=0;gi<4;gi++){
+      var frac=gi/3;
+      var tickP=Math.exp(logMin+logSpan*(1-frac));
+      var gy=padT+plotH*frac;
+      ctx.strokeStyle=cGrid;ctx.lineWidth=1;ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(padL+plotW,gy);ctx.stroke();
+      ctx.fillStyle=cSub;
+      ctx.fillText(short(tickP),padL+plotW+6,gy);
+    }
+
+    // Confluence Support / Resistance Bands (±3% -> 1.06x window)
+    var zones=findZones(matching,spot);
+    zones.forEach(function(z){
+      if(z.hi<pMin||z.lo>pMax)return;
+      var y1=Math.max(padT,yOf(z.hi)), y2=Math.min(padT+plotH,yOf(z.lo));
+      var bh=Math.max(8,y2-y1);
+      ctx.fillStyle=z.side==="below"
+        ?(isDark?"rgba(34,197,94,0.16)":"rgba(22,163,74,0.11)")
+        :(isDark?"rgba(239,68,68,0.16)":"rgba(220,38,38,0.10)");
+      ctx.fillRect(padL,y1,plotW,bh);
+      ctx.strokeStyle=z.side==="below"
+        ?(isDark?"rgba(74,222,128,0.38)":"rgba(22,163,74,0.32)")
+        :(isDark?"rgba(248,113,113,0.38)":"rgba(220,38,38,0.30)");
+      ctx.lineWidth=1;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(padL,y1);ctx.lineTo(padL+plotW,y1);ctx.moveTo(padL,y1+bh);ctx.lineTo(padL+plotW,y1+bh);ctx.stroke();
+    });
+
+    // Horizontal reference lines for in-range filtered levels
+    vizLines=[];
+    matching.forEach(function(l){
+      if(l.price<pMin||l.price>pMax)return;
+      var ly=yOf(l.price);
+      var col=cs.getPropertyValue(GROUP[l.g].v).trim()||"#64748b";
+      var isAct=(l.id===activeId);
+      vizLines.push({id:l.id,l:l,y:ly,col:col});
+      ctx.strokeStyle=col;
+      ctx.globalAlpha=isAct?0.95:0.42;
+      ctx.lineWidth=isAct?1.75:1;
+      ctx.setLineDash(isAct?[]:[4,4]);
+      ctx.beginPath();ctx.moveTo(padL,ly);ctx.lineTo(padL+plotW,ly);ctx.stroke();
+      ctx.globalAlpha=1;
+    });
+    ctx.setLineDash([]);
+
+    // BTC price area + line
+    var grad=ctx.createLinearGradient(0,padT,0,padT+plotH);
+    grad.addColorStop(0,isDark?"rgba(247,147,26,0.22)":"rgba(247,147,26,0.16)");
+    grad.addColorStop(1,"rgba(247,147,26,0.0)");
+    ctx.beginPath();
+    pts.forEach(function(pt,i){
+      var x=xOf(i), y=Math.max(padT,Math.min(padT+plotH,yOf(pt.p)));
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.lineTo(xOf(pts.length-1),padT+plotH);ctx.lineTo(xOf(0),padT+plotH);ctx.closePath();
+    ctx.fillStyle=grad;ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach(function(pt,i){
+      var x=xOf(i), y=Math.max(padT,Math.min(padT+plotH,yOf(pt.p)));
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle=isDark?"rgba(255,255,255,0.88)":"rgba(24,24,27,0.85)";
+    ctx.lineWidth=1.75;ctx.lineJoin="round";ctx.stroke();
+
+    // Spot dashed line + orange dot + right pill
+    var sy=yOf(spot);
+    ctx.strokeStyle=cSpot;ctx.lineWidth=1.2;ctx.setLineDash([2,3]);
+    ctx.beginPath();ctx.moveTo(padL,sy);ctx.lineTo(padL+plotW,sy);ctx.stroke();
+    ctx.setLineDash([]);
+    var lastX=xOf(pts.length-1);
+    ctx.fillStyle=cSpot;ctx.beginPath();ctx.arc(lastX,sy,4,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=isDark?"#111827":"#ffffff";ctx.lineWidth=1.5;ctx.stroke();
+
+    // Active / hovered level pill on right axis (avoid overlapping spot pill)
+    var actObj=vizLines.find(function(x){return x.id===activeId});
+    if(actObj){
+      var ay=actObj.y;
+      ctx.fillStyle=actObj.col;
+      ctx.beginPath();ctx.arc(padL+6,ay,3,0,Math.PI*2);ctx.fill();
+      var tagTxt=short(actObj.l.price);
+      var ty=Math.abs(ay-sy)<17?(ay<sy?Math.max(padT+7,sy-18):Math.min(padT+plotH-7,sy+18)):ay;
+      ctx.fillStyle=actObj.col;
+      ctx.fillRect(padL+plotW+3,ty-8,padR-5,16);
+      ctx.fillStyle="#ffffff";ctx.font='600 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
+      ctx.fillText(tagTxt,padL+plotW+6,ty+0.5);
+    }
+
+    // Spot right pill
+    ctx.fillStyle=cSpot;
+    ctx.fillRect(padL+plotW+3,sy-8,padR-5,16);
+    ctx.fillStyle="#ffffff";ctx.font='700 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
+    ctx.fillText(short(spot),padL+plotW+6,sy+0.5);
+
+    // Date ticks along bottom
+    if(pts[0].t&&pts[pts.length-1].t){
+      ctx.fillStyle=cSub;ctx.font='500 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
+      ctx.textBaseline="bottom";
+      var fmtD=function(ts){var d=new Date(ts*1000);return (d.getUTCMonth()+1)+"/"+d.getUTCDate()};
+      ctx.textAlign="left";ctx.fillText(fmtD(pts[0].t),padL,H-3);
+      ctx.textAlign="center";ctx.fillText(fmtD(pts[Math.floor(pts.length/2)].t),padL+plotW/2,H-3);
+      ctx.textAlign="right";ctx.fillText(en?"Now":"当前",padL+plotW,H-3);
+    }
+
+    // Update top readout strip
+    if(read){
+      var hit=vizLines.find(function(x){return x.id===activeId});
+      var supZ=zones.find(function(z){return z.side==="below"});
+      var resZ=zones.find(function(z){return z.side==="above"});
+      if(vizHoverId&&hit){
+        read.innerHTML='<b>'+esc(hit.l.name)+'</b> · '+money(hit.l.price)+' ('+gap(hit.l.price,spot)+')';
+      }else if(supZ){
+        read.innerHTML='<span class="z-sup">'+(en?"Support cluster ":"密集支撑带 ")+'</span>'+short(supZ.lo)+'–'+short(supZ.hi)+' ('+supZ.n+(en?" models":"模型")+')'+(hit?' · <b>'+esc(hit.l.name)+'</b> '+short(hit.l.price):'');
+      }else if(resZ){
+        read.innerHTML='<span class="z-res">'+(en?"Resistance cluster ":"密集压力带 ")+'</span>'+short(resZ.lo)+'–'+short(resZ.hi)+' ('+resZ.n+(en?" models":"模型")+')';
+      }else if(hit){
+        read.innerHTML='<b>'+esc(hit.l.name)+'</b> · '+money(hit.l.price)+' ('+gap(hit.l.price,spot)+')';
+      }else{
+        read.textContent=en?"Tap or slide chart to inspect levels":"点按或滑动图表查看压力/支撑位";
+      }
+    }
+
+    // Compact legend
+    if(leg){
+      leg.innerHTML=
+        '<span><i class="ln" style="background:'+(isDark?"rgba(255,255,255,.85)":"#18181b")+'"></i>'+(en?"BTC Price":"BTC 走势")+'</span>'+
+        '<span><i class="ln" style="background:#F7931A"></i>'+(en?"Spot":"现价")+'</span>'+
+        '<span><i style="background:'+(isDark?"rgba(34,197,94,.45)":"rgba(22,163,74,.35)")+'"></i>'+(en?"Support zone":"支撑密集带")+'</span>'+
+        '<span><i style="background:'+(isDark?"rgba(239,68,68,.45)":"rgba(220,38,38,.35)")+'"></i>'+(en?"Resistance zone":"压力密集带")+'</span>';
+    }
+
+    if(!vizBound){
+      vizBound=true;
+      var pick=function(clientY){
+        var r=cvs.getBoundingClientRect(), y=clientY-r.top, best=null, bd=18;
+        vizLines.forEach(function(it){var d=Math.abs(it.y-y);if(d<bd){bd=d;best=it}});
+        return best;
+      };
+      cvs.addEventListener("pointermove",function(ev){
+        var h=pick(ev.clientY), nid=h?h.id:"";
+        if(nid!==vizHoverId){vizHoverId=nid;queue()}
+      });
+      cvs.addEventListener("pointerleave",function(){if(vizHoverId){vizHoverId="";queue()}});
+      cvs.addEventListener("click",function(ev){
+        var h=pick(ev.clientY);
+        if(h){selected=h.id;vizHoverId=h.id;queue()}
+      });
+    }
+  }
+
   function render(){
     raf=0;
     var box=el("homeLadder");
@@ -17736,6 +18049,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
     });
     if(!matching.length)html+='<p class="lad-filter-empty">'+(en?"No levels in this category":"此分类暂无可用关键位")+'</p>';
     rows.innerHTML=html;
+    renderViz(matching,spot,en);
 
     // Keep #ladderBtmPin hidden so no redundant dashed box appears above expand button
     if(pin){pin.hidden=true;pin.innerHTML=""}
@@ -17779,6 +18093,8 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       },120);
       return;
     }
+    var wBtn=e.target.closest("[data-lad-win]");
+    if(wBtn){vizDays=+wBtn.dataset.ladWin||90;queue();return}
     var f=e.target.closest("[data-lad-filter]"),r=e.target.closest("[data-lad-id]");
     if(e.target.closest("#ladderMore")){expanded=!expanded;queue();return}
     if(f){filter=f.dataset.ladFilter;expanded=false;queue();return}
@@ -19049,7 +19365,7 @@ window.addEventListener("unhandledrejection",e=>reportRuntimeError("异步异常
       openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
     }else if(kind==="changelog"){
       var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-      var blab=(typeof sgLabel==="function")?sgLabel():"V2.4.9";
+      var blab=(typeof sgLabel==="function")?sgLabel():"V2.5.0";
       var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
       var html='<div class="sg-sheet-list">'+
         '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -22693,15 +23009,17 @@ mountGlassTabs();
   "use strict";
   // V26.4.15：量子准备度。提案状态：data/quantum.json（GitHub 每天读取 BIP 仓库）优先，否则用下方人工核对的里程碑；
   // 链上暴露：Bitview 月度序列（P2PK、P2TR 持币量），缓存 12 小时。
-  var CHECKED="2026-10-17";
+  var CHECKED="2026-12-19";
   var STAGES=["提案","草案","实现","Core 合并","激活信号","主网激活"],STAGES_EN=["Proposal","Draft","Implemented","Core merge","Signaling","Mainnet"];
   var ITEMS=[
-    {bip:"360",name:"BIP-360 · P2MR 抗量子输出",nameEn:"BIP-360 · P2MR quantum-resistant output",stage:2,ext:true,status:"草案",statusEn:"Draft",
-      note:"已合入 BIP 仓库（2026-02）；第三方测试网已实现，Bitcoin Core 尚无实现",noteEn:"Merged into the BIP repo (2026-02); implemented on a third-party testnet, no Bitcoin Core implementation yet"},
+    {bip:"360",name:"BIP-360 · P2MR 抗量子输出",nameEn:"BIP-360 · P2MR quantum-resistant output",stage:2,ext:true,status:"草案 · 测试网",statusEn:"Draft · testnet",
+      note:"已合入 BIP 仓库（2026-02）；第三方测试网已运行，移除 Taproot 密钥路径以隐藏公钥",noteEn:"Merged into BIP repo (2026-02); third-party testnet live, removes Taproot key-path to hide pubkeys"},
+    {bip:"363",name:"BIP-363 · SHRINCS 哈希后量子签名",nameEn:"BIP-363 · SHRINCS hash-based PQ signatures",stage:2,status:"草案 · 主流候选",statusEn:"Draft · leading PQ",
+      note:"纯 SHA-256 哈希后量子方案（常规 548B，回退最大 5.7KB），规避格密码假设，已成 Waystone/Hashcover 共同底座",noteEn:"Pure SHA-256 hash-based PQ scheme (548B compact, 5.7KB fallback), avoiding lattice assumptions; core to Waystone & Hashcover"},
+    {name:"Waystone / Hashcover 综合架构",nameEn:"Waystone / Hashcover upgrade design",stage:1,ext:true,status:"2026-12 修订 · 目标 2027-01 草案",statusEn:"Dec 2026 rev · Jan 2027 draft",
+      note:"Waystone（12-17 修订，Poinsot/Wuille 等）在 P2MR 中支持 secp521r1、SHRINCS 或混合签名并移除强制 Tripwire；竞争方案 Hashcover 仅引入 SHRINCS",noteEn:"Waystone (Dec 17 rev, Poinsot/Wuille et al.) supports secp521r1, SHRINCS, or hybrid in P2MR (Tripwire dropped); Hashcover adds SHRINCS only"},
     {bip:"361",name:"BIP-361 · 旧签名淘汰与迁移",nameEn:"BIP-361 · Legacy signature sunset",stage:2,status:"草案 · 争议大",statusEn:"Draft · contested",
-      note:"已合入 BIP 仓库（2026-04）；依赖 BIP-360 先激活",noteEn:"Merged into the BIP repo (2026-04); depends on BIP-360 activating first"},
-    {name:"后量子签名方案",nameEn:"Post-quantum signatures",stage:1,status:"讨论中",statusEn:"Discussion",
-      note:"候选 ML-DSA、SLH-DSA；尚无正式 BIP",noteEn:"Candidates ML-DSA and SLH-DSA; no formal BIP yet"}];
+      note:"已合入 BIP 仓库（2026-04）；涉及冻结未迁移旧币，共识分歧最大，依赖前置输出方案激活",noteEn:"Merged into BIP repo (2026-04); freezing unmigrated legacy UTXOs remains most contested; depends on P2MR first"}];
   var KEY="btc_bitview_quantum_v1",TTL=12*3600*1000,data=null,status=null;
   function $(id){return document.getElementById(id)}
   function E(){return window.BTC_LANG==="en"}
@@ -22718,6 +23036,37 @@ mountGlassTabs();
     // V27.6：核对日期收进折叠里；只有超过 14 天没核对（每周任务没跑）才在标题旁提醒
     var ageD=Math.floor((Date.now()-Date.parse(day+"T00:00:00Z"))/864e5),qc=$("qrChecked");
     qc.hidden=!(ageD>14);qc.className=ageD>14?"qr-stale":"";qc.textContent=(en?"Status ":"状态核对 · ")+(en?ageD+" days old":ageD+" 天前");
+    var arch=$("qrArch");
+    if(arch){
+      var isDark=document.documentElement.getAttribute("data-theme")==="dark";
+      var stroke=isDark?"#475569":"#94a3b8", boxBg=isDark?"rgba(255,255,255,.04)":"#ffffff", txt=isDark?"#e2e8f0":"#1e293b", sub=isDark?"#94a3b8":"#64748b";
+      var ecBg=isDark?"rgba(245,158,11,.16)":"#fef3c7", ecSt="#d97706", ecTx=isDark?"#fcd34d":"#92400e";
+      var pqBg=isDark?"rgba(59,130,246,.18)":"#dbeafe", pqSt="#2563eb", pqTx=isDark?"#93c5fd":"#1e40af";
+      arch.innerHTML='<div class="qr-arch-h"><b>'+(en?"Waystone P2MR Output Architecture":"Waystone P2MR 输出结构（2026-12 修订）")+'</b><span>'+(en?"Target: Jan 2027 BIP Draft":"目标 2027-01 正式草案")+'</span></div>'+
+        '<svg viewBox="0 0 420 176" role="img" aria-label="'+(en?"Waystone P2MR output structure":"Waystone P2MR 输出结构示意图")+'">'+
+        '<rect x="62" y="6" width="140" height="28" rx="6" fill="'+boxBg+'" stroke="'+stroke+'" stroke-width="1.2"/>'+
+        '<text x="132" y="24" text-anchor="middle" font-size="11" font-weight="600" fill="'+txt+'">New SegWit v</text>'+
+        '<rect x="202" y="6" width="156" height="28" rx="6" fill="'+boxBg+'" stroke="'+stroke+'" stroke-width="1.2"/>'+
+        '<text x="280" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="'+txt+'">Merkle Root</text>'+
+        '<path d="M280 34v14M130 48h200M130 48v10M230 48v10M330 48v10" stroke="'+stroke+'" stroke-width="1.2" fill="none"/>'+
+        '<rect x="92" y="58" width="76" height="22" rx="5" fill="'+boxBg+'" stroke="'+stroke+'" stroke-width="1.1"/>'+
+        '<text x="130" y="73" text-anchor="middle" font-size="10.5" fill="'+sub+'">Leaf 1</text>'+
+        '<rect x="192" y="58" width="76" height="22" rx="5" fill="'+boxBg+'" stroke="'+stroke+'" stroke-width="1.1"/>'+
+        '<text x="230" y="73" text-anchor="middle" font-size="10.5" fill="'+sub+'">Leaf 2</text>'+
+        '<rect x="292" y="58" width="76" height="22" rx="5" fill="'+boxBg+'" stroke="'+stroke+'" stroke-width="1.1"/>'+
+        '<text x="330" y="73" text-anchor="middle" font-size="10.5" fill="'+sub+'">Leaf N</text>'+
+        '<text x="210" y="96" text-anchor="middle" font-size="10.5" font-weight="600" fill="'+sub+'">'+(en?"Each leaf key picks 1 + optional secp256k1":"每个叶节点公钥独立选择 1 项 + 可选 secp256k1")+'</text>'+
+        '<rect x="14" y="106" width="98" height="26" rx="13" fill="'+ecBg+'" stroke="'+ecSt+'" stroke-width="1.2"/>'+
+        '<text x="63" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="'+ecTx+'">secp521r1</text>'+
+        '<rect x="120" y="106" width="92" height="26" rx="13" fill="'+pqBg+'" stroke="'+pqSt+'" stroke-width="1.2"/>'+
+        '<text x="166" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="'+pqTx+'">SHRINCS</text>'+
+        '<rect x="220" y="106" width="186" height="26" rx="13" fill="'+boxBg+'" stroke="'+pqSt+'" stroke-width="1.2"/>'+
+        '<text x="313" y="123" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+txt+'">secp521r1 + SHRINCS</text>'+
+        '<rect x="108" y="142" width="204" height="24" rx="12" fill="'+ecBg+'" stroke="'+ecSt+'" stroke-width="1.1" stroke-dasharray="4 3"/>'+
+        '<text x="210" y="158" text-anchor="middle" font-size="10.5" font-weight="600" fill="'+ecTx+'">'+(en?"+ optional secp256k1 (all parts must verify)":"+ 可选叠加 secp256k1（混合模式须全部验签）")+'</text>'+
+        '</svg>'+
+        '<p class="qr-arch-cap">'+(en?"No Taproot key-path: pubkeys stay hidden until spend. Competing Hashcover proposal ships SHRINCS only; mandatory Tripwire switch was dropped on Dec 17, 2026.":"移除 Taproot 密钥路径，花费前不暴露公钥；12 月 17 日修订版已移除强制 Tripwire 开关。交易所正分批向 bc1q/新地址迁移，主网软分叉仍处于提案与草案阶段。")+'</p>';
+    }
     var ft=$("qrFoot");if(ft)ft.textContent=(en?"Bars: solid = done; dashed = third-party testnet only. Proposal status is read from the BIP repository every week; last checked ":"进度条：实色 = 已完成；虚线 = 仅第三方测试网。提案状态每周自动读取 BIP 仓库，最近核对 ")+day+(en?".":"。");
     var fs=$("qrFoldS"),ft2=$("qrFoldT");if(ft2)ft2.textContent=en?"Upgrade progress":"升级进度";if(fs)fs.textContent=en?"No quantum upgrade active on mainnet":"主网未激活任何量子升级";
     if(data){var r=data[data.length-1],tot=r.pk65+r.pk33+r.tr;
@@ -23135,20 +23484,23 @@ mountGlassTabs();
   function addDay(d,n){var t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
   function valid(d){return d&&/^\d{4}-\d{2}-\d{2}$/.test(d.day0||"")&&Array.isArray(d.cdd)&&Array.isArray(d.px)&&d.cdd.length===d.px.length&&d.cdd.length>120}
   function readCache(){try{var c=JSON.parse(localStorage.getItem(KEY));if(c&&valid(c.data))return c}catch(e){}return null}
-  function buildSma(arr,w){
-    var out=new Array(arr.length),sum=0;
+  function medianOf(vals){
+    if(!vals.length)return 0;
+    var s=vals.slice().sort(function(a,b){return a-b}),m=s.length>>1;
+    return s.length%2?s[m]:(s[m-1]+s[m])/2;
+  }
+  function buildMedian(arr,w){
+    var out=new Array(arr.length);
     for(var i=0;i<arr.length;i++){
-      sum+=arr[i];if(i>=w)sum-=arr[i-w];
-      out[i]=sum/Math.min(i+1,w);
+      out[i]=medianOf(arr.slice(Math.max(0,i-w+1),i+1));
     }
     return out;
   }
   function stats(){
-    var n=data.cdd.length,last=n-1,ma=buildSma(data.cdd,maWin);
-    var yrStart=Math.max(0,n-365),yrSum=0;for(var i=yrStart;i<n;i++)yrSum+=data.cdd[i];
-    var yrAvg=yrSum/Math.max(1,n-yrStart);
-    var curMa=ma[last],mult=yrAvg>0?(curMa/yrAvg):0;
-    return {ma:ma,yrAvg:yrAvg,line:yrAvg*1.8,lastMa:curMa,mult:mult,day:addDay(data.day0,last)};
+    var n=data.cdd.length,last=n-1,ma=buildMedian(data.cdd,maWin);
+    var yrStart=Math.max(0,n-365),yrMed=medianOf(data.cdd.slice(yrStart,n));
+    var curMa=ma[last],mult=yrMed>0?(curMa/yrMed):0;
+    return {ma:ma,yrAvg:yrMed,line:yrMed*1.8,lastMa:curMa,mult:mult,day:addDay(data.day0,last)};
   }
   function badge(){
     var b=$("freshLthCdd");if(!b)return;var t,c;
@@ -23158,15 +23510,15 @@ mountGlassTabs();
   }
   function labels(){
     var E=en(),set=function(id,z,e){var x=$(id);if(x)x.textContent=E?e:z};
-    set("cddLastLabel",maWin+"日日均 CDD",maWin+"D Avg CDD");
-    set("cddLineLabel","相对年均值倍数","vs 1Y Avg");
-    set("cddLegCdd",maWin+"日均线 (CDD-"+maWin+")","CDD-"+maWin+" SMA");
+    set("cddLastLabel",maWin+"日中位 CDD",maWin+"D Median CDD");
+    set("cddLineLabel","相对年中位倍数","vs 1Y Median");
+    set("cddLegCdd",maWin+"日中位线 (CDD-"+maWin+")","CDD-"+maWin+" Median");
     set("cddLegPx","BTC 价格","BTC price");
-    set("cddLegLine","活跃警戒 (1.8×年均)","Active (1.8× 1Y avg)");
+    set("cddLegLine","活跃警戒 (1.8×年中位)","Active (1.8× 1Y med)");
     set("cddLegHit","持续活跃区","Sustained active zone");
     document.querySelectorAll("[data-cdd-ma]").forEach(function(b){
       var on=+b.dataset.cddMa===maWin;b.setAttribute("aria-pressed",on?"true":"false");b.classList.toggle("active",on);
-      b.textContent=E?(b.dataset.cddMa+"D SMA"):(b.dataset.cddMa+"日均线");
+      b.textContent=E?(b.dataset.cddMa+"D Med"):(b.dataset.cddMa+"日中位");
     });
     document.querySelectorAll("[data-cdd-range]").forEach(function(b){
       b.setAttribute("aria-pressed",+b.dataset.cddRange===range?"true":"false");b.classList.toggle("active",+b.dataset.cddRange===range);
@@ -23236,7 +23588,7 @@ mountGlassTabs();
     var live=$("cddLive");
     if(hover>=0&&hover<m){var hx=X(hover);c.strokeStyle=tx3;c.lineWidth=1;c.beginPath();c.moveTo(hx+.5,padT);c.lineTo(hx+.5,padT+ph);c.stroke();
       c.fillStyle=ma[hover]>=st.line?red:brand;c.beginPath();c.arc(hx,YC(ma[hover]),4,0,Math.PI*2);c.fill();
-      if(live)live.textContent=addDay(data.day0,s0+hover)+" · "+maWin+(en()?"D avg ":"日均 ")+num(ma[hover])+" · "+(en()?"Day ":"当日 ")+num(cdd[hover])+" · "+(px[hover]>0?"$"+Math.round(px[hover]).toLocaleString("en-US"):"--")}
+      if(live)live.textContent=addDay(data.day0,s0+hover)+" · "+maWin+(en()?"D med ":"日中位 ")+num(ma[hover])+" · "+(en()?"Day ":"当日 ")+num(cdd[hover])+" · "+(px[hover]>0?"$"+Math.round(px[hover]).toLocaleString("en-US"):"--")}
     else if(live)live.textContent="";
     draw.map={padL:padL,pw:pw,m:m};
   }

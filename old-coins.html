@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.4.9-20261219 · SATS-GARDEN-V2.4.9 -->
+<!-- BUILD: 2.5.0-20261219 · SATS-GARDEN-V2.5.0 -->
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
   <meta name="theme-color" content="#0A0A0A" />
-  <meta name="old-coins-build" content="2.4.9-20261219" />
+  <meta name="old-coins-build" content="2.5.0-20261219" />
   <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0d0f13":"#f3f4f6");})();</script>
   <title>老比特币异动筛选器 · Sats Garden</title>
   <meta property="og:title" content="老比特币异动筛选器 · Sats Garden" />
@@ -769,7 +769,9 @@
       else list.sort(function (a, b) { return (a.f30 == null ? 999 : a.f30) - (b.f30 == null ? 999 : b.f30); });
       var fp = function (v) { return v == null ? '<span style="color:var(--ink3);">—</span>' : '<span class="' + (v < 0 ? "dn" : "up") + '">' + (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + '%</span>'; };
       $("tBody").innerHTML = list.length ? list.map(function (r) {
-        return '<tr data-dd="' + esc(r.d) + '"><td><b>' + esc(r.d) + '</b></td><td class="r dn">' + fmtBtc(r.ov) + ' BTC</td><td class="r ' + (r.w < 0 ? "dn" : "up") + '">' + (r.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(r.w)) + '</td><td class="r">' + fmtUsd(r.pr) + '</td><td class="r">$' + fmtPrice(r.p) + '</td><td class="r">' + fp(r.f7) + '</td><td class="r">' + fp(r.f30) + '</td></tr>';
+        var isMig = r.ov >= 20000 && (Math.abs(r.w) < r.ov * 0.25 || (r.p > 0 && r.pr < r.ov * r.p * 0.08));
+        var migTag = isMig ? ' <span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(245,158,11,.15);color:#d97706">' + (E ? "Likely migration" : "疑似迁移") + '</span>' : '';
+        return '<tr data-dd="' + esc(r.d) + '"><td><b>' + esc(r.d) + '</b>' + migTag + '</td><td class="r dn">' + fmtBtc(r.ov) + ' BTC</td><td class="r ' + (r.w < 0 ? "dn" : "up") + '">' + (r.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(r.w)) + '</td><td class="r">' + fmtUsd(r.pr) + '</td><td class="r">$' + fmtPrice(r.p) + '</td><td class="r">' + fp(r.f7) + '</td><td class="r">' + fp(r.f30) + '</td></tr>';
       }).join("") : '<tr><td colspan="7" class="empty">' + (E ? "No matching movement days in the selected range" : "当前筛选条件下没有符合的异动日") + '</td></tr>';
     }
 
