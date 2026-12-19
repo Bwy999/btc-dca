@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""实时链上稳定币当日阶梯监控 + 每日定时变动日报（USDT + USDC，增发与减少双向提醒）。
+"""实时链上稳定币当日阶梯监控 + 每日定时变动日报（USDT 真实净流通量 + USDC，增发与减少双向提醒）。
 
 核心规则：
-  1. 当日累计阶梯实时预警（按北京时间 UTC+8 自然日累计，增发与减少双向触发）：
+  1. 真实净流通量口径（彻底解决 USDT 国库回收/发放时 totalSupply 不变导致漏报的问题）：
+     - USDT（ETH + TRON）：直连公开只读 RPC 计算 `totalSupply() − Tether Treasury 国库未发行余额`，
+       与 Tether 官方 Transparency / DefiLlama 流通量完全对齐（机构赎回转入国库、或国库向市场增发立刻感知）；
+     - USDT（SOL）：读取 Tether 官方 transparency.json 的 Solana 净流通量（总发行 − 国库储备）；
+     - USDC（ETH + SOL + BASE + ARB）：Circle 直接链上铸造/销毁，直连公开 RPC 查询 `totalSupply()`。
+  2. 当日累计阶梯实时预警（按北京时间 UTC+8 自然日累计，增发与减少双向触发）：
      - 默认档位：$100M / $500M / $1B（1 亿 / 5 亿 / 10 亿美元，可通过 STABLE_DAILY_TIERS_USD 自定义）；
      - 单币种（USDT 或 USDC）或双币合计（USDT+USDC）当日累计净增发或净减少突破任一档位，立即发送高优先级推送；
-     - 同方向每个档位当日仅推送一次（跨越多个档位时合并推送最高档位，不刷屏）；零点自动开启新一日统计。
-  2. 每日稳定币变动日报（默认开启，北京时间 21:00 后首次运行自动推送，一天一次）：
-     - 汇总 USDT / USDC 当前链上总量、当日净增发/净减少、单链变动明细，并附带同源 7 日/30 日参考变化（若存在 data/stablecoins.json）。
-  3. 防误报设计：
-     - 直连 6 条核心链免费只读 RPC（USDT: ETH+TRON；USDC: ETH+SOL+BASE+ARB），无需 API Key；
-     - 单链 RPC 临时超时自动跳过、绝不误报；
-     - 同币种跨链迁移自动对冲（Tether Chain Swap / Circle CCTP），总供应不变时不误报。
+     - 同方向每个档位当日仅推送一次（跨越多个档位合并推送最高档位，不刷屏）；零点自动开启新一日统计。
+  3. 每日稳定币变动日报（默认开启，北京时间 20:00 后自动推送，且跨零点自动补发防 GitHub Actions 调度延迟漏推）：
+     - 汇总 USDT / USDC 当前真实净流通总量、当日净增发/净减少、单链变动明细，并附带同源 7 日 / 30 日参考变化。
+  4. 防误报设计：
+     - 单链 RPC 临时超时（或 totalSupply / Treasury 任一查询失败）整链原子跳过，绝不误报；
+     - 同币种跨链迁移自动对冲（Tether Chain Swap / Circle CCTP），总净流通不变时不误报。
 
 环境变量：
   STABLE_DAILY_TIERS_USD   当日阶梯阈值列表（美元，默认 100000000,500000000,1000000000；如按人民币 1/5/10 亿可设为 14000000,70000000,140000000）
   STABLE_DAILY_REPORT      是否推送每日稳定币变动日报（默认 1 开启，设为 0 关闭）
-  STABLE_DAILY_HOUR_CST    每日日报推送小时（北京时间 0-23，默认 21 即晚 21:00）
+  STABLE_DAILY_HOUR_CST    每日日报推送小时（北京时间 0-23，默认 20 即晚 20:00）
   MINT_WATCH_TEST          设为 1 时立即发送一条带当前链上实时数据的连通测试推送
   SITE_URL                 点击通知跳转地址（默认 https://9992100.xyz/btc/）
   BARK_KEY / NTFY_URL / TG_BOT_TOKEN+TG_CHAT_ID / PUSH_WEBHOOK_URL  推送通道密钥
@@ -32,24 +36,33 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-UA = {"User-Agent": "sats-garden-mint-watch/3.0", "Accept": "application/json", "Content-Type": "application/json"}
+UA = {"User-Agent": "sats-garden-mint-watch/4.0", "Accept": "application/json", "Content-Type": "application/json"}
 CST = timezone(timedelta(hours=8))
 DEFAULT_TIERS_USD = (100_000_000.0, 500_000_000.0, 1_000_000_000.0)  # 1 亿 / 5 亿 / 10 亿美元
-DEFAULT_DAILY_HOUR_CST = 21  # 北京时间 21:00 推送每日稳定币变动日报
+DEFAULT_DAILY_HOUR_CST = 20  # 北京时间 20:00 后推送每日稳定币变动日报（留足 4 小时窗口 + 零点补发）
 SITE = os.environ.get("SITE_URL") or "https://9992100.xyz/btc/"
 STABLE_URL = SITE.rstrip("/") + "/#stableX"
 
-# 每条链的合约与多 RPC 备用列表（全部免费公开、免 Key）
+# 每条链的合约、国库扣除地址（针对 USDT）与多 RPC 备用列表（全部免费公开、免 Key）
 CHAIN_SPECS = (
     {
         "key": "eth_usdt", "coin": "USDT", "label": "ETH", "kind": "evm", "decimals": 6,
         "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        # Tether ETH Treasury（已授权未发行库存，扣除后即为真实净流通量）
+        "treasury": "0x5754284f345afc66a98fbB0a0Afe71e0F007B949",
         "rpcs": ("https://ethereum-rpc.publicnode.com", "https://1rpc.io/eth"),
     },
     {
         "key": "tron_usdt", "coin": "USDT", "label": "TRON", "kind": "tron", "decimals": 6,
         "contract": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+        # Tether TRON Treasury（TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs 的 20 字节 hex，ABI 64 位参数）
+        "treasury_param": "00000000000000000000000066426c7ac3d98b29191063833345b6bc540d7278",
         "rpcs": ("https://api.trongrid.io/wallet/triggerconstantcontract",),
+    },
+    {
+        "key": "sol_usdt", "coin": "USDT", "label": "SOL", "kind": "tether_transparency",
+        "field": "sol",
+        "rpcs": ("https://app.tether.to/transparency.json",),
     },
     {
         "key": "eth_usdc", "coin": "USDC", "label": "ETH", "kind": "evm", "decimals": 6,
@@ -86,20 +99,32 @@ def _post_json(url, payload, timeout=12):
         return json.loads(r.read().decode("utf-8"))
 
 
+def _parse_hex_uint(res, label):
+    if not isinstance(res, str) or not res.startswith("0x") or len(res) < 4:
+        raise ValueError(f"bad {label} result: {res}")
+    return int(res, 16)
+
+
 def fetch_chain_supply(spec, requester=None):
     call = _post_json if requester is None else requester
     kind = spec["kind"]
-    dec = 10 ** spec["decimals"]
+    dec = 10 ** spec.get("decimals", 6)
     last_err = None
     for rpc in spec["rpcs"]:
         try:
             if kind == "evm":
                 j = call(rpc, {"jsonrpc": "2.0", "id": 1, "method": "eth_call",
                                "params": [{"to": spec["contract"], "data": "0x18160ddd"}, "latest"]})
-                res = j.get("result")
-                if not isinstance(res, str) or not res.startswith("0x") or len(res) < 4:
-                    raise ValueError(f"bad evm result: {res}")
-                val = int(res, 16) / dec
+                total = _parse_hex_uint(j.get("result"), "evm totalSupply") / dec
+                treasury_addr = spec.get("treasury")
+                if treasury_addr:
+                    bal_data = "0x70a08231" + treasury_addr.lower().replace("0x", "").rjust(64, "0")
+                    jt = call(rpc, {"jsonrpc": "2.0", "id": 2, "method": "eth_call",
+                                    "params": [{"to": spec["contract"], "data": bal_data}, "latest"]})
+                    treasury_bal = _parse_hex_uint(jt.get("result"), "evm treasury") / dec
+                    val = total - treasury_bal
+                else:
+                    val = total
             elif kind == "tron":
                 j = call(rpc, {
                     "owner_address": "410000000000000000000000000000000000000000",
@@ -110,11 +135,33 @@ def fetch_chain_supply(spec, requester=None):
                 cr = j.get("constant_result") or []
                 if not cr:
                     raise ValueError("empty tron constant_result")
-                val = int(cr[0], 16) / dec
+                total = int(cr[0], 16) / dec
+                t_param = spec.get("treasury_param")
+                if t_param:
+                    jt = call(rpc, {
+                        "owner_address": "410000000000000000000000000000000000000000",
+                        "contract_address": spec["contract"],
+                        "function_selector": "balanceOf(address)",
+                        "parameter": t_param,
+                    })
+                    crt = jt.get("constant_result") or []
+                    if not crt:
+                        raise ValueError("empty tron treasury constant_result")
+                    treasury_bal = int(crt[0], 16) / dec
+                    val = total - treasury_bal
+                else:
+                    val = total
             elif kind == "solana":
                 j = call(rpc, {"jsonrpc": "2.0", "id": 1, "method": "getTokenSupply", "params": [spec["contract"]]})
                 v = ((j.get("result") or {}).get("value") or {})
                 val = float(v["uiAmount"]) if v.get("uiAmount") is not None else int(v["amount"]) / (10 ** int(v["decimals"]))
+            elif kind == "tether_transparency":
+                j = call(rpc, None)
+                usdt = ((j.get("data") or {}).get("usdt") or {})
+                f = spec["field"]
+                tot = float(usdt.get(f"totaltokens_{f}") or 0)
+                res = float(usdt.get(f"reserve_balance_{f}") or 0)
+                val = tot - res
             else:
                 raise ValueError(f"unknown kind: {kind}")
             if val <= 0:
@@ -254,6 +301,65 @@ def _load_7d_30d_ref(state_path):
         return None
 
 
+def _compute_by_coin(supplies, baselines, detail_min):
+    by_coin = {}
+    max_swap = 0.0
+    for coin, specs in SPECS_BY_COIN.items():
+        total = 0.0
+        for spec in specs:
+            cur = supplies.get(spec["key"])
+            if cur is not None:
+                total += float(cur)
+        net, deltas, swapped = _net_coin_deltas(specs, supplies, baselines)
+        if swapped > max_swap:
+            max_swap = swapped
+        details = [
+            (spec["label"], deltas[spec["key"]], float(supplies[spec["key"]]))
+            for spec in specs
+            if abs(deltas.get(spec["key"], 0.0)) >= detail_min
+        ]
+        by_coin[coin] = {"total": total, "net": net, "deltas": deltas, "details": details}
+    return by_coin, max_swap
+
+
+def _format_daily_report(report_day, by_coin, state_path, *, is_catchup=False):
+    net_u = by_coin["USDT"]["net"]
+    net_c = by_coin["USDC"]["net"]
+    net_total = net_u + net_c
+    prefix = "终盘" if is_catchup else "今日"
+
+    if abs(net_total) < 1e6:
+        day_tag = f"{prefix}基本持平"
+        comb_desc = f"{prefix}基本持平"
+    elif net_total > 0:
+        day_tag = f"{prefix} {_fmt_usd(net_total, signed=True)}"
+        comb_desc = f"{prefix}净增发 {_fmt_usd(net_total, signed=True)}"
+    else:
+        day_tag = f"{prefix} {_fmt_usd(net_total, signed=True)}"
+        comb_desc = f"{prefix}净减少 {_fmt_usd(net_total, signed=True)}"
+
+    title = f"稳定币日报 · {report_day}（{day_tag}）"
+    lines = [
+        f"USDT {_fmt_usd(by_coin['USDT']['total'])}（{prefix} {_fmt_usd(net_u, signed=True)}）· "
+        f"USDC {_fmt_usd(by_coin['USDC']['total'])}（{prefix} {_fmt_usd(net_c, signed=True)}）",
+        f"双币净流通合计 {_fmt_usd(by_coin['USDT']['total'] + by_coin['USDC']['total'])}（{comb_desc}）",
+    ]
+    chain_moves = []
+    for c in ("USDT", "USDC"):
+        for lbl, d, _ in sorted(by_coin[c]["details"], key=lambda x: -abs(x[1])):
+            chain_moves.append(f"{lbl} {c} {_fmt_usd(d, signed=True)}")
+    if chain_moves:
+        lines.append("单链主要变动：" + "；".join(chain_moves))
+    ref = _load_7d_30d_ref(state_path)
+    if ref is not None:
+        d7, d30 = ref
+        ref_str = f"近7日参考：{_fmt_usd(d7, signed=True)}"
+        if d30 is not None:
+            ref_str += f" · 近30日：{_fmt_usd(d30, signed=True)}"
+        lines.append(ref_str)
+    return title, "\n".join(lines)
+
+
 def evaluate_and_alert(
     state_path,
     *,
@@ -288,20 +394,42 @@ def evaluate_and_alert(
     except Exception:
         st = {}
 
-    is_v3 = (st.get("v") == 3 and isinstance(st.get("dayBaselines"), dict) and bool(st.get("dayKey")))
+    # v4 切换到 USDT 真实净流通量口径（totalSupply − 国库余额）；从旧版 v1/v2/v3 升级时干净重置当日基准，避免一次性口径切换误报
+    is_v4 = (st.get("v") == 4 and isinstance(st.get("dayBaselines"), dict) and bool(st.get("dayKey")))
     prev_save = float(st.get("savedAt") or 0)
+    prev_day = st.get("dayKey") or ""
     prev_last_supplies = dict(st.get("lastSupplies")) if isinstance(st.get("lastSupplies"), dict) else {}
     last_daily_report_day = st.get("lastDailyReportDay") or ""
 
+    do_send = (lambda t, b, **kw: _notify().send_ok(t, b, group="BTC", url=STABLE_URL, **kw)) if sender is None else sender
+    pushed = []
+    triggered = []
+    daily_sent = False
     day_rolled = False
-    initialized = is_v3
+    initialized = is_v4
 
-    if not is_v3:
-        # 首次冷启动或从旧版 v1/v2 升级：以当前真实链上余额建立今日基准，避免升级首跑误报
+    if not is_v4:
         day_baselines = {k: round(float(v), 2) for k, v in supplies.items()}
         fired_tiers = {"up": 0.0, "down": 0.0}
-    elif st.get("dayKey") != day_key:
-        # 跨北京时间零点：开启新的一天统计，以当日首次链上余额为基准清零重计
+    elif prev_day != day_key:
+        # 跨北京时间零点前，若昨日因 GitHub Actions 调度延迟错过了 20:00-23:59 窗口，立即补发昨日终盘日报
+        if report_enabled and prev_day and last_daily_report_day != prev_day and (0 <= now - prev_save <= 36 * 3600):
+            prev_bases = dict(st.get("dayBaselines") or {})
+            prev_by_coin, _ = _compute_by_coin(supplies, prev_bases, detail_min)
+            c_title, c_body = _format_daily_report(prev_day, prev_by_coin, state_path, is_catchup=True)
+            if dry_run:
+                print(f"[DRY-RUN] DAILY CATCHUP ({prev_day}): {c_title} | {c_body}")
+                pushed.append("daily_catchup_dry")
+            else:
+                ok_c = do_send(c_title, c_body, level="active")
+                if ok_c:
+                    pushed.append("daily_catchup")
+                    last_daily_report_day = prev_day
+                    daily_sent = True
+                elif not _notify().configured_channels():
+                    last_daily_report_day = prev_day
+                    daily_sent = True
+
         day_rolled = True
         day_baselines = {k: round(float(v), 2) for k, v in supplies.items()}
         fired_tiers = {"up": 0.0, "down": 0.0}
@@ -310,34 +438,17 @@ def evaluate_and_alert(
         ft = st.get("firedTiers") if isinstance(st.get("firedTiers"), dict) else {}
         fired_tiers = {"up": float(ft.get("up") or 0.0), "down": float(ft.get("down") or 0.0)}
 
-    baseline_changed = (not is_v3) or day_rolled
-    by_coin = {}
-    for coin, specs in SPECS_BY_COIN.items():
-        total = 0.0
-        for spec in specs:
-            k = spec["key"]
-            cur = supplies.get(k)
-            if cur is None:
-                continue
-            total += float(cur)
-            if k not in day_baselines:
-                day_baselines[k] = round(float(cur), 2)
-                baseline_changed = True
-
-        net, deltas, swapped = _net_coin_deltas(specs, supplies, day_baselines)
-        if swapped >= swap_save_step:
+    baseline_changed = (not is_v4) or day_rolled
+    for spec in CHAIN_SPECS:
+        k = spec["key"]
+        cur = supplies.get(k)
+        if cur is not None and k not in day_baselines:
+            day_baselines[k] = round(float(cur), 2)
             baseline_changed = True
-        details = [
-            (spec["label"], deltas[spec["key"]], float(supplies[spec["key"]]))
-            for spec in specs
-            if abs(deltas.get(spec["key"], 0.0)) >= detail_min
-        ]
-        by_coin[coin] = {
-            "total": total,
-            "net": net,
-            "deltas": deltas,
-            "details": details,
-        }
+
+    by_coin, max_swap = _compute_by_coin(supplies, day_baselines, detail_min)
+    if max_swap >= swap_save_step:
+        baseline_changed = True
 
     net_u = by_coin["USDT"]["net"]
     net_c = by_coin["USDC"]["net"]
@@ -346,10 +457,7 @@ def evaluate_and_alert(
     up_u, up_c, up_comb = max(0.0, net_u), max(0.0, net_c), max(0.0, net_total)
     dn_u, dn_c, dn_comb = max(0.0, -net_u), max(0.0, -net_c), max(0.0, -net_total)
 
-    do_send = (lambda t, b, **kw: _notify().send_ok(t, b, group="BTC", url=STABLE_URL, **kw)) if sender is None else sender
-    pushed = []
-    triggered = []
-    totals_line = f"链上核心总量：USDT {_fmt_usd(by_coin['USDT']['total'])} · USDC {_fmt_usd(by_coin['USDC']['total'])}"
+    totals_line = f"链上净流通总量：USDT {_fmt_usd(by_coin['USDT']['total'])} · USDC {_fmt_usd(by_coin['USDC']['total'])}"
 
     def _check_direction(direction, u_amt, c_amt, comb_amt):
         nonlocal baseline_changed
@@ -365,7 +473,6 @@ def evaluate_and_alert(
         verb = "增发" if is_up else "减少"
         sign_mul = 1.0 if is_up else -1.0
 
-        # 根据贡献币种生成清晰的标题与明细
         both_contrib = (u_amt >= detail_min and c_amt >= detail_min)
         if both_contrib:
             scope = "USDT+USDC"
@@ -417,39 +524,8 @@ def evaluate_and_alert(
     _check_direction("down", dn_u, dn_c, dn_comb)
 
     # 每日稳定币变动日报（北京时间 report_hour 点后推送一次）
-    daily_sent = False
     if report_enabled and dt_cst.hour >= report_hour and last_daily_report_day != day_key:
-        if abs(net_total) < 1e6:
-            day_tag = "今日基本持平"
-            comb_desc = "今日基本持平"
-        elif net_total > 0:
-            day_tag = f"今日 {_fmt_usd(net_total, signed=True)}"
-            comb_desc = f"今日净增发 {_fmt_usd(net_total, signed=True)}"
-        else:
-            day_tag = f"今日 {_fmt_usd(net_total, signed=True)}"
-            comb_desc = f"今日净减少 {_fmt_usd(net_total, signed=True)}"
-
-        d_title = f"稳定币日报 · {day_key}（{day_tag}）"
-        d_lines = [
-            f"USDT {_fmt_usd(by_coin['USDT']['total'])}（今日 {_fmt_usd(net_u, signed=True)}）· "
-            f"USDC {_fmt_usd(by_coin['USDC']['total'])}（今日 {_fmt_usd(net_c, signed=True)}）",
-            f"双币合计 {_fmt_usd(by_coin['USDT']['total'] + by_coin['USDC']['total'])}（{comb_desc}）",
-        ]
-        chain_moves = []
-        for c in ("USDT", "USDC"):
-            for lbl, d, _ in sorted(by_coin[c]["details"], key=lambda x: -abs(x[1])):
-                chain_moves.append(f"{lbl} {c} {_fmt_usd(d, signed=True)}")
-        if chain_moves:
-            d_lines.append("单链主要变动：" + "；".join(chain_moves))
-        ref = _load_7d_30d_ref(state_path)
-        if ref is not None:
-            d7, d30 = ref
-            ref_str = f"近7日参考：{_fmt_usd(d7, signed=True)}"
-            if d30 is not None:
-                ref_str += f" · 近30日：{_fmt_usd(d30, signed=True)}"
-            d_lines.append(ref_str)
-        d_body = "\n".join(d_lines)
-
+        d_title, d_body = _format_daily_report(day_key, by_coin, state_path, is_catchup=False)
         if dry_run:
             print(f"[DRY-RUN] DAILY: {d_title} | {d_body}")
             pushed.append("daily_dry")
@@ -465,10 +541,10 @@ def evaluate_and_alert(
 
     if test_push:
         tiers_text = " / ".join(_fmt_tier_label(t) for t in tier_list)
-        t_title = "Sats Garden 稳定币监控测试"
+        t_title = "Sats Garden 稳定币净流通监控测试"
         t_body = (
-            f"当日阶梯监控已就绪（增发/减少超 {tiers_text} 立即提醒，每日 {report_hour:02d}:00 推日报）！\n"
-            f"当前 USDT {_fmt_usd(by_coin['USDT']['total'])}（今日 {_fmt_usd(net_u, signed=True)}）· "
+            f"真实净流通阶梯监控已就绪（USDT 已自动扣除国库未发行余额；增发/减少超 {tiers_text} 立即提醒，每日 {report_hour:02d}:00 推日报）！\n"
+            f"当前净流通 USDT {_fmt_usd(by_coin['USDT']['total'])}（今日 {_fmt_usd(net_u, signed=True)}）· "
             f"USDC {_fmt_usd(by_coin['USDC']['total'])}（今日 {_fmt_usd(net_c, signed=True)}）"
         )
         if dry_run:
@@ -481,11 +557,11 @@ def evaluate_and_alert(
     for k, v in supplies.items():
         merged_last_supplies[k] = round(float(v), 2)
 
-    # 控制写入频率：初始化、跨零点、触发阶梯预警、发送日报、显著跨链对冲或满 6 小时才落盘
     should_save = (not initialized) or day_rolled or bool(triggered) or daily_sent or baseline_changed or (now - prev_save >= 6 * 3600)
     if should_save and not dry_run:
         out_state = {
-            "v": 3,
+            "v": 4,
+            "mode": "circulating",
             "dayKey": day_key,
             "updated": datetime.fromtimestamp(now, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "savedAt": round(now, 1),

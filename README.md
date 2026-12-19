@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-V2.4.8-f7931a?style=flat-square" alt="版本 V2.4.8">
+  <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-V2.4.9-f7931a?style=flat-square" alt="版本 V2.4.9">
   <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E4%B8%AD%E6%96%87%20%7C%20English-3a7bd5?style=flat-square" alt="中文 | English">
   <img src="https://img.shields.io/badge/%E6%95%B0%E6%8D%AE-Bitview%20%2F%20BRK-6a5ae0?style=flat-square" alt="数据 Bitview / BRK">
   <img src="https://img.shields.io/badge/%E9%9A%90%E7%A7%81-%E6%97%A0%E8%B4%A6%E5%8F%B7%20%C2%B7%20%E6%97%A0%E5%B9%BF%E5%91%8A-2e9d6a?style=flat-square" alt="无账号 无广告">
@@ -175,7 +175,7 @@ bash tools/bootstrap_data.sh --sync-seeds   # 同时刷新内置兜底种子
 - **Telegram Bot**：Secrets `TG_BOT_TOKEN` + `TG_CHAT_ID`
 - **通用 Webhook（飞书 / 企微 / 钉钉 / Discord / Server酱 / PushPlus）**：Secret `PUSH_WEBHOOK_URL`
 
-可选在 **Variables** 中微调触发规则：`STABLE_DAILY_TIERS_USD`（15 分钟链上当日累计增发/减少阶梯阈值，默认 `100000000,500000000,1000000000` 即 1 亿 / 5 亿 / 10 亿美元；若按人民币 1/5/10 亿可设为 `14000000,70000000,140000000`）、`STABLE_DAILY_HOUR_CST`（每日稳定币变动日报推送小时，北京时间默认 `21` 点）、`STABLE_DAILY_REPORT`（默认 `1` 开启每日日报）、`STABLE_ALERT_12H_PCT`（默认 `0.3`%）、`STABLE_ALERT_24H_USD`（默认 `500000000` 即 `$500M`）、`STABLE_ALERT_7D_USD`（默认 `3000000000` 即 `$3B`）。配置完成后可在 Actions → **Stablecoin Mint Watch** 或 **Precompute market data** → **Run workflow** 勾选 `test_push` 立刻测试手机收信。
+可选在 **Variables** 中微调触发规则：`STABLE_DAILY_TIERS_USD`（15 分钟链上真实净流通当日累计增发/减少阶梯阈值，USDT 自动扣除国库未发行余额，默认 `100000000,500000000,1000000000` 即 1 亿 / 5 亿 / 10 亿美元；若按人民币 1/5/10 亿可设为 `14000000,70000000,140000000`）、`STABLE_DAILY_HOUR_CST`（每日稳定币变动日报推送小时，北京时间默认 `20` 点，跨零点自动补发防漏推）、`STABLE_DAILY_REPORT`（默认 `1` 开启每日日报）、`STABLE_ALERT_12H_PCT`（默认 `0.3`%）、`STABLE_ALERT_24H_USD`（默认 `500000000` 即 `$500M`）、`STABLE_ALERT_7D_USD`（默认 `3000000000` 即 `$3B`）。配置完成后可在 Actions → **Stablecoin Mint Watch** 或 **Precompute market data** → **Run workflow** 勾选 `test_push` 立刻测试手机收信。
 
 `source/index.html` 是方便编辑的合并源码（样式、脚本、对照表都在一个文件里），网站运行不需要它，上传与否均可。也可以用 `python3 tools/build.py join . source.html` 从部署目录还原。
 

@@ -148,9 +148,45 @@ CST = timezone(timedelta(hours=8))
 def cst_ts(y, m, d, h, mi=0):
     return datetime(y, m, d, h, mi, tzinfo=CST).timestamp()
 
+# 6-rpc. Verify USDT Treasury subtraction (ETH & TRON) + atomic failure safety + SOL transparency parsing
+eth_spec = next(s for s in wm.CHAIN_SPECS if s["key"] == "eth_usdt")
+tron_spec = next(s for s in wm.CHAIN_SPECS if s["key"] == "tron_usdt")
+sol_usdt_spec = next(s for s in wm.CHAIN_SPECS if s["key"] == "sol_usdt")
+
+def mock_eth_rpc(url, payload):
+    data = payload["params"][0]["data"]
+    if data == "0x18160ddd":
+        return {"result": hex(int(80_000_000_000 * 1e6))}
+    return {"result": hex(int(2_500_000_000 * 1e6))}
+
+check("ETH USDT subtracts Treasury balance", abs(wm.fetch_chain_supply(eth_spec, requester=mock_eth_rpc) - 77.5e9) < 1)
+
+def mock_eth_treasury_fail(url, payload):
+    if payload["params"][0]["data"] == "0x18160ddd":
+        return {"result": hex(int(80_000_000_000 * 1e6))}
+    raise RuntimeError("treasury rpc timeout")
+
+eth_failed = False
+try:
+    wm.fetch_chain_supply(eth_spec, requester=mock_eth_treasury_fail)
+except Exception:
+    eth_failed = True
+check("ETH USDT fails atomically if Treasury balanceOf fails", eth_failed)
+
+def mock_tron_rpc(url, payload):
+    if payload["function_selector"] == "totalSupply()":
+        return {"constant_result": [hex(int(91_000_000_000 * 1e6))[2:].rjust(64, "0")]}
+    return {"constant_result": [hex(int(2_000_000_000 * 1e6))[2:].rjust(64, "0")]}
+
+check("TRON USDT subtracts Treasury balance", abs(wm.fetch_chain_supply(tron_spec, requester=mock_tron_rpc) - 89.0e9) < 1)
+
+def mock_tether_trans(url, payload):
+    return {"data": {"usdt": {"totaltokens_sol": 3.84e9, "reserve_balance_sol": 1.88e9}}}
+
+check("SOL USDT reads net circulating from Tether transparency", abs(wm.fetch_chain_supply(sol_usdt_spec, requester=mock_tether_trans) - 1.96e9) < 1)
+
 with tempfile.TemporaryDirectory() as td:
     sp = os.path.join(td, "mint-watch-state.json")
-    # Also write a sample stablecoins.json in td to verify 7d/30d reference lines in daily report
     with open(os.path.join(td, "stablecoins.json"), "w", encoding="utf-8") as f:
         json.dump(make_stable_data(d1_u=2e8, d1_c=1e8, d7_u=1.2e9, d7_c=0.6e9), f)
 
@@ -160,7 +196,7 @@ with tempfile.TemporaryDirectory() as td:
         return True
 
     base_sup = {
-        "eth_usdt": 80e9, "tron_usdt": 91e9,
+        "eth_usdt": 77.6e9, "tron_usdt": 89.0e9, "sol_usdt": 1.96e9,
         "eth_usdc": 46e9, "sol_usdc": 8e9, "base_usdc": 4e9, "arb_usdc": 2e9,
     }
 
@@ -205,37 +241,41 @@ with tempfile.TemporaryDirectory() as td:
 
     # 6h. Opposite direction same day: USDC reverses to -$150M net -> fires USDC 减少超 1 亿
     alerts.clear()
-    s_rev = dict(s_1000); s_rev["sol_usdc"] -= 210e6  # sol_usdc was +60M, now -150M net
+    s_rev = dict(s_1000); s_rev["sol_usdc"] -= 210e6
     r_rev = wm.evaluate_and_alert(sp, supplies=s_rev, now=cst_ts(2026, 12, 18, 16, 0), sender=mock_mint_send)
     check("Watch USDC -$150M fires decrease 1亿 tier independently", r_rev["triggered"] == ["USDC:down:100M"] and len(alerts) == 1 and "USDC 今日累计减少超 1 亿" in alerts[0][0])
 
-    # 6i. Daily summary: before 21:00 CST stays quiet; at 21:05 CST pushes once; at 21:20 CST does NOT repeat
+    # 6i. Daily summary: before 20:00 CST stays quiet; at 20:05 CST pushes once; at 20:20 CST does NOT repeat
     alerts.clear()
-    r_pre = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 20, 45), sender=mock_mint_send)
-    check("Watch daily report waits until 21:00 CST", not r_pre["dailySent"] and len(alerts) == 0)
-    r_d1 = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 21, 5), sender=mock_mint_send)
-    check("Watch daily report fires at 21:05 CST with 7d ref", r_d1["dailySent"] and "daily" in r_d1["pushed"] and len(alerts) == 1 and "稳定币日报 · 2026-12-18" in alerts[0][0] and "近7日参考" in alerts[0][1])
+    r_pre = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 19, 45), sender=mock_mint_send)
+    check("Watch daily report waits until 20:00 CST", not r_pre["dailySent"] and len(alerts) == 0)
+    r_d1 = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 20, 5), sender=mock_mint_send)
+    check("Watch daily report fires at 20:05 CST with 7d ref", r_d1["dailySent"] and "daily" in r_d1["pushed"] and len(alerts) == 1 and "稳定币日报 · 2026-12-18" in alerts[0][0] and "近7日参考" in alerts[0][1])
     alerts.clear()
-    r_d2 = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 21, 20), sender=mock_mint_send)
+    r_d2 = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 18, 20, 20), sender=mock_mint_send)
     check("Watch daily report deduplicates within same Beijing day", not r_d2["dailySent"] and len(alerts) == 0)
 
-    # 6j. Midnight rollover (next Beijing day 00:05 CST) resets daily counters & tiers cleanly
+    # 6j. Midnight rollover after already-sent daily report does NOT duplicate report
     alerts.clear()
     r_mid = wm.evaluate_and_alert(sp, supplies=dict(s_rev), now=cst_ts(2026, 12, 19, 0, 5), sender=mock_mint_send)
-    check("Watch midnight rollover resets daily baseline and fired tiers", r_mid["dayRolled"] and r_mid["dayKey"] == "2026-12-19" and r_mid["triggered"] == [] and r_mid["firedTiers"] == {"up": 0.0, "down": 0.0})
+    check("Watch midnight rollover resets without duplicate report", r_mid["dayRolled"] and r_mid["dayKey"] == "2026-12-19" and not r_mid["dailySent"] and len(alerts) == 0)
 
-    # 6k. Single-jump -$600M on new day skips duplicate 1亿 popup and fires 5亿 directly
-    s_jump = dict(s_rev); s_jump["eth_usdt"] -= 600e6
+    # 6k. Single-jump -$1.05B USDT (e.g. Treasury redemption!) skips 1亿/5亿 and fires 10亿 directly
+    s_jump = dict(s_rev); s_jump["tron_usdt"] -= 1.05e9
     r_jump = wm.evaluate_and_alert(sp, supplies=s_jump, now=cst_ts(2026, 12, 19, 10, 0), sender=mock_mint_send)
-    check("Watch single-jump -$600M fires highest crossed tier (5亿) once", r_jump["triggered"] == ["USDT:down:500M"] and len(alerts) == 1 and "USDT 今日累计减少超 5 亿" in alerts[0][0])
+    check("Watch single-jump -$1.05B USDT fires 10亿 decrease alert", r_jump["triggered"] == ["USDT:down:1000M"] and len(alerts) == 1 and "USDT 今日累计减少超 10 亿" in alerts[0][0])
 
-    # 6l. Legacy v2 state file upgrades cleanly to v3 without false spike
-    sp_v2 = os.path.join(td, "v2-state.json")
-    with open(sp_v2, "w", encoding="utf-8") as f:
-        json.dump({"v": 2, "savedAt": cst_ts(2026, 12, 17, 12, 0), "lowBaselines": dict(base_sup), "highBaselines": dict(base_sup)}, f)
+    # 6l. Midnight rollover catch-up: if GitHub Actions skipped 20:00-23:59 CST on 12-19, 12-20 01:30 CST sends catch-up final report for 12-19!
     alerts.clear()
-    s_upg = dict(base_sup); s_upg["eth_usdt"] += 900e6
-    r_upg = wm.evaluate_and_alert(sp_v2, supplies=s_upg, now=cst_ts(2026, 12, 19, 12, 0), sender=mock_mint_send)
-    check("Watch upgrades legacy v2 state without false alert on first run", not r_upg["initialized"] and r_upg["triggered"] == [] and r_upg["saved"] and len(alerts) == 0)
+    r_cu = wm.evaluate_and_alert(sp, supplies=dict(s_jump), now=cst_ts(2026, 12, 20, 1, 30), sender=mock_mint_send)
+    check("Watch sends catch-up final daily report when evening cron was skipped", r_cu["dayRolled"] and r_cu["dailySent"] and "daily_catchup" in r_cu["pushed"] and len(alerts) == 1 and "稳定币日报 · 2026-12-19（终盘" in alerts[0][0])
+
+    # 6m. Legacy v3 state file (totalSupply mode) upgrades cleanly to v4 (circulating mode) without false drop alert
+    sp_v3 = os.path.join(td, "v3-state.json")
+    with open(sp_v3, "w", encoding="utf-8") as f:
+        json.dump({"v": 3, "dayKey": "2026-12-19", "savedAt": cst_ts(2026, 12, 19, 9, 0), "dayBaselines": {"eth_usdt": 80.28e9, "tron_usdt": 91.20e9}}, f)
+    alerts.clear()
+    r_upg = wm.evaluate_and_alert(sp_v3, supplies=dict(base_sup), now=cst_ts(2026, 12, 19, 14, 0), sender=mock_mint_send)
+    check("Watch upgrades v3 totalSupply state to v4 circulating without false alert", not r_upg["initialized"] and r_upg["triggered"] == [] and r_upg["saved"] and len(alerts) == 0)
 
 print(f"PASS stable_alert_test.py: {passed} assertions passed")
