@@ -111,3 +111,28 @@ assert.equal(api.isStaleTradingDay("2026-12-04", Date.parse("2026-12-08T20:00:00
 assert.equal(api.isStaleTradingDay("2026-12-04", Date.parse("2026-12-09T20:00:00Z")), true, "Friday data missing 3+ trading days later must be stale");
 
 console.log("etf_test.mjs: ALL 8 SUITES PASSED");
+
+// V2.5.5: actual sessions, complete contributions and gaps.
+for(const n of [5,20,60]){
+  const {days,by}=api.efSeries(packed,n);
+  assert.equal(days.length,n);
+  assert.equal(days[0],packed.d.at(-n));
+  assert.equal(by.t.total,packed.t.slice(-n).reduce((a,b)=>a+b,0));
+  for(let i=0;i<n;i++){
+    assert.equal(by.t.acc[i],by.i.acc[i]+by.f.acc[i]+by.o.acc[i]);
+    assert.equal(by.t.vals[i],by.t.acc[i]-(by.t.acc[i-1]??0));
+  }
+}
+const gap={...packed,i:[...packed.i]};
+gap.i[gap.i.length-6]=null;
+assert.ok(api.efSeries(gap,5).by.i);
+const incomplete=api.efSeries(gap,20).by;
+assert.equal(incomplete.i,null);
+assert.equal(incomplete.o,null);
+assert.ok(incomplete.f&&incomplete.t);
+const zeros=api.efSeries({d:[1,2],t:[0,1],i:[0,0],f:[0,1]},2);
+assert.equal(zeros.by.o.total,0);
+assert.equal(api.efSeries(packed,packed.d.length+1),null);
+const reordered=api.pack({days:[rawDays[1],rawDays[0],rawDays[1],{date:'2026-12-19',netFlowUsd:123},{date:'2026-12-32',netFlowUsd:1}]});
+assert.deepEqual(Array.from(reordered.d),rawDays.slice(0,2).map(x=>x.date));
+console.log('ETF dual chart: 5/20/60 sessions, totals, disclosure gaps, order and duplicates passed');

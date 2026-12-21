@@ -93,3 +93,29 @@ assert.equal(hotAlerts.length, 1, "daily >= $1B triggers alert");
 assert.equal(hotAlerts[0].dir, "up");
 
 console.log("PASS stx_test: all 7-period, cumulative-baseline, zero-fabrication & anomaly assertions passed");
+
+// Comparison always uses completed UTC dates and an exact baseline.
+const cutoff=baseT+1199*86400000+9*3600000;
+for(const k of [7,30,180]){
+  const r=api.scWindow(D,k,cutoff);
+  assert.equal(r.pts.length,k+1);
+  assert.equal(r.last,days[1198]);
+  assert.equal(r.start,days[1198-k]);
+  assert.equal(r.pts[0].t,0);
+  assert.equal(r.pts[k].u,u[1198]-u[1198-k]);
+  assert.equal(r.pts[k].c,c[1198]-c[1198-k]);
+  assert.equal(r.pts[k].t,r.pts[k].u+r.pts[k].c);
+  assert.equal(r.pts[k].btc,p[1198]/p[1198-k]-1);
+}
+const holes={days,u:u.slice(),c:c.slice(),p:p.slice()};
+holes.u[1195]=null;holes.c[1197]=0;holes.p[1198]=0;
+const gap=api.scWindow(holes,7,cutoff);
+assert.equal(gap.pts[4],null);
+assert.equal(gap.pts[6],null);
+assert.equal(gap.gaps,2);
+assert.equal(gap.pts[7].btc,null);
+holes.c[1191]=null;
+assert.equal(api.scWindow(holes,7,cutoff).short,true);
+assert.equal(api.scWindow(null,7,cutoff),null);
+assert.equal(api.scWindow(D,30,cutoff+10*86400000).stale,true);
+console.log("PASS Stablecoin comparison: 3 ranges, UTC, individual changes, totals, BTC gaps, sparse data, stale state");

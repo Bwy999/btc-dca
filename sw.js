@@ -1,17 +1,17 @@
 "use strict";
 
-const SW_BUILD = "2.5.0-20261219";
+const SW_BUILD = "2.5.6-20261221";
 const CACHE_NAME = "btc-intelligence-v" + SW_BUILD.replace(/\./g, "-");
 const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.4e76c1c790.css",
-  "./assets/app.934df751e3.js",
+  "./assets/app.06a504b256.css",
+  "./assets/app.3660817672.js",
   "./assets/insight.651e4596d8.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.213c58cc16.js", "./assets/ext-bundle.ee50b097ce.js", "./assets/vhe.91735c6ca1.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.f69cae9b8e.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.213c58cc16.js", "./assets/ext-bundle.b2350fa7b8.js", "./assets/vhe.91735c6ca1.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.f69cae9b8e.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",
