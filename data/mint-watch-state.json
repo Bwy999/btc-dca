@@ -2,8 +2,8 @@
   "v": 4,
   "mode": "circulating",
   "dayKey": "2026-12-25",
-  "updated": "2026-12-25T02:21:31Z",
-  "savedAt": 1798165291.7,
+  "updated": "2026-12-25T09:20:17Z",
+  "savedAt": 1798190417.0,
   "tiersUsd": [
     100000000,
     500000000,
@@ -13,18 +13,18 @@
     "eth_usdt": 77308376468.6,
     "tron_usdt": 88741231767.33,
     "sol_usdt": 1959205707.37,
-    "eth_usdc": 46571254259.47,
-    "sol_usdc": 8044934015.35,
-    "base_usdc": 4234538019.63,
-    "arb_usdc": 1957764773.06
+    "eth_usdc": 46806644403.43,
+    "sol_usdc": 7804032160.27,
+    "base_usdc": 4241340934.63,
+    "arb_usdc": 1956473569.17
   },
   "lastSupplies": {
     "eth_usdt": 77294376468.6,
     "tron_usdt": 88741231767.33,
-    "eth_usdc": 46607184466.07,
-    "sol_usdc": 8044934015.35,
-    "base_usdc": 4238443059.53,
-    "arb_usdc": 1971475081.26,
+    "eth_usdc": 46806644403.43,
+    "sol_usdc": 7784957552.14,
+    "base_usdc": 4241340934.63,
+    "arb_usdc": 1956371331.65,
     "sol_usdt": 1959205707.37
   },
   "firedTiers": {
@@ -34,12 +34,12 @@
   "lastDailyReportDay": "2026-12-24",
   "lastTotals": {
     "USDT": 167994813943.3,
-    "USDC": 60862036622.21
+    "USDC": 60789314221.86
   },
   "lastDayNet": {
     "USDT": -14000000.0,
-    "USDC": 53545554.7,
-    "COMBINED": 39545554.7
+    "USDC": -19176845.65,
+    "COMBINED": -33176845.65
   },
   "lastErrors": {}
 }
