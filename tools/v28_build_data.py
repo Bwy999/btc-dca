@@ -112,19 +112,24 @@ def g_weekly():
             **{f"p{p}": [rnd(x, 0) for x in r[pname(p)]] for p in (25, 50, 75)}}
 
 
-def g_price_all():
-    """全部历史日收盘（AHR999 的 200 日成本、拟合与 VHE 日频回测共用；保留 start/v 兼容并输出显式日期 d 与缺口校验）。"""
+def g_price_all(today_utc=None):
+    """全部历史日收盘（AHR999 的 200 日成本、拟合与 VHE 日频回测共用；严格仅含已收盘 UTC 日线，保留 start/v 兼容并输出显式日期 d 与缺口校验）。"""
     import math
-    from datetime import date, timedelta
+    from datetime import date, datetime, timedelta, timezone
+    today_dt = date.fromisoformat(today_utc) if today_utc else datetime.now(timezone.utc).date()
     r = bulk("day1", ["price"], "2010-07-17")
     raw_d, raw_p = r.get("date") or [], r.get("price") or []
     if not raw_d or len(raw_d) != len(raw_p):
         raise ValueError("priceAll empty or length mismatch")
-    by_day, prev_dt = {}, None
+    by_day, first_dt, prev_dt = {}, None, None
     for ds, px in zip(raw_d, raw_p):
         dt = date.fromisoformat(str(ds)[:10])
+        if dt >= today_dt:
+            continue
         if prev_dt is not None and dt <= prev_dt:
             raise ValueError(f"priceAll non-increasing or duplicate date: {ds}")
+        if first_dt is None:
+            first_dt = dt
         prev_dt = dt
         val = None
         if px is not None:
@@ -132,7 +137,9 @@ def g_price_all():
             if math.isfinite(fpx) and fpx > 0:
                 val = rnd(fpx)
         by_day[dt] = val
-    d0, dn = date.fromisoformat(str(raw_d[0])[:10]), prev_dt
+    if first_dt is None or prev_dt is None:
+        raise ValueError("priceAll has no completed UTC days")
+    d0, dn = first_dt, prev_dt
     span = (dn - d0).days + 1
     grid_d, grid_v, gaps = [], [], []
     for k in range(span):
@@ -280,7 +287,7 @@ def g_addr():
 
 
 def ahr_all(pa):
-    """AHR999 全部历史（与 tools/daily_state.py 同一算法：近 200 日定投成本 + 新拟合），由 priceAll 直接算出。"""
+    """AHR999 全部历史（与前端 focusAhrHistory / tools/daily_state.py 同一算法：严格连续 200 日定投成本 + 新拟合，遇缺口重置窗口）。"""
     import math
     from datetime import date, timedelta
     A, B = 5.5856, -16.1567
@@ -292,7 +299,10 @@ def ahr_all(pa):
             win.append(p); inv += 1 / p
             if len(win) > 200:
                 inv -= 1 / win.pop(0)
-        if not (p and p > 0) or len(win) < 200:
+        else:
+            win = []; inv = 0.0
+            out.append(None); continue
+        if len(win) < 200:
             out.append(None); continue
         out.append(round(p * p / ((200 / inv) * 10 ** (A * math.log10(base + i) + B)), 3))
     k = next((i for i, x in enumerate(out) if x is not None), len(out))

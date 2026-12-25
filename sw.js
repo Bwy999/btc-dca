@@ -1,17 +1,18 @@
 "use strict";
 
-const SW_BUILD = "2.5.6-20261221";
+const SW_BUILD = "2.6.0-20261222";
 const CACHE_NAME = "btc-intelligence-v" + SW_BUILD.replace(/\./g, "-");
 const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.06a504b256.css",
-  "./assets/app.3660817672.js",
-  "./assets/insight.651e4596d8.js",
+  "./assets/app.c406e10106.css",
+  "./assets/app.76c482fbb3.js",
+  "./assets/insight.ac64429960.js",
+  "./assets/i18n-boot.d2d09fee52.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.213c58cc16.js", "./assets/ext-bundle.b2350fa7b8.js", "./assets/vhe.91735c6ca1.css", "./assets/vhe-engine.497ed0f367.js", "./assets/vhe-ui.f69cae9b8e.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.75800c4782.js", "./assets/ext-bundle.ea72201ebd.js", "./assets/vhe.74ed0a47cc.css", "./assets/vhe-engine.a4869f2455.js", "./assets/vhe-ui.e48179ae36.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",
@@ -46,19 +47,23 @@ self.addEventListener("install", (event) => {
     const workers = Array.from({ length: Math.min(6, missing.length) }, async () => {
       while (idx < missing.length) {
         const url = missing[idx++];
-        const res = await fetch(new Request(url, { cache: "reload" }));
-        if (!res.ok) throw new Error("Asset missing: " + url);
+        const res = await fetch(url);
+        if (!res.ok || (res.headers.get("content-type") || "").toLowerCase().includes("text/html")) {
+          throw new Error("Asset missing: " + url);
+        }
         await assetCache.put(url, res);
       }
     });
     await Promise.all(workers);
     // V28.4.3：按需资源（图表库、扩展包、英文对照表）尽力预热，失败不阻塞安装；
     // 避免更新后首次离线打开时缺少扩展模块或图表组件。VHE 资源仍保持纯按需。
-    const warm = OPTIONAL_ASSETS.filter((u) => /\/(lightweight-charts|ext-bundle|i18n-en)\./.test(u));
+    const warm = OPTIONAL_ASSETS.filter((u) => /\/(lightweight-charts|ext-bundle|i18n-en|seed-cycle)\./.test(u));
     await Promise.allSettled(warm.map(async (url) => {
       if (await assetCache.match(url)) return;
-      const res = await fetch(new Request(url, { cache: "reload" }));
-      if (res.ok) await assetCache.put(url, res);
+      const res = await fetch(url);
+      if (res.ok && !(res.headers.get("content-type") || "").toLowerCase().includes("text/html")) {
+        await assetCache.put(url, res);
+      }
     }));
     // An existing client keeps its worker until the user explicitly confirms.
   })());

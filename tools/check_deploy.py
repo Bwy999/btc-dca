@@ -23,7 +23,10 @@ from datetime import datetime, timezone
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
+        print((__doc__ or "").strip())
+        sys.exit(0)
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
     root = args[0] if args else "."
     require_data = "--require-data" in sys.argv
     require_ledger = "--require-ledger" in sys.argv
@@ -93,6 +96,36 @@ def main():
     for p in sorted(refs):
         if not exists(p):
             fails.append(f"页面引用的文件不存在：{p}")
+
+    # 2b. manifest.webmanifest JSON 合法性与本地图标存在性校验
+    if exists("manifest.webmanifest"):
+        try:
+            mf = json.loads(read("manifest.webmanifest"))
+            if not isinstance(mf, dict):
+                fails.append("manifest.webmanifest 顶层不是 JSON 对象")
+            else:
+                icons = mf.get("icons", [])
+                if not isinstance(icons, list):
+                    fails.append("manifest.webmanifest icons 字段不是数组")
+                else:
+                    for idx_icon, icon in enumerate(icons):
+                        if not isinstance(icon, dict):
+                            fails.append(f"manifest.webmanifest icons[{idx_icon}] 不是对象")
+                            continue
+                        src = str(icon.get("src") or "").strip()
+                        if not src:
+                            fails.append(f"manifest.webmanifest icons[{idx_icon}] 缺少 src")
+                            continue
+                        if re.match(r"^(?:https?:|data:|blob:|//)", src, re.I):
+                            continue
+                        clean_src = src.split("?", 1)[0].split("#", 1)[0]
+                        while clean_src.startswith("./"):
+                            clean_src = clean_src[2:]
+                        clean_src = clean_src.lstrip("/")
+                        if not clean_src or not exists(clean_src):
+                            fails.append(f"manifest.webmanifest 引用的图标不存在：{src}")
+        except Exception as e:
+            fails.append(f"manifest.webmanifest 不是有效 JSON：{e}")
 
     # 3. 哈希与内容一致
     adir = os.path.join(root, "assets")

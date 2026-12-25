@@ -22,7 +22,7 @@ def fetch_json(url, timeout=30):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)",
+            "User-Agent": "SatsGarden-Precompute/2.6 (+https://9992100.xyz/btc/)",
             "Accept": "application/json",
         },
     )

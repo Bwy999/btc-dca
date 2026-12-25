@@ -22,14 +22,10 @@ ok_count, bad = 0, []
 
 def build(dst):
     subprocess.run([sys.executable, os.path.join(tools, "build.py"), "split", src_index, dst], check=True, capture_output=True)
-    for f in ("ahr999.html", "old-coins.html", "dca.html", "apple-touch-icon.png", "btc-logo.png", "manifest.webmanifest"):
-        for base in (os.path.dirname(src_index), repo):
-            if os.path.exists(os.path.join(base, f)):
-                shutil.copy(os.path.join(base, f), dst); break
 
 
-def check(d):
-    return subprocess.run([sys.executable, os.path.join(tools, "check_deploy.py"), d], capture_output=True, text=True).returncode
+def check(d, *extra):
+    return subprocess.run([sys.executable, os.path.join(tools, "check_deploy.py"), d, *extra], capture_output=True, text=True).returncode
 
 
 def expect(name, cond):
@@ -44,7 +40,7 @@ def expect(name, cond):
 with tempfile.TemporaryDirectory() as tmp:
     good = os.path.join(tmp, "good")
     build(good)
-    expect("完整构建通过检查", check(good) == 0)
+    expect("完整构建通过检查", check(good, "--require-ledger") == 0)
 
     def variant(name, mutate):
         d = os.path.join(tmp, name)

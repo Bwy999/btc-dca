@@ -10,7 +10,7 @@
 
 只使用 Python 标准库。
 """
-import hashlib, os, re, sys, shutil, subprocess, tempfile
+import hashlib, os, re, sys, shutil
 
 def h(data): return hashlib.sha256(data.encode('utf-8')).hexdigest()[:10]
 
@@ -39,28 +39,339 @@ def minify_css(css):
     return "".join(out).strip() + "\n"
 
 
+_JS_REGEX_KW = frozenset({
+    "return", "throw", "case", "delete", "void", "typeof",
+    "instanceof", "in", "of", "new", "yield", "await", "else", "do",
+})
+_JS_STMT_PAREN_KW = frozenset({"if", "while", "for", "with", "for_await"})
+
+
 def minify_js(code):
-    """V28.4.17：安全压缩 JS——优先使用本机 terser（仅压缩不混淆全局名，保留 CYCLE_SEED / EXT_SEP 标记）；
-    若环境无 terser 则回退为保守去空行与行首缩进，保证 100% 语法安全与 join 可逆。"""
-    terser = shutil.which("terser")
-    if terser:
-        try:
-            r = subprocess.run(
-                [terser, "--compress", "dead_code=true,drop_debugger=true,if_return=false", "--comments", "/CYCLE_SEED|EXT_SEP/"],
-                input=code, text=True, capture_output=True, timeout=60
-            )
-            if r.returncode == 0 and r.stdout.strip():
-                out = r.stdout
-                out = out.replace("/*CYCLE_SEED*/", "\n/*CYCLE_SEED*/\n")
-                out = out.replace("/*EXT_SEP*/", "\n;/*EXT_SEP*/\n")
-                return out
-        except Exception:
-            pass
-    return "\n".join(l.strip() for l in code.splitlines() if l.strip()) + "\n"
+    """确定性纯标准库 JS 压缩：字符级状态机剥离单行/多行注释、折叠空行与行首行尾水平空白，
+    原样保留字符串、模板字面量（含 ${...} 嵌套）、正则字面量（含 [...] 字符类）以及
+    /*CYCLE_SEED*/ / /*EXT_SEP*/ 构建锚点，100% 保证 ASI 语法安全、多机哈希一致与 join 可逆。"""
+    out = []
+    n = len(code)
+    i = 0
+    if code.startswith("#!"):
+        nl = code.find("\n")
+        if nl < 0:
+            return code + "\n"
+        out.append(code[:nl + 1])
+        i = nl + 1
+
+    line_has_content = False
+    pending_ws = False
+    regex_allowed = True
+    prev_word = ""
+    prev_was_dot = False
+    paren_stack = []
+    tpl_brace_stack = []
+
+    def consume_template_chunk(start):
+        nonlocal line_has_content, regex_allowed, prev_word, prev_was_dot
+        j = start
+        while j < n:
+            ch = code[j]
+            if ch == "\\":
+                j += 3 if (j + 2 < n and code[j + 1] == "\r" and code[j + 2] == "\n") else 2
+            elif ch == "`":
+                j += 1
+                out.append(code[start:j])
+                line_has_content = True
+                regex_allowed = False
+                prev_word = ""
+                prev_was_dot = False
+                return j
+            elif ch == "$" and j + 1 < n and code[j + 1] == "{":
+                j += 2
+                out.append(code[start:j])
+                line_has_content = True
+                tpl_brace_stack.append(0)
+                regex_allowed = True
+                prev_word = ""
+                prev_was_dot = False
+                return j
+            else:
+                j += 1
+        out.append(code[start:n])
+        line_has_content = True
+        return n
+
+    while i < n:
+        c = code[i]
+        if c == "\n" or c == "\r":
+            if c == "\r" and i + 1 < n and code[i + 1] == "\n":
+                i += 2
+            else:
+                i += 1
+            pending_ws = False
+            if line_has_content:
+                out.append("\n")
+                line_has_content = False
+            continue
+
+        if c in (" ", "\t", "\f", "\v"):
+            if line_has_content:
+                pending_ws = True
+            i += 1
+            continue
+
+        if c == "/" and i + 1 < n:
+            nxt = code[i + 1]
+            if nxt == "/":
+                i += 2
+                while i < n and code[i] not in ("\n", "\r"):
+                    i += 1
+                continue
+            if nxt == "*":
+                if code.startswith("/*CYCLE_SEED*/", i) or code.startswith("/*EXT_SEP*/", i):
+                    marker = "/*CYCLE_SEED*/" if code.startswith("/*CYCLE_SEED*/", i) else "/*EXT_SEP*/"
+                    if pending_ws:
+                        out.append(" ")
+                        pending_ws = False
+                    out.append(marker)
+                    line_has_content = True
+                    i += len(marker)
+                    continue
+                end_c = code.find("*/", i + 2)
+                body = code[i + 2 : n if end_c < 0 else end_c]
+                i = n if end_c < 0 else end_c + 2
+                if "\n" in body or "\r" in body:
+                    pending_ws = False
+                    if line_has_content:
+                        out.append("\n")
+                        line_has_content = False
+                elif line_has_content:
+                    pending_ws = True
+                continue
+
+        if c == "'" or c == '"':
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            j = i + 1
+            while j < n:
+                sc = code[j]
+                if sc == "\\":
+                    j += 3 if (j + 2 < n and code[j + 1] == "\r" and code[j + 2] == "\n") else 2
+                elif sc == c:
+                    j += 1
+                    break
+                else:
+                    j += 1
+            out.append(code[i:j])
+            line_has_content = True
+            regex_allowed = False
+            prev_word = ""
+            prev_was_dot = False
+            i = j
+            continue
+
+        if c == "`":
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            out.append("`")
+            line_has_content = True
+            i = consume_template_chunk(i + 1)
+            continue
+
+        if c == "{":
+            if tpl_brace_stack:
+                tpl_brace_stack[-1] += 1
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            out.append("{")
+            line_has_content = True
+            regex_allowed = True
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+            continue
+
+        if c == "}":
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            if tpl_brace_stack and tpl_brace_stack[-1] == 0:
+                tpl_brace_stack.pop()
+                out.append("}")
+                line_has_content = True
+                i = consume_template_chunk(i + 1)
+            else:
+                if tpl_brace_stack:
+                    tpl_brace_stack[-1] -= 1
+                out.append("}")
+                line_has_content = True
+                regex_allowed = True
+                prev_word = ""
+                prev_was_dot = False
+                i += 1
+            continue
+
+        if c == "/":
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            if regex_allowed:
+                j = i + 1
+                in_cls = False
+                while j < n:
+                    rc = code[j]
+                    if rc == "\\":
+                        j += 2
+                    elif rc in ("\n", "\r"):
+                        break
+                    elif rc == "[" and not in_cls:
+                        in_cls = True
+                        j += 1
+                    elif rc == "]" and in_cls:
+                        in_cls = False
+                        j += 1
+                    elif rc == "/" and not in_cls:
+                        j += 1
+                        while j < n and (code[j].isalnum() or code[j] in ("_", "$")):
+                            j += 1
+                        break
+                    else:
+                        j += 1
+                out.append(code[i:j])
+                line_has_content = True
+                regex_allowed = False
+                prev_word = ""
+                prev_was_dot = False
+                i = j
+            else:
+                if i + 1 < n and code[i + 1] == "=":
+                    out.append("/=")
+                    i += 2
+                else:
+                    out.append("/")
+                    i += 1
+                line_has_content = True
+                regex_allowed = True
+                prev_word = ""
+                prev_was_dot = False
+            continue
+
+        if c.isdigit() or (c == "." and i + 1 < n and code[i + 1].isdigit()):
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            j = i + 1
+            while j < n and (
+                code[j].isalnum()
+                or code[j] in (".", "_")
+                or (code[j] in ("+", "-") and code[j - 1] in ("e", "E"))
+            ):
+                j += 1
+            out.append(code[i:j])
+            line_has_content = True
+            regex_allowed = False
+            prev_word = ""
+            prev_was_dot = False
+            i = j
+            continue
+
+        if c.isalpha() or c in ("_", "$") or ord(c) >= 0x80:
+            if pending_ws:
+                out.append(" ")
+                pending_ws = False
+            j = i + 1
+            while j < n and (code[j].isalnum() or code[j] in ("_", "$") or ord(code[j]) >= 0x80):
+                j += 1
+            word = code[i:j]
+            out.append(word)
+            line_has_content = True
+            if prev_was_dot:
+                regex_allowed = False
+                prev_word = ""
+            else:
+                regex_allowed = word in _JS_REGEX_KW
+                prev_word = "for_await" if (prev_word == "for" and word == "await") else word
+            prev_was_dot = False
+            i = j
+            continue
+
+        if pending_ws:
+            out.append(" ")
+            pending_ws = False
+        line_has_content = True
+
+        if c == "(":
+            paren_stack.append(prev_word in _JS_STMT_PAREN_KW)
+            out.append("(")
+            regex_allowed = True
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+        elif c == ")":
+            is_stmt = paren_stack.pop() if paren_stack else False
+            out.append(")")
+            regex_allowed = is_stmt
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+        elif c == "[":
+            out.append("[")
+            regex_allowed = True
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+        elif c == "]":
+            out.append("]")
+            regex_allowed = False
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+        elif (c == "+" or c == "-") and i + 1 < n and code[i + 1] == c:
+            out.append(c + c)
+            regex_allowed = False
+            prev_word = ""
+            prev_was_dot = False
+            i += 2
+        elif c == ".":
+            if code.startswith("...", i):
+                out.append("...")
+                regex_allowed = True
+                prev_was_dot = False
+                i += 3
+            else:
+                out.append(".")
+                regex_allowed = False
+                prev_was_dot = True
+                i += 1
+            prev_word = ""
+        elif c == "?" and i + 1 < n and code[i + 1] == "." and not (i + 2 < n and code[i + 2].isdigit()):
+            out.append("?.")
+            regex_allowed = False
+            prev_word = ""
+            prev_was_dot = True
+            i += 2
+        else:
+            out.append(c)
+            regex_allowed = True
+            prev_word = ""
+            prev_was_dot = False
+            i += 1
+
+    res = "".join(out).strip("\n")
+    return (res + "\n") if res else ""
 
 def split(src, out):
-    s = open(src, encoding='utf-8').read()
+    src_abs = os.path.abspath(src)
+    src_dir = os.path.dirname(src_abs)
+    repo_root = os.path.dirname(src_dir) if os.path.basename(src_dir) == 'source' else src_dir
+    out_abs = os.path.abspath(out)
+    s = open(src_abs, encoding='utf-8').read()
     os.makedirs(os.path.join(out, 'assets'), exist_ok=True)
+    if out_abs != os.path.abspath(repo_root):
+        for fn in ('apple-touch-icon.png', 'btc-logo.png', 'manifest.webmanifest', 'ahr999.html', 'old-coins.html', 'dca.html'):
+            sp = os.path.join(repo_root, fn)
+            if os.path.isfile(sp):
+                shutil.copy2(sp, os.path.join(out, fn))
     assets = []
     optional = []  # V26.4：按需下载、但需在版本切换时保留的资源（英文对照表）
     def emit(name, ext, data, precache=True):
@@ -72,7 +383,7 @@ def split(src, out):
     # Keep the standalone ledger in sync with the canonical calculator in the main source.
     core_pattern = r'<script id="dcaLedgerCore">.*?</script>'
     core = re.search(core_pattern, s, re.S)
-    ledger_page = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(src))), 'dca.html')
+    ledger_page = os.path.join(out, 'dca.html') if os.path.isfile(os.path.join(out, 'dca.html')) else os.path.join(repo_root, 'dca.html')
     if core and os.path.isfile(ledger_page):
         with open(ledger_page, encoding='utf-8') as f:
             ledger_html = f.read()
@@ -81,15 +392,20 @@ def split(src, out):
             raise ValueError("Expected one shared calculator in dca.html")
         with open(os.path.join(out, 'dca.html'), 'w', encoding='utf-8') as f:
             f.write(ledger_html)
-    # 1. 样式：<head> 内全部 <style> 按顺序合并为一个文件
+    # 1. 样式：<head> 内全部非 <noscript> 的 <style> 按顺序合并为一个文件
     head_end = s.index('</head>')
-    styles = list(re.finditer(r'<style[^>]*>(.*?)</style>\s*', s[:head_end], re.S))
-    css = '\n'.join(m.group(1).strip('\n') for m in styles) + '\n'
-    css = minify_css(css)
-    css_fn = emit('app', 'css', css)
-    for i, m in enumerate(reversed(styles)):
-        tag = f'<link rel="stylesheet" href="{css_fn}" data-inline="css" />\n' if i == len(styles) - 1 else ''
-        s = s[:m.start()] + tag + s[m.end():]
+    noscript_spans = [nm.span() for nm in re.finditer(r'<noscript\b[^>]*>.*?</noscript>', s[:head_end], re.S | re.I)]
+    styles = [
+        m for m in re.finditer(r'<style[^>]*>(.*?)</style>\s*', s[:head_end], re.S)
+        if not any(na <= m.start() < nb for na, nb in noscript_spans)
+    ]
+    if styles:
+        css = '\n'.join(m.group(1).strip('\n') for m in styles) + '\n'
+        css = minify_css(css)
+        css_fn = emit('app', 'css', css)
+        for i, m in enumerate(reversed(styles)):
+            tag = f'<link rel="stylesheet" href="{css_fn}" data-inline="css" />\n' if i == len(styles) - 1 else ''
+            s = s[:m.start()] + tag + s[m.end():]
     # 2. 图表库：原为延迟注入的 text/plain 块，改为普通脚本文件
     m = re.search(r'<script id="lwcVendor" type="text/plain">(.*?)</script>', s, re.S)
     vendor_fn = emit('lightweight-charts', 'js', m.group(1), precache=False) if m else None
@@ -112,6 +428,7 @@ def split(src, out):
     ext_codes = []
     ext_slot = None
     seed_fn = None
+    i18n_fn = None
     for idx, m in enumerate(scripts):
         code = m.group(1)
         tags = ''
@@ -127,21 +444,21 @@ def split(src, out):
                     'if(window.__seedCycleP)return window.__seedCycleP;'
                     'window.__seedCycleP=new Promise(function(res,rej){'
                     'var sc=document.createElement("script");sc.src=window.SEED_CYCLE_SRC;sc.async=true;'
-                    'sc.onload=function(){res(typeof CYCLE_SEED!=="undefined"?CYCLE_SEED:null)};'
+                    'sc.onload=function(){window.dispatchEvent(new Event("sg:daily-history"));res(typeof CYCLE_SEED!=="undefined"?CYCLE_SEED:null)};'
                     'sc.onerror=function(){window.__seedCycleP=null;try{sc.remove()}catch(e){}rej(new Error("seed"))};'
                     'document.head.appendChild(sc)});return window.__seedCycleP};</script>\n'
                 )
             tags += f'<script defer src="{emit("app", "js", minify_js(code))}" data-inline="app"></script>'
         elif code.lstrip().startswith('window.I18N_EN='):
-            # V26.4 / V28.0.3：英文对照表只在英文模式下下载；英文模式同步预加载并立即拉取扩展包，消除串行白屏等待
+            # V26.4 / V2.6.0：英文对照表只在英文模式下下载（<head> 内提前并行 preload，此处仅保留路径声明与 join 锚点）
             i18n_fn = emit("i18n-en", "js", code, precache=False)
-            tags = (
-                f'<script data-inline="i18n">window.I18N_SRC="{i18n_fn}";'
-                'if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href=window.I18N_SRC;document.head.appendChild(l)}</script>'
-            )
+            tags = f'<script data-inline="i18n">window.I18N_SRC="{i18n_fn}";</script>'
         elif 'window.BTCInsight={' in code:
             # 保持 BTCInsight 独立成文件，便于 tests/reliability_test.mjs 单独沙箱加载
             tags = f'<script defer src="{emit("insight", "js", minify_js(code))}" data-inline="ext"></script>'
+        elif 'window.setSiteLang=' in code and 'window.i18nText=' in code:
+            # V2.6.0：i18n 启动器独立成轻量 defer 脚本，首屏无需等待 800KB ext-bundle 即可完成英文翻译并解除 i18n-pending
+            tags = f'<script defer src="{emit("i18n-boot", "js", minify_js(code), precache=True)}" data-inline="ext"></script>'
         else:
             # V27.12.3：合并其余扩展脚本为单个文件，减少移动端请求与 SW 预缓存开销
             ext_codes.append(code)
@@ -157,7 +474,6 @@ def split(src, out):
             'var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;'
             'sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}'
             'window.__loadExt=load;'
-            'if(window.BTC_LANG==="en"){load();return}'
             'function arm(){'
             '["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});'
             'if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}'
@@ -165,16 +481,19 @@ def split(src, out):
         )
         pieces[ext_slot] = (a, b, ext_loader)
     for a, b, tags in reversed(pieces): s = s[:a] + tags + s[b:]
-    # V28.4.1 / V2.4.3: Preload only critical deferred app.js (seed-cycle is lazy-loaded on demand)
+    # V28.4.1 / V2.6.0: Preload critical deferred app.js, and conditionally preload i18n-en.js in <head> when BTC_LANG==="en"
     preloads = []
     for a in assets:
         if a.startswith('assets/app.') and a.endswith('.js'):
             preloads.append(f'<link rel="preload" as="script" href="{a}" data-inline="preload" />')
+    if i18n_fn:
+        preloads.append(
+            f'<script data-inline="i18n-preload">if(window.BTC_LANG==="en"){{var l=document.createElement("link");l.rel="preload";l.as="script";l.href="{i18n_fn}";document.head.appendChild(l)}}</script>'
+        )
     if preloads:
         s = s.replace('</head>', '\n'.join(preloads) + '\n</head>', 1)
     with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8') as f: f.write(s)
     # 3b. V28.2：独立页 VHE 波动增币（按需哈希资源放入 OPTIONAL_ASSETS，不增加首页冷启动体积，且不干扰 join）
-    src_dir = os.path.dirname(os.path.abspath(src))
     vhe_tpl = os.path.join(src_dir, 'vhe.html')
     vhe_css_p = os.path.join(src_dir, 'vhe.css')
     vhe_eng_p = os.path.join(src_dir, 'vhe-engine.js')
@@ -193,24 +512,40 @@ def split(src, out):
         if vhe_wrk_fn:
             vh = vh.replace('__VHE_WORKER_JS__', './' + vhe_wrk_fn)
         with open(os.path.join(out, 'vhe.html'), 'w', encoding='utf-8') as f: f.write(vh)
+    # Keep the tribute page's optional historical fallback in sync with the same hashed file.
+    tribute = os.path.join(out, 'ahr999.html')
+    if seed_fn and os.path.isfile(tribute):
+        page = open(tribute, encoding='utf-8').read()
+        page = re.sub(r'assets/seed-cycle[.][0-9a-f]+[.]js',seed_fn,page)
+        with open(tribute,'w',encoding='utf-8') as f: f.write(page)
     # 4. Service Worker：写入资源清单
-    sw_src = os.path.join(os.path.dirname(src), 'sw.js')
+    sw_src = os.path.join(src_dir, 'sw.js')
     if not os.path.exists(sw_src):  # 合并源码放在 source/ 时，使用仓库根目录的 sw.js
-        sw_src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(src))), 'sw.js')
+        sw_src = os.path.join(repo_root, 'sw.js')
     if not os.path.exists(sw_src):
         sw_src = os.path.join(out, 'sw.js')
+    if not os.path.exists(sw_src):
+        sw_src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'sw.js')
     sw = open(sw_src, encoding='utf-8').read()
     lst = '[\n' + ''.join(f'  "./{a}",\n' for a in assets) + ']'
     sw = re.sub(r'/\*ASSETS\*/.*?/\*END\*/', '/*ASSETS*/' + lst + '/*END*/', sw, flags=re.S)
     olst = '[' + ', '.join(f'"./{a}"' for a in optional) + ']'
     sw = re.sub(r'/\*OPTIONAL\*/.*?/\*OEND\*/', '/*OPTIONAL*/' + olst + '/*OEND*/', sw, flags=re.S)
     with open(os.path.join(out, 'sw.js'), 'w', encoding='utf-8') as f: f.write(sw)
+    # 5. 清理构建输出目录中旧哈希残留资源
+    keep_assets = set(assets) | set(optional)
+    assets_dir = os.path.join(out, 'assets')
+    for fn in os.listdir(assets_dir):
+        fp = os.path.join(assets_dir, fn)
+        if os.path.isfile(fp) and re.match(r'^.+\.[0-9a-f]{10}\.(js|css)$', fn) and f'assets/{fn}' not in keep_assets:
+            os.remove(fp)
     print('\n'.join(assets))
 
 def join(dist, dst):
     s = open(os.path.join(dist, 'index.html'), encoding='utf-8').read()
     def read(fn): return open(os.path.join(dist, fn), encoding='utf-8').read()
     s = re.sub(r'<link rel="preload" as="script" href="[^"]+" data-inline="preload" />\n?', '', s)
+    s = re.sub(r'<script[^>]*data-inline="i18n-preload"[^>]*>.*?</script>\n?', '', s, flags=re.S)
     s = re.sub(r'<link rel="stylesheet" href="([^"]+)" data-inline="css" />', lambda m: '<style>\n' + read(m.group(1)) + '</style>', s)
     s = re.sub(r'<script[^>]*data-inline="vendor"[^>]*>window\.LWC_SRC="([^"]+)".*?</script>', lambda m: '<script id="lwcVendor" type="text/plain">' + read(m.group(1)) + '</script>', s, flags=re.S)
     s = re.sub(r'<script src="([^"]+)" data-inline="vendor"></script>', lambda m: '<script id="lwcVendor" type="text/plain">' + read(m.group(1)) + '</script>', s)

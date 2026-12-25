@@ -61,10 +61,44 @@ def merge(d, out):
     dead = [k for k, v in stat.items() if v[0] > 0 and v[1] == 0 and v[3] == 0 and v[2] > 0]
     print("状态文件", len(glob.glob(os.path.join(d, "*.json"))), "声明键", len(stat), "可安全删除的属性", len(dead))
 
+def _usage(exit_code):
+    print((__doc__ or "").strip())
+    sys.exit(exit_code)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[0] == "run":
-        fx = a[a.index("--fixture") + 1] if "--fixture" in a else None
-        asyncio.run(run(a[1], a[2], fx, a[a.index("--only") + 1]))
+    if not a or "-h" in a or "--help" in a:
+        _usage(0 if ("-h" in a or "--help" in a) else 2)
+    cmd = a[0]
+    if cmd == "run":
+        fx = None
+        only = None
+        pos = []
+        i = 1
+        while i < len(a):
+            if a[i] == "--fixture":
+                if i + 1 >= len(a):
+                    _usage(2)
+                fx = a[i + 1]
+                i += 2
+            elif a[i] == "--only":
+                if i + 1 >= len(a):
+                    _usage(2)
+                only = a[i + 1]
+                i += 2
+            elif a[i].startswith("-"):
+                _usage(2)
+            else:
+                pos.append(a[i])
+                i += 1
+        if len(pos) != 2 or not only or len(only.split(",")) < 3:
+            _usage(2)
+        asyncio.run(run(pos[0], pos[1], fx, only))
+    elif cmd == "merge":
+        pos = [x for x in a[1:] if not x.startswith("-")]
+        if len(pos) != 2 or len(pos) != len(a) - 1:
+            _usage(2)
+        merge(pos[0], pos[1])
     else:
-        merge(a[1], a[2])
+        _usage(2)

@@ -5,7 +5,7 @@
 脚本接口：用到的地方前面 200 个字符内要有存在性判断（"X" in window / typeof X / X&&、?.），否则判为失败。
 样式功能：不支持的功能只会被浏览器忽略，不会报错，列出来提示，不判失败；关键样式需同时写兼容写法。
 """
-import re, sys
+import os, re, sys
 
 JS = {  # 名称: (正则, 最低 Safari)
     "requestIdleCallback": (r"\brequestIdleCallback\(", 99), "structuredClone": (r"\bstructuredClone\(", 15.4),
@@ -23,17 +23,54 @@ def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--") and (sys.argv.index(a) == 0 or sys.argv[sys.argv.index(a) - 1] != "--ios")]
     src = pos[0] if pos else "source/index.html"
     ios = float(sys.argv[sys.argv.index("--ios") + 1]) if "--ios" in sys.argv else 17.0
+    base_dir = os.path.dirname(os.path.abspath(src))
     s = open(src, encoding="utf-8").read()
-    css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", s, re.S))
-    js = "\n".join(b for a, b in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", s, re.S) if not (a and "src=" in a))
+
+    css_parts = re.findall(r"<style[^>]*>(.*?)</style>", s, re.S)
+    css_refs = []
+    for tag in re.findall(r"<link\b[^>]*>", s, re.I):
+        rel_m = re.search(r'\brel=["\']([^"\']+)["\']', tag, re.I)
+        href_m = re.search(r'\bhref=["\']([^"\']+)["\']', tag, re.I)
+        if rel_m and href_m and "stylesheet" in rel_m.group(1).lower().split():
+            css_refs.append(href_m.group(1))
+    seen_css = set()
+    for ref in css_refs:
+        if re.match(r"^(?:https?:)?//", ref, re.I): continue
+        clean = ref.split("?", 1)[0].split("#", 1)[0]
+        if clean.startswith("./"): clean = clean[2:]
+        fp = os.path.normpath(os.path.join(base_dir, clean))
+        if fp not in seen_css and os.path.isfile(fp):
+            seen_css.add(fp)
+            css_parts.append(open(fp, encoding="utf-8").read())
+    css = "\n".join(css_parts)
+
+    inline_js = "\n".join(b for a, b in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", s, re.S) if not (a and "src=" in a))
+    js_chunks = [(src, inline_js)]
+    js_refs = (
+        re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', s, re.I)
+        + re.findall(r'(?:LWC_SRC|EXT_SRC|SEED_CYCLE_SRC|I18N_SRC|VHE_WORKER_SRC|VHE_ENGINE_SRC)=["\']([^"\']+)["\']', s)
+    )
+    seen_js = set()
+    for ref in js_refs:
+        if re.match(r"^(?:https?:)?//", ref, re.I): continue
+        clean = ref.split("?", 1)[0].split("#", 1)[0]
+        if clean.startswith("./"): clean = clean[2:]
+        if not clean.endswith(".js"): continue
+        fp = os.path.normpath(os.path.join(base_dir, clean))
+        if fp not in seen_js and os.path.isfile(fp):
+            seen_js.add(fp)
+            js_chunks.append((clean, open(fp, encoding="utf-8").read()))
+
     bad = []
     for name, (rx, need) in JS.items():
         if need <= ios: continue
-        for m in re.finditer(rx, js):
-            before = js[max(0, m.start() - 200):m.start()]
-            word = re.escape(name.split(".")[-1].split("/")[0].split(" ")[0])
-            if re.search(r'(["\']' + word + r'["\']\s*in\b|typeof\s+[\w.]*' + word + r'|' + word + r'\s*&&|\?\.)', before): continue
-            bad.append("%s（需要 Safari %s）：…%s…" % (name, need, js[max(0, m.start() - 60):m.start() + 40].replace("\n", " ")))
+        word = re.escape(name.split(".")[-1].split("/")[0].split(" ")[0])
+        guard_rx = re.compile(r'(["\']' + word + r'["\']\s*in\b|typeof\s+[\w.]*' + word + r'|' + word + r'\s*&&|\?\.)')
+        for label, js in js_chunks:
+            for m in re.finditer(rx, js):
+                before = js[max(0, m.start() - 200):m.start()]
+                if guard_rx.search(before): continue
+                bad.append("%s [%s]（需要 Safari %s）：…%s…" % (name, label, need, js[max(0, m.start() - 60):m.start() + 40].replace("\n", " ")))
     warn = ["%s ×%d（需要 Safari %s）" % (k, css.count(k), v) for k, v in CSS.items() if v > ios and css.count(k)]
     print("目标 iOS %.1f" % ios)
     if warn: print("样式提示（不支持时只会被忽略）：" + "；".join(warn))

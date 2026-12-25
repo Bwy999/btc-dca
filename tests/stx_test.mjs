@@ -119,3 +119,23 @@ assert.equal(api.scWindow(holes,7,cutoff).short,true);
 assert.equal(api.scWindow(null,7,cutoff),null);
 assert.equal(api.scWindow(D,30,cutoff+10*86400000).stale,true);
 console.log("PASS Stablecoin comparison: 3 ranges, UTC, individual changes, totals, BTC gaps, sparse data, stale state");
+
+for(const n of [7,30,180]){
+ const bar=api.scPerDay(D,n,cutoff);
+ assert.equal(bar.days.length,n);
+ assert.equal(bar.days[0],days[1199-n]);
+ assert.equal(bar.days.at(-1),days[1198]);
+ for(const k of ["u","c","t"]){
+  assert.equal(bar.values[0][k],D[k][1199-n]-D[k][1198-n]);
+  assert.equal(bar.values.at(-1)[k],D[k][1198]-D[k][1197]);
+  assert.equal(bar.values.reduce((a,b)=>a+b[k],0),bar.totals[k]);
+ }
+ assert.equal(bar.values.at(-1).btc,p[1198]/p[1197]-1);
+}
+const sparse=api.scPerDay(holes,7,cutoff);
+assert.equal(sparse.values[0].t,null);
+assert.equal(sparse.values[1].t,D.t[1193]-D.t[1192]);
+assert.equal(sparse.values.at(-1).t,null);
+assert.equal(sparse.values.at(-1).btc,null);
+assert.equal(sparse.totals.t,null);
+console.log('PASS daily stablecoin bars: endpoints, sums, no base day, gaps');

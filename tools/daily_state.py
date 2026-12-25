@@ -83,15 +83,23 @@ def bulk(series, index, start):
 
 
 # ---------- AHR999（新拟合） ----------
-def ahr999():
+def ahr999(today_utc=None):
+    if today_utc is None:
+        today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     days = bulk(["date", "price"], "day1", "-230")
-    rows = [(d, v["price"]) for d, v in sorted(days.items()) if v["price"] and v["price"] > 0]
+    rows = [(d[:10], v["price"]) for d, v in sorted(days.items())
+            if v["price"] and v["price"] > 0 and str(d)[:10] < today_utc]
     if len(rows) < 200:
         raise SystemExit("price history too short")
-    day, price = rows[-1]
-    closes = [p for _, p in rows[-200:]]
+    win = rows[-200:]
+    d_first = datetime.strptime(win[0][0], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    d_last = datetime.strptime(win[-1][0], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    if (d_last - d_first).days != 199:
+        raise SystemExit(f"price history non-contiguous across 200d window ({win[0][0]}..{win[-1][0]})")
+    day, price = win[-1]
+    closes = [p for _, p in win]
     hm = 200 / sum(1 / p for p in closes)
-    dg = (datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc) - GENESIS).days
+    dg = (d_last - GENESIS).days
     pl = 10 ** (AHR_A * math.log10(dg) + AHR_B)
     v = price * price / (hm * pl)
     zone = "deep" if v < 0.45 else "value" if v < 1.2 else "warm" if v < 5 else "over"
@@ -238,6 +246,22 @@ def verdict(a, t):
     return " · ".join(parts), act
 
 
+def dca_plan(a, t, budget):
+    if t["risk"] == "fired":
+        return 0, f"牛市风控已提示：暂停本期定投（¥0），按预设计划执行风控"
+    if a["ahr"] >= 5:
+        return 0, f"{ZN['over']} · {TBN[t['zone']]}：暂停本期定投（¥0，预算 ×0）"
+    if t["zone"] in ("top", "topStrong"):
+        return 0.5, f"{TBN[t['zone']]}：应投 ¥{budget * 0.5:,.0f}（预算 ×0.5）"
+    if t["zone"] == "bottom" or a["ahr"] < 0.45:
+        extra = "，储备金全部投入" if t.get("deep") else ""
+        label = TBN["bottom"] if t["zone"] == "bottom" else ZN["deep"]
+        return 2, f"{label}：应投 ¥{budget * 2:,.0f}（预算 ×2）{extra}"
+    if a["ahr"] > 1.2:
+        return 0.5, f"{ZN[a['zone']]}：放慢定投，应投 ¥{budget * 0.5:,.0f}（预算 ×0.5）"
+    return 1, f"{TBN[t['zone']]}：应投 ¥{budget:,.0f}（预算 ×1）"
+
+
 def bark(title, body):
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
@@ -290,9 +314,8 @@ def main():
         dca_day, budget = 15, 2000.0
     eff_day = max(1, min(dca_day, calendar.monthrange(bj.year, bj.month)[1]))
     if bj.day == eff_day and dca_pushed != ym:
-        mult = 2 if t["zone"] == "bottom" else 0.5 if t["zone"] in ("top", "topStrong") else 1
-        extra = "，储备金全部投入" if t.get("deep") else ""
-        if bark("今天是定投日", f"{TBN[t['zone']]}：应投 ¥{budget * mult:,.0f}（预算 ×{mult:g}）{extra}。{body_tail}"):
+        _, plan_msg = dca_plan(a, t, budget)
+        if bark("今天是定投日", f"{plan_msg}。{body_tail}"):
             dca_pushed = ym
 
     data = {"v": 1, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "today": now,

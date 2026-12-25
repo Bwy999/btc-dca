@@ -50,8 +50,39 @@ def build_bark_request(key, title, body, group="BTC", url=None, level="active", 
     }
 
 
+def _clean_header_value(val):
+    return str(val).replace("\r", "").replace("\n", "").strip()
+
+
+def _sanitize_click_url(raw_url):
+    u = _clean_header_value(raw_url)
+    if not u:
+        return ""
+    parts = urllib.parse.urlsplit(u)
+    scheme = urllib.parse.quote(parts.scheme, safe="+-.")
+    netloc = parts.netloc
+    if not netloc.isascii():
+        userinfo, sep, hostport = netloc.rpartition("@")
+        host, colon, port = hostport.partition(":")
+        try:
+            ascii_host = host.encode("idna").decode("ascii")
+        except Exception:
+            ascii_host = urllib.parse.quote(host, safe="")
+        if sep:
+            ascii_user = urllib.parse.quote(userinfo, safe=":!$&'()*+,;=-._~%")
+            netloc = f"{ascii_user}@{ascii_host}{colon}{port}"
+        else:
+            netloc = f"{ascii_host}{colon}{port}"
+    safe_path = "/:@!$&'()*+,;=-._~%[]"
+    safe_qf = "/?:@!$&'()*+,;=-._~%[]"
+    path = urllib.parse.quote(parts.path, safe=safe_path)
+    query = urllib.parse.quote(parts.query, safe=safe_qf)
+    fragment = urllib.parse.quote(parts.fragment, safe=safe_qf)
+    return urllib.parse.urlunsplit((scheme, netloc, path, query, fragment))
+
+
 def build_ntfy_request(ntfy_url, title, body, url=None, level="active", token=None):
-    ntfy_url = ntfy_url.strip()
+    ntfy_url = _clean_header_value(ntfy_url)
     if not ntfy_url.startswith(("http://", "https://")):
         ntfy_url = f"https://ntfy.sh/{ntfy_url.lstrip('/')}"
     priority = "4" if level in ("timeSensitive", "critical") else "3"
@@ -62,9 +93,15 @@ def build_ntfy_request(ntfy_url, title, body, url=None, level="active", token=No
         "Tags": "coin,chart_with_upwards_trend",
     }
     if url:
-        headers["Click"] = url
+        clean_click = _sanitize_click_url(url)
+        if clean_click:
+            headers["Click"] = clean_click
     if token:
-        headers["Authorization"] = f"Bearer {token.strip()}"
+        clean_tok = _clean_header_value(token)
+        if not clean_tok.isascii():
+            clean_tok = urllib.parse.quote(clean_tok, safe="!#$%&'*+-.^_`|~:")
+        if clean_tok:
+            headers["Authorization"] = f"Bearer {clean_tok}"
     text = f"{title}\n{body}" + (f"\n{url}" if url else "")
     return ntfy_url, text.encode("utf-8"), headers
 

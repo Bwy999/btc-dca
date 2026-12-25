@@ -1,8 +1,11 @@
 <!doctype html>
-<!-- BUILD: 2.5.6-20261221 · SATS-GARDEN-V2.5.6 -->
+<!-- BUILD: 2.6.0-20261222 · SATS-GARDEN-V2.6.0 -->
 <html lang="zh-CN">
 <head>
+  <link rel="canonical" href="https://9992100.xyz/btc/old-coins.html" />
+  <meta name="description" content="按币龄、转移数量和日期筛选比特币老币异动，查看历史分布与转移后的价格表现。" />
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta name="color-scheme" content="light dark" />
@@ -10,8 +13,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
   <meta name="theme-color" content="#0A0A0A" />
-  <meta name="old-coins-build" content="2.5.6-20261221" />
-  <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0d0f13":"#f3f4f6");})();</script>
+  <meta name="old-coins-build" content="2.6.0-20261222" />
+  <script>(function(){var q=/(?:^\?|&)lang=(en|zh)(?:&|$)/i.exec(location.search||""),l=q?q[1].toLowerCase():null;if(!l){try{l=localStorage.getItem("btc_lang_v1")}catch(e){}}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0d0f13":"#f3f4f6");})();</script>
   <title>老比特币异动筛选器 · Sats Garden</title>
   <meta property="og:title" content="老比特币异动筛选器 · Sats Garden" />
   <meta property="og:image" content="https://9992100.xyz/btc/docs/cover.jpg" />
@@ -53,14 +56,11 @@
     .num{font-variant-numeric:tabular-nums lining-nums}
     .hdr{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--hair);padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
     .hdr-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
-    .bmark{width:30px;height:30px;border-radius:50%;background:var(--orange);color:#fff;font-weight:800;font-size:16px;display:inline-flex;align-items:center;justify-content:center}
-    .btitle{font-size:15px;font-weight:750;line-height:1.2}.bsub{font-size:11px;color:var(--ink3)}
-    .hdr-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .btitle{font-size:15px;font-weight:750;line-height:1.2}.bsub{font-size:12px;color:var(--ink3)}
     .lang-seg{display:inline-flex;align-items:center;padding:2px;border-radius:999px;background:var(--fill);border:1px solid var(--hair)}
     .lang-seg button{border:0;background:transparent;color:var(--ink2);border-radius:999px;padding:4px 10px;min-width:34px;min-height:32px;font:inherit;font-size:12px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
     .lang-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-    .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--fill);color:var(--ink2)}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--fill);color:var(--ink2)}
     .badge.ok{background:var(--green-soft);color:var(--green)}.badge.warn{background:var(--amber-soft);color:var(--amber)}.badge.bad{background:var(--red-soft);color:var(--red)}
     .badge i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
     .wrap{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-direction:column;gap:14px}
@@ -76,9 +76,9 @@
     .inp{height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--hair2);background:var(--card);color:var(--ink);font:inherit;font-size:13px;outline:none}
     .inp:focus{border-color:var(--blue)}
     @media (max-width:768px){.inp,#sortSel{font-size:16px!important}}
-    .inp-wrap{position:relative;display:inline-flex;align-items:center;min-width:170px;flex:1;max-width:250px}
-    .inp-wrap .inp{width:100%;padding-right:46px}
-    .inp-unit{position:absolute;right:10px;font-size:11px;font-weight:600;color:var(--ink3);pointer-events:none}
+    .inp-wrap{position:relative;display:inline-flex;align-items:center;min-width:0;flex:1 1 132px;max-width:250px}
+    .inp-wrap .inp{width:100%;min-width:0;padding-right:40px}
+    .inp-unit{position:absolute;right:10px;font-size:12px;font-weight:600;color:var(--ink3);pointer-events:none}
     .chips{display:flex;flex-wrap:wrap;gap:6px}
     .chip{border:1px solid var(--hair);background:var(--fill);color:var(--ink2);border-radius:8px;padding:6px 11px;min-height:34px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
     .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
@@ -86,17 +86,17 @@
     .btn{height:38px;padding:0 16px;border-radius:10px;border:0;font:inherit;font-size:13px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-blue{background:var(--blue);color:#fff}.btn-green{background:var(--green);color:#fff}.btn-ghost{background:var(--fill);color:var(--ink)}
     .preset{width:100%;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid rgba(37,99,235,.22);background:rgba(37,99,235,.06);color:var(--ink);font:inherit;cursor:pointer;margin-bottom:7px}
-    .preset b{display:block;font-size:12.5px;font-weight:650}.preset small{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
+    .preset b{display:block;font-size:12.5px;font-weight:650}.preset small{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
     .preset.on{background:var(--blue);color:#fff;border-color:var(--blue)}.preset.on small{color:rgba(255,255,255,.82)}
     .qstrip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;padding-left:110px;margin-top:2px}
     @media (max-width:640px){.flab{width:100%}.qstrip{padding-left:0}}
-    .hint{font-size:11px;color:var(--ink3);line-height:1.45}.hint.warn{color:var(--amber)}
+    .hint{font-size:12px;color:var(--ink3);line-height:1.45}.hint.warn{color:var(--amber)}
     .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
     @media (min-width:860px){.kpis{grid-template-columns:repeat(4,1fr)}}
     .kpi{background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow)}
-    .kpi small{display:block;font-size:11.5px;color:var(--ink3);font-weight:500}
+    .kpi small{display:block;font-size:12px;color:var(--ink3);font-weight:500}
     .kpi b{display:block;font-size:21px;font-weight:800;margin:6px 0 4px;letter-spacing:-.02em}
-    .kpi span{display:block;font-size:11.5px;color:var(--ink2)}
+    .kpi span{display:block;font-size:12px;color:var(--ink2)}
     .modes{display:inline-flex;gap:5px}
     .mbtn{width:34px;height:32px;border-radius:8px;border:1px solid var(--hair);background:var(--card);color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
     .mbtn.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
@@ -125,38 +125,71 @@
     .mpanel h3{font-size:15px;margin-bottom:12px}.mpanel .inp{width:100%;margin-bottom:12px}
     .toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--card);padding:8px 16px;border-radius:999px;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
     .toast.show{opacity:1}
-  </style>
+  
+
+@media(max-width:640px){
+ .wrap{padding-inline:12px}.card{padding:16px 14px}
+ .grid-filter,.grid-filter>div,.frow{min-width:0}
+ .frow[data-rid]{display:grid;grid-template-columns:auto minmax(0,1fr) 36px}
+ .frow[data-rid] .flab,.frow[data-rid] .qstrip{grid-column:1/-1}
+ .frow[data-rid] .inp-wrap{max-width:none}
+ .frow[data-rid] .rdel{padding:0;justify-content:center}
+ .frow[data-rid] .rop{padding-inline:6px}
+ .frow[data-rid] .rval{appearance:textfield;padding-left:6px}
+ .frow[data-rid] .rval::-webkit-inner-spin-button{appearance:none;margin:0}
+ .frow input[type=date]{min-width:0;max-width:calc(50% - 17px);padding-inline:4px}
+ .frow select{min-width:0;max-width:100%}
+}
+
+
+/* Shared secondary navigation. Page metrics stay in the scrolling body. */
+.sg-return{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;white-space:nowrap;color:inherit;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:-.3px}
+.sg-return svg{width:15px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sg-return img{width:23px;height:23px;border-radius:6px}
+.sg-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+.sg-tools button{cursor:pointer;color:inherit}
+.sg-tools>button{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;min-height:36px;min-width:36px;padding:0 9px;font:600 13px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:0;background:var(--fill)}
+.sg-tools .sg-lang{display:flex;align-items:center;padding:2px;border-radius:11px;gap:0;min-height:36px;background:var(--fill);border:0}
+.sg-tools .sg-lang button{border-radius:9px;min-width:32px;min-height:32px;height:32px;font-size:12px;padding:0 6px;font-weight:600}
+.sg-tools .sg-lang .on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0001}
+.sg-top{display:flex;justify-content:space-between;align-items:center;min-height:54px;gap:6px}
+@media(max-width:360px){.sg-return{font-size:14px;gap:4px}.sg-tools{gap:4px}.sg-tools>button{padding:0 6px}}
+
+.hdr-in.sg-top{padding-block:0;flex-wrap:nowrap}
+.sg-old-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sg-old-title h1{font-size:20px;line-height:1.35;letter-spacing:-.4px;overflow-wrap:anywhere}
+.sg-old-title #refreshBtn{flex:none;color:var(--blue);background:var(--card);border:0;border-radius:10px;min-height:36px;padding:0 10px}
+.sg-old-main .bsub{font-size:12px;line-height:1.5;color:var(--ink2);margin:5px 0 9px}
+.sg-old-main .badge{line-height:1.5;white-space:normal;max-width:100%}
+.sg-tools #themeBtn{font-size:17px}
+#filterHeading span{display:block;line-height:1.5;margin:6px 0 0;color:var(--ink2)}
+
+</style>
 </head>
 <body>
   <header class="hdr">
-    <div class="hdr-in">
-      <a class="brand" href="./index.html">
-        <span class="bmark" aria-hidden="true">₿</span>
-        <div>
-          <div class="btitle">老比特币异动筛选器</div>
-          <div class="bsub">Bitview 公开全历史数据（2011 至今） · Sats Garden</div>
-        </div>
-      </a>
-      <div class="hdr-act">
-        <span class="badge warn" id="netBadge"><i></i><span id="netText">同步中…</span></span>
-        <div class="lang-seg" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh">中</button><button type="button" data-lang-btn="en">EN</button></div>
-        <button type="button" class="chip" id="refreshBtn">更新数据</button>
-        <button type="button" class="chip" id="themeBtn" aria-label="切换主题">☾</button>
-        <a class="chip" id="backHomeBtn" href="./index.html">返回首页</a>
-      </div>
+    <div class="hdr-in sg-top">
+      <a class="sg-return" id="backHomeBtn" href="./index.html"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m13 3-7 7 7 7"/></svg><img alt="" width="23" height="23" src="./btc-logo.png"><span translate="no">Sats Garden</span></a>
+      <div class="sg-tools"><div class="lang-seg sg-lang" translate="no" role="group" aria-label="语言 Language"><button type="button" data-lang-btn="zh" translate="no">中</button><button type="button" data-lang-btn="en" translate="no">EN</button></div><button type="button" class="chip" id="themeBtn" aria-label="切换主题">☾</button></div>
     </div>
   </header>
 
   <main class="wrap">
+    <div class="sg-old-main">
+      <div class="sg-old-title"><h1 class="btitle">老比特币异动筛选器</h1><button type="button" class="chip" id="refreshBtn">更新数据</button></div>
+      <div class="bsub">Bitview 公开全历史数据（2011 至今） · Sats Garden</div>
+      <span class="badge warn" id="netBadge"><i></i><span id="netText">同步中…</span></span>
+    </div>
     <!-- 1. 高级筛选 -->
     <section class="card">
       <div class="card-hd">
-        <h1 id="filterHeading">高级筛选 <span style="font-size:11.5px;font-weight:500;color:var(--ink3);margin-left:6px;">多条件 AND 组合 · 支持 2011 年至今任意日历区间</span></h1>
+        <h1 id="filterHeading">高级筛选 <span style="font-size:12px;font-weight:500;color:var(--ink2);margin-left:0;">多条件 AND 组合 · 支持 2011 年至今任意日历区间</span></h1>
         <div class="chips" id="quickRanges">
           <button type="button" class="chip" data-r="30">近 30 天</button>
           <button type="button" class="chip" data-r="90">近 90 天</button>
           <button type="button" class="chip on" data-r="365">近 1 年</button>
           <button type="button" class="chip" data-r="1095">近 3 年</button>
+          <button type="button" class="chip" data-r="2026">2026 年</button>
           <button type="button" class="chip" data-r="2025">2025 年</button>
           <button type="button" class="chip" data-r="2024">2024 年</button>
           <button type="button" class="chip" data-r="2021">2021 年</button>
@@ -365,7 +398,7 @@
     function cssv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
     function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 2200); }
     function fmtUsd(v) { if (v == null || !isFinite(v)) return "—"; var a = Math.abs(v); return (v < 0 ? "−" : "") + "$" + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "K" : Math.round(a)); }
-    function fmtBtc(v) { return Math.round(v).toLocaleString("en-US"); }
+    function fmtBtc(v) { return isFinite(v) ? Math.round(v).toLocaleString("en-US") : "0"; }
     function fmtPrice(p) { if (!(p > 0) || !isFinite(p)) return "—"; return p < 100 ? p.toFixed(2) : Math.round(p).toLocaleString("en-US"); }
     function profitLabel(pm) {
       if (pm === "24h" || pm === "lth_realized_profit_sum_24h") return "lth_realized_profit_sum_24h";
@@ -472,8 +505,43 @@
       return out;
     }
 
+    function isYearChip(r) { return /^\d{4}$/.test(r) && +r >= 2011; }
+
+    function syncYearChips(rows) {
+      var bar = $("quickRanges");
+      if (!bar || !Array.isArray(rows) || !rows.length) return;
+      var seen = {}, yrs = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i], d = typeof r === "string" ? r : (Array.isArray(r) ? r[0] : (r && r.d));
+        if (typeof d !== "string" || d.length < 4) continue;
+        var y = +d.slice(0, 4);
+        if (y > 2026 && isFinite(y) && !seen[y]) { seen[y] = 1; yrs.push(y); }
+      }
+      if (!yrs.length) return;
+      yrs.sort(function (a, b) { return a - b; });
+      for (var k = 0; k < yrs.length; k++) {
+        var yNum = yrs[k], yr = String(yNum);
+        if (bar.querySelector && bar.querySelector('[data-r="' + yr + '"]')) continue;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        if (btn.setAttribute) btn.setAttribute("data-r", yr);
+        if (btn.dataset) btn.dataset.r = yr;
+        btn.textContent = en() ? yr : (yr + " 年");
+        var chips = bar.querySelectorAll ? bar.querySelectorAll("[data-r]") : (bar.children || []), ref = null;
+        for (var ci = 0; ci < chips.length; ci++) {
+          var dr = (chips[ci].getAttribute && chips[ci].getAttribute("data-r")) || (chips[ci].dataset && chips[ci].dataset.r) || "";
+          if (isYearChip(dr) && +dr < yNum) { ref = chips[ci]; break; }
+        }
+        var anchor = ref || (bar.querySelector && (bar.querySelector('[data-r="2026"]') || bar.querySelector('[data-r="all"]'))) || null;
+        if (bar.insertBefore) bar.insertBefore(btn, anchor);
+        else if (bar.appendChild) bar.appendChild(btn);
+      }
+    }
+
     function unpackLocal(j) {
-      if (!j || j.v !== 1 || !Array.isArray(j.rows) || j.rows.length < 100) return null;
+      if (!j || j.v !== 1 || !Array.isArray(j.rows) || !j.rows.length) return null;
+      syncYearChips(j.rows);
       return j.rows.map(function (r) { return { d: r[0], p: r[1], pc: r[2], w: r[3], pr: r[4], c: r[5] }; });
     }
 
@@ -579,17 +647,19 @@
 
     function initDatesIfEmpty() {
       if (!ROWS.length) return;
-      var last = ROWS[ROWS.length - 1].d;
-      $("dateStart").min = "2011-01-01"; $("dateStart").max = last;
-      $("dateEnd").min = "2011-01-01"; $("dateEnd").max = last;
-      if (!S.end || S.end > last) S.end = last;
+      syncYearChips(ROWS);
+      var last = ROWS[ROWS.length - 1].d, maxDay = last.slice(0, 4) + "-12-31";
+      $("dateStart").min = "2011-01-01"; $("dateStart").max = maxDay;
+      $("dateEnd").min = "2011-01-01"; $("dateEnd").max = maxDay;
+      if (!S.end) S.end = last;
       if (!S.start) S.start = ROWS[Math.max(0, ROWS.length - 365)].d;
       $("dateStart").value = S.start; $("dateEnd").value = S.end;
     }
 
     function oldVol(row) {
-      var minYr = AGE_MIN[S.ageKey] || 3, s = 0;
-      for (var i = 0; i < COHORTS.length; i++) if (COHORTS[i].m >= minYr) s += row.c[i];
+      var minYr = AGE_MIN[S.ageKey] || 3, s = 0, arr = row && row.c;
+      if (!Array.isArray(arr)) return 0;
+      for (var i = 0; i < COHORTS.length; i++) if (COHORTS[i].m >= minYr) s += (+arr[i] || 0);
       return s;
     }
     function fieldVal(row, f) { return f === "oldVol" ? oldVol(row) : f === "whaleDelta" ? row.w : f === "lthProfit" ? row.pr : row.pc; }
@@ -617,7 +687,7 @@
         return '<div class="frow" data-rid="' + esc(r.id) + '"><span class="flab">' + esc(E ? m.en : m.l) + '</span>'
           + '<select class="inp rop"><option value="gt"' + (r.op === "gt" ? " selected" : "") + '>' + (E ? ">" : "大于") + '</option><option value="lt"' + (r.op === "lt" ? " selected" : "") + '>' + (E ? "<" : "小于") + '</select>'
           + '<span class="inp-wrap"><input type="number" step="any" value="' + (+r.v || 0) + '" class="inp num rval" /><span class="inp-unit">' + esc(m.u) + '</span></span>'
-          + '<button type="button" class="chip rdel" style="height:36px;color:var(--red);">✕</button>' + q + '</div>';
+          + '<button type="button" class="chip rdel" aria-label="' + (E ? "Remove filter" : "移除筛选条件") + '" style="height:36px;color:var(--red);">✕</button>' + q + '</div>';
       }).join("");
       var minYr = AGE_MIN[S.ageKey] || 3, act = COHORTS.filter(function (c) { return c.m >= minYr; });
       $("ageHint").textContent = E
@@ -627,6 +697,7 @@
 
     function compute() {
       if (!ROWS.length) return;
+      hover = -1;
       var E = en();
       var byDate = {};
       for (var di = 0; di < ROWS.length; di++) byDate[ROWS[di].d] = ROWS[di];
@@ -655,8 +726,8 @@
 
       var hitVol = HITS.reduce(function (a, x) { return a + x.ov; }, 0);
       var allVol = SCOPED.reduce(function (a, x) { return a + x.ov; }, 0);
-      var wSum = HITS.reduce(function (a, x) { return a + x.w; }, 0);
-      var pSum = HITS.reduce(function (a, x) { return a + x.pr; }, 0);
+      var wSum = HITS.reduce(function (a, x) { return a + (+x.w || 0); }, 0);
+      var pSum = HITS.reduce(function (a, x) { return a + (+x.pr || 0); }, 0);
       $("kVol").textContent = fmtBtc(hitVol) + " BTC";
       $("kVolSub").textContent = (E ? "Share of range old-coin flow: " : "占同期老币总移动量的 ") + (allVol > 0 ? (hitVol / allVol * 100).toFixed(1) : "0.0") + "%";
       $("kDays").textContent = HITS.length + (E ? " days" : " 天");
@@ -681,7 +752,7 @@
       var minYr = AGE_MIN[S.ageKey] || 3, cTotals = [];
       COHORTS.forEach(function (c, idx) {
         if (c.m < minYr) return;
-        cTotals.push({ l: c.l, s: HITS.reduce(function (a, x) { return a + x.c[idx]; }, 0) });
+        cTotals.push({ l: c.l, s: HITS.reduce(function (a, x) { return a + (+(x.c && x.c[idx]) || 0); }, 0) });
       });
       var mx = Math.max.apply(null, [1].concat(cTotals.map(function (x) { return x.s; })));
       $("sumBars").innerHTML = cTotals.map(function (x) {
@@ -693,22 +764,36 @@
     }
 
     function drawChart() {
-      var cv = $("cv"), box = $("cvWrap"), W = box.clientWidth, H = box.clientHeight;
-      if (!W || !H || !SCOPED.length) return;
       var E = en();
+      if (!SCOPED.length) {
+        cvMap = null; hover = -1;
+        $("cvTip").textContent = E ? "No daily data in selected range" : "所选区间暂无日度数据";
+      }
+      var cv = $("cv"), box = $("cvWrap"), W = box.clientWidth, H = box.clientHeight;
+      if (!W || !H) return;
       var dpr = Math.min(3, window.devicePixelRatio || 1);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      if (!SCOPED.length) {
+        g.fillStyle = cssv("--ink3");
+        g.font = "12px -apple-system,system-ui,sans-serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(E ? "No daily data in selected range" : "所选区间暂无日度数据", W / 2, H / 2);
+        return;
+      }
       var n = SCOPED.length, padL = 46, padR = 50, padT = 10, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
+      if (pw <= 4 || ph <= 4) { cvMap = null; return; }
       var vmax = 1, pmin = Infinity, pmax = 0;
       for (var i = 0; i < n; i++) {
-        if (SCOPED[i].ov > vmax) vmax = SCOPED[i].ov;
-        if (SCOPED[i].p > 0) { if (SCOPED[i].p < pmin) pmin = SCOPED[i].p; if (SCOPED[i].p > pmax) pmax = SCOPED[i].p; }
+        var ov = +SCOPED[i].ov || 0;
+        if (ov > vmax) vmax = ov;
+        var sp = +SCOPED[i].p;
+        if (isFinite(sp) && sp > 0) { if (sp < pmin) pmin = sp; if (sp > pmax) pmax = sp; }
       }
       vmax *= 1.08;
-      var hasPrice = isFinite(pmin) && pmin > 0 && pmax > 0;
+      var hasPrice = isFinite(pmin) && isFinite(pmax) && pmin > 0 && pmax > 0;
       var lmin = hasPrice ? Math.log(pmin * 0.92) : 0, lmax = hasPrice ? Math.log(pmax * 1.08) : 1, spanL = (lmax - lmin) || 1;
-      var bw = pw / n, X = function (k) { return padL + k * bw; }, YV = function (v) { return padT + ph - (v / vmax) * ph; }, YP = function (p) { return p > 0 ? padT + ph - (Math.log(p) - lmin) / spanL * ph : NaN; };
+      var bw = pw / n, X = function (k) { return padL + k * bw; }, YV = function (v) { var fv = isFinite(v) && v > 0 ? v : 0; return padT + ph - (fv / vmax) * ph; }, YP = function (p) { return (isFinite(p) && p > 0) ? padT + ph - (Math.log(p) - lmin) / spanL * ph : NaN; };
       var ink = cssv("--ink"), ink3 = cssv("--ink3"), hair = cssv("--hair"), red = cssv("--red");
 
       g.font = "10px -apple-system,system-ui,sans-serif"; g.textBaseline = "middle";
@@ -719,7 +804,8 @@
       }
       g.textAlign = "left";
       if (hasPrice) {
-        [pmin, Math.sqrt(pmin * pmax), pmax].forEach(function (px) {
+        var pTicks = pmax > pmin * 1.001 ? [pmin, Math.sqrt(pmin * pmax), pmax] : [pmin];
+        pTicks.forEach(function (px) {
           g.fillText(px >= 1000 ? "$" + Math.round(px / 1000) + "K" : px < 100 ? "$" + px.toFixed(2) : "$" + Math.round(px), padL + pw + 6, YP(px));
         });
       }
@@ -727,30 +813,42 @@
       // Bars
       for (i = 0; i < n; i++) {
         var row = SCOPED[i], y1 = YV(row.ov), h = Math.max(1, padT + ph - y1);
+        var fullW = Math.max(1, bw - (bw > 3 ? 0.8 : 0)), barW = Math.min(40, fullW), barX = X(i) + (bw - barW) / 2;
         g.fillStyle = row.hit ? red : "rgba(148,163,184,0.42)";
         g.globalAlpha = hover === i ? 1 : (row.hit ? 0.9 : 0.7);
-        g.fillRect(X(i), y1, Math.max(1, bw - (bw > 3 ? 0.8 : 0)), h);
+        g.fillRect(barX, y1, barW, h);
       }
       g.globalAlpha = 1;
 
       // BTC log price line
       if (hasPrice) {
         g.strokeStyle = ink; g.lineWidth = 1.6; g.lineJoin = "round"; g.beginPath();
-        var penDown = false;
+        var penDown = false, pts = [];
         for (i = 0; i < n; i++) {
-          var rp = SCOPED[i].p;
-          if (!(rp > 0)) { penDown = false; continue; }
+          var rp = +SCOPED[i].p;
+          if (!(rp > 0) || !isFinite(rp)) { penDown = false; continue; }
           var cx = X(i) + bw / 2, cy = YP(rp);
+          pts.push([cx, cy]);
           if (penDown) g.lineTo(cx, cy); else { g.moveTo(cx, cy); penDown = true; }
         }
         g.stroke();
+        if (pts.length === 1) {
+          g.fillStyle = ink; g.beginPath(); g.arc(pts[0][0], pts[0][1], 3, 0, Math.PI * 2); g.fill();
+        }
       }
 
       // X axis
       g.fillStyle = ink3; g.textBaseline = "alphabetic";
-      g.textAlign = "left"; g.fillText(SCOPED[0].d.slice(0, 7), padL, H - 5);
-      g.textAlign = "center"; g.fillText(SCOPED[n >> 1].d.slice(0, 7), padL + pw / 2, H - 5);
-      g.textAlign = "right"; g.fillText(SCOPED[n - 1].d.slice(0, 7), padL + pw, H - 5);
+      if (n === 1) {
+        g.textAlign = "center"; g.fillText(SCOPED[0].d, padL + pw / 2, H - 5);
+      } else if (n === 2) {
+        g.textAlign = "left"; g.fillText(SCOPED[0].d, padL, H - 5);
+        g.textAlign = "right"; g.fillText(SCOPED[1].d, padL + pw, H - 5);
+      } else {
+        g.textAlign = "left"; g.fillText(SCOPED[0].d.slice(0, 7), padL, H - 5);
+        g.textAlign = "center"; g.fillText(SCOPED[n >> 1].d.slice(0, 7), padL + pw / 2, H - 5);
+        g.textAlign = "right"; g.fillText(SCOPED[n - 1].d.slice(0, 7), padL + pw, H - 5);
+      }
 
       var ix = hover >= 0 && hover < n ? hover : n - 1, cur = SCOPED[ix];
       if (hover >= 0 && hover < n) {
@@ -811,6 +909,12 @@
       });
       if (!en()) return;
       document.title = "Old Bitcoin Movement Screener · Sats Garden";
+      var md = document.querySelector('meta[name="description"]');
+      if (md) md.setAttribute("content", "Screen Bitcoin old-coin movements by coin age, transfer volume, and date, with historical distribution and post-transfer price performance.");
+      var ogt = document.querySelector('meta[property="og:title"]');
+      if (ogt) ogt.setAttribute("content", document.title);
+      var ls = document.querySelector(".lang-seg");
+      if (ls) ls.setAttribute("aria-label", "Language");
       var mapText = {
         "老比特币异动筛选器": "Old Bitcoin Movement Screener",
         "Bitview 公开全历史数据（2011 至今） · Sats Garden": "Bitview Public Full History (2011–Present) · Sats Garden",
@@ -818,7 +922,7 @@
         "更新数据": "Update",
         "返回首页": "Back",
         "近 30 天": "30D", "近 90 天": "90D", "近 1 年": "1Y", "近 3 年": "3Y",
-        "2025 年": "2025", "2024 年": "2024", "2021 年": "2021", "全部 (2011–今)": "All (2011–Now)",
+        "2026 年": "2026", "2025 年": "2025", "2024 年": "2024", "2021 年": "2021", "全部 (2011–今)": "All (2011–Now)",
         "筛选时间范围": "Date range", "至": "to",
         "老币币龄档位": "Coin age tier",
         "≥ 1 年": "≥ 1Y", "≥ 2 年": "≥ 2Y", "≥ 3 年（经典老币）": "≥ 3Y (Classic)",
@@ -847,7 +951,7 @@
         "保存当前筛选条件": "Save current filter", "取消": "Cancel", "保存": "Save"
       };
       var fh = $("filterHeading");
-      if (fh) fh.innerHTML = 'Filter Rules <span style="font-size:11.5px;font-weight:500;color:var(--ink3);margin-left:6px;">Multi-rule AND · Any calendar range since 2011</span>';
+      if (fh) fh.innerHTML = 'Filter Rules <span style="font-size:12px;font-weight:500;color:var(--ink2);margin-left:0;">Multi-rule AND · Any calendar range since 2011</span>';
       var presetsEn = {
         rec5k: ["> 5,000 BTC Old Coins + Profit > $300M (Recommended)", "≥3Y > 5,000 BTC · LTH profit > $300M"],
         gt10k: ["> 10,000 BTC Large Movement", "≥3Y > 10,000 BTC · LTH profit > $300M"],
@@ -869,7 +973,9 @@
       var n;
       while ((n = w.nextNode())) {
         var t = n.nodeValue.trim();
-        if (t && mapText[t]) n.nodeValue = n.nodeValue.replace(t, mapText[t]);
+        if (!t) continue;
+        if (mapText[t]) n.nodeValue = n.nodeValue.replace(t, mapText[t]);
+        else if (/^\d{4}\s*年$/.test(t)) n.nodeValue = n.nodeValue.replace(t, t.slice(0, 4));
       }
     }
 
@@ -878,19 +984,32 @@
       var lb = e.target.closest && e.target.closest("[data-lang-btn]");
       if (lb && lb.dataset.langBtn !== (window.BTC_LANG || "zh")) {
         try { localStorage.setItem("btc_lang_v1", lb.dataset.langBtn); } catch (_) {}
-        location.reload();
+        if (/(?:^\?|&)lang=/i.test(location.search || "")) {
+          var u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.toString());
+        } else {
+          location.reload();
+        }
       }
     });
     $("quickRanges").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-r]"); if (!b || !ROWS.length) return;
+      var b = e.target.closest("[data-r]"); if (!b) return;
+      var r = b.dataset.r;
+      if (!ROWS.length && r !== "all" && !isYearChip(r)) return;
       document.querySelectorAll("#quickRanges [data-r]").forEach(function (x) { x.classList.toggle("on", x === b); });
-      var r = b.dataset.r, last = ROWS[ROWS.length - 1].d, first = ROWS[0].d;
-      if (r === "all") { S.start = "2011-01-01"; S.end = last; if (!hasFullHistory) loadFullHistory(); }
-      else if (r === "2025") { S.start = "2025-01-01"; S.end = "2025-12-31"; if ("2025-01-01" < first && !hasFullHistory) loadFullHistory(); }
-      else if (r === "2024") { S.start = "2024-01-01"; S.end = "2024-12-31"; if ("2024-01-01" < first && !hasFullHistory) loadFullHistory(); }
-      else if (r === "2021") { S.start = "2021-01-01"; S.end = "2021-12-31"; if (!hasFullHistory) loadFullHistory(); }
-      else { S.end = last; S.start = ROWS[Math.max(0, ROWS.length - (+r))].d; }
-      $("dateStart").value = S.start; $("dateEnd").value = S.end; compute();
+      var last = ROWS.length ? ROWS[ROWS.length - 1].d : "", first = ROWS.length ? ROWS[0].d : "";
+      if (r === "all") {
+        S.start = "2011-01-01"; if (last) S.end = last;
+        if (!hasFullHistory) loadFullHistory();
+      } else if (isYearChip(r)) {
+        S.start = r + "-01-01"; S.end = r + "-12-31";
+        if (first && S.start < first && !hasFullHistory) loadFullHistory();
+      } else {
+        S.end = last; S.start = ROWS[Math.max(0, ROWS.length - (+r))].d;
+        if (+r > ROWS.length && !hasFullHistory) loadFullHistory();
+      }
+      if (S.start) $("dateStart").value = S.start;
+      if (S.end) $("dateEnd").value = S.end;
+      if (ROWS.length) compute();
     });
     $("ageBar").addEventListener("click", function (e) {
       var b = e.target.closest("[data-age]"); if (!b) return;
@@ -932,6 +1051,7 @@
     });
     $("resetBtn").addEventListener("click", function () {
       if (ROWS.length) { S.end = ROWS[ROWS.length - 1].d; S.start = ROWS[Math.max(0, ROWS.length - 365)].d; $("dateStart").value = S.start; $("dateEnd").value = S.end; }
+      document.querySelectorAll("#quickRanges [data-r]").forEach(function (x) { x.classList.toggle("on", x.dataset.r === "365"); });
       applyPreset("rec5k"); toast(en() ? "Reset" : "已重置");
     });
     $("hotPresets").addEventListener("click", function (e) { var b = e.target.closest("[data-preset]"); if (b) applyPreset(b.dataset.preset); });
@@ -941,7 +1061,7 @@
       var tr = e.target.closest("[data-dd]"); if (!tr) return;
       var row = ROWS.filter(function (x) { return x.d === tr.dataset.dd; })[0]; if (!row) return;
       $("detailTitle").textContent = row.d + (en() ? " Breakdown by Coin Age (BTC $" : " 各币龄老币移动拆解（BTC $") + fmtPrice(row.p) + (en() ? ")" : "）");
-      $("detailGrid").innerHTML = COHORTS.map(function (c, i) { return '<div class="dcell"><small>' + esc(c.l) + '</small><b>' + fmtBtc(row.c[i]) + ' BTC</b></div>'; }).join("");
+      $("detailGrid").innerHTML = COHORTS.map(function (c, i) { return '<div class="dcell"><small>' + esc(c.l) + '</small><b>' + fmtBtc(+(row.c && row.c[i]) || 0) + ' BTC</b></div>'; }).join("");
       $("detailCard").hidden = false;
     });
     $("closeDetail").addEventListener("click", function () { $("detailCard").hidden = true; });
@@ -1000,9 +1120,13 @@
     window.addEventListener("pageshow", function (e) { if (e.persisted) loadData(false); });
     var cv = $("cv");
     function pick(ev) {
-      if (!cvMap) return;
-      var rc = cv.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rc.left;
-      hover = Math.max(0, Math.min(cvMap.n - 1, Math.floor((x - cvMap.padL) / cvMap.bw)));
+      if (!cvMap || !cvMap.n || !(cvMap.bw > 0)) return;
+      var pt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
+      if (pt == null || !isFinite(pt.clientX)) return;
+      var rc = cv.getBoundingClientRect(), x = pt.clientX - rc.left;
+      var idx = Math.floor((x - cvMap.padL) / cvMap.bw);
+      if (!isFinite(idx)) return;
+      hover = Math.max(0, Math.min(cvMap.n - 1, idx));
       drawChart();
     }
     function clearPick() { if (hover !== -1) { hover = -1; drawChart(); } }

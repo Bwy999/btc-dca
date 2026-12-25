@@ -136,3 +136,27 @@ assert.equal(api.efSeries(packed,packed.d.length+1),null);
 const reordered=api.pack({days:[rawDays[1],rawDays[0],rawDays[1],{date:'2026-12-19',netFlowUsd:123},{date:'2026-12-32',netFlowUsd:1}]});
 assert.deepEqual(Array.from(reordered.d),rawDays.slice(0,2).map(x=>x.date));
 console.log('ETF dual chart: 5/20/60 sessions, totals, disclosure gaps, order and duplicates passed');
+
+for(const n of [5,20,60]){
+ const bar=api.efPerDay(packed,n);
+ assert.equal(bar.days.length,n);
+ assert.equal(bar.days[0],packed.d.at(-n));
+ assert.equal(bar.values.at(-1).t,packed.t.at(-1));
+ assert.equal(bar.values[0].i,packed.i.at(-n));
+ assert.equal(bar.totals.t,bar.totals.i+bar.totals.f+bar.totals.o);
+ assert.equal(bar.totals.t,api.efSeries(packed,n).by.t.total);
+}
+const partly=api.efPerDay(gap,20);
+assert.equal(partly.values.at(-6).o,null);
+assert.equal(partly.totals.o,null);
+assert.equal(partly.values.at(-1).f,packed.f.at(-1));
+console.log("PASS daily ETF flows: actual sessions, no second differencing, sparse values");
+
+const pendingDay={...packed,provisional:packed.d.map((_,i)=>i===packed.d.length-1)};
+assert.equal(api.efPerDay(pendingDay,5).values.at(-1).provisional,true);
+assert.equal(api.pickReported(pendingDay,packed),packed);
+assert.equal(api.pickReported(packed,pendingDay),packed);
+const oldDay={...packed,d:packed.d.slice(0,-1)};
+assert.equal(api.pickReported(oldDay,pendingDay),pendingDay);
+assert.equal(api.pickReported(pendingDay,oldDay),pendingDay);
+console.log("PASS daily ETF provisional and cache priority");

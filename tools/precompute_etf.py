@@ -51,6 +51,7 @@ def compact_days(raw_days):
             "date": str(x["date"]),
             "netFlowUsd": round(nf),
             "perEtfUsd": {},
+            **({"provisional": True} if x.get("provisional") else {}),
         }
         if isinstance(per.get("IBIT"), (int, float)):
             row["perEtfUsd"]["IBIT"] = round(per["IBIT"])
@@ -202,6 +203,7 @@ def parse_farside_html(html):
             "date": iso,
             "netFlowUsd": total_usd,
             "perEtfUsd": per,
+            "provisional": any(x is None for x in ticker_cells),
         })
     rows.sort(key=lambda r: r["date"])
     return rows
@@ -266,12 +268,11 @@ def main():
     added = 0
     try:
         f_html = fetch_text(FARSIDE_URL, accept="text/html", timeout=25)
-        f_rows = [r for r in parse_farside_html(f_html) if r["date"] > last_base_date]
+        f_rows = [r for r in parse_farside_html(f_html) if r["date"] > last_base_date or (r["date"] == last_base_date and days[-1].get("provisional"))]
         if f_rows:
             closes = fetch_recent_btc_closes()
-            last_close = next((r["btcCloseUsd"] for r in reversed(days) if r.get("btcCloseUsd")), 0)
             for r in f_rows:
-                px = closes.get(r["date"]) or last_close
+                px = closes.get(r["date"])
                 if px and px > 0:
                     r["btcCloseUsd"] = round(px, 2)
                 days.append(r)
@@ -279,10 +280,17 @@ def main():
     except Exception as e:
         print(f"WARN: Farside backfill skipped ({e})", file=sys.stderr)
 
-    days.sort(key=lambda r: r["date"])
+    # Do not lose later sessions if the primary lags or Farside is temporarily down.
+    old = load_existing_days(out_path)
+    known = {r["date"]: r for r in days}
+    for r in old:
+        latest = known.get(r["date"])
+        if latest is None or (latest.get("provisional") and not r.get("provisional") and len(r["perEtfUsd"]) == 2):
+            known[r["date"]] = r
+    days = sorted(known.values(), key=lambda r: r["date"])
     source_str = (
         "TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0) + Farside Investors"
-        if added > 0
+        if added > 0 or any(r["date"] > last_base_date for r in days)
         else "TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0)"
     )
 
