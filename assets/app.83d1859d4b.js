@@ -1,4 +1,3 @@
-/* V25 execution domain. Device-local only; full ledger schema remains untouched. */
 const EXEC_LIMITS=Object.freeze({base:1000,pull:700,ext:300});
 const EXEC_BACKUP_KEY="btc_v25_before_migration";
 let executionStorageOK=true,executionLastSaved=null;
@@ -77,7 +76,6 @@ function executionProject(){
 const view=executionView();
 if(S.executionV25&&S.executionV25.schema===1){
 S.month=mstr();S.bud={...view.bud};
-// An unresolved legacy counter can only reduce available budget, never release it.
 const rec=S.executionV25.reconcile;
 if(rec&&!rec.confirmed&&rec.month===S.month&&!view.ledger)Object.keys(EXEC_LIMITS).forEach(k=>S.bud[k]=Math.max(S.bud[k],Number.isFinite(+rec.before[k])?+rec.before[k]:0));
 }
@@ -112,7 +110,8 @@ const old=select.value;select.innerHTML=executionOptions(type.value,old);wrap.hi
 function executionBind(id,choice){
 const view=executionView(),r=view.rows.find(x=>x.id===id);if(!r||r.t==="base")return;
 if(choice!=="manual"&&!TR.some(t=>t.k===r.t&&String(t.p)===choice)){ntf("请选择一个档位或计划外买入");return}
-if(!confirm(`将 ¥${r.a} 关联为${choice==="manual"?"计划外买入":"回撤 "+Math.round(Number(choice)*100)+"% 档"}？不会新增交易或修改持仓。`))return;
+const isEn=typeof window!=="undefined"&&window.BTC_LANG==="en";
+if(!confirm(isEn?`Bind ¥${r.a} to ${choice==="manual"?"unplanned buy":"drawdown "+Math.round(Number(choice)*100)+"% tier"}? No new transaction will be added and holdings stay unchanged.`:`将 ¥${r.a} 关联为${choice==="manual"?"计划外买入":"回撤 "+Math.round(Number(choice)*100)+"% 档"}？不会新增交易或修改持仓。`))return;
 if(executionCommit(()=>{
 const binding={choice,fingerprint:executionFingerprint(r),audit:executionAudit("事后关联")};
 S.executionV25.bindings[id]=binding;
@@ -120,7 +119,8 @@ S.executionV25.events.push({at:Date.now(),type:"bind",id,choice});
 })){executionRefresh();ntf("归属已保存；事后关联不代表交易当时信号")}
 }
 function executionReconcile(){
-const view=executionView();if(!confirm(`按实际流水重新汇总本月：基础 ¥${view.bud.base}、回撤 ¥${view.bud.pull}、极端 ¥${view.bud.ext}。这可能释放旧计数占用的额度，请先核对是否缺少流水。旧计数保留在迁移备份中。确认采用？`))return;
+const view=executionView(),isEn=typeof window!=="undefined"&&window.BTC_LANG==="en";
+if(!confirm(isEn?`Rebuild this month's summary from actual records: Base ¥${view.bud.base}, Drawdown ¥${view.bud.pull}, Extreme ¥${view.bud.ext}? Verify no records are missing first. Previous counts remain in the migration backup. Confirm?`:`按实际流水重新汇总本月：基础 ¥${view.bud.base}、回撤 ¥${view.bud.pull}、极端 ¥${view.bud.ext}。这可能释放旧计数占用的额度，请先核对是否缺少流水。旧计数保留在迁移备份中。确认采用？`))return;
 if(executionCommit(()=>{const r=S.executionV25.reconcile;if(r)r.confirmed=true;S.executionV25.events.push({at:Date.now(),type:"reconcile",budget:view.bud})})){executionRefresh();ntf("已采用流水汇总；没有删除任何交易")}
 }
 function executionExportMigration(){
@@ -153,10 +153,10 @@ const messages=v.issues.slice();
 if(v.unknown.length)messages.push(`本月 ${v.unknown.length} 笔待确认归属，额外加仓提示暂缓`);
 status.textContent=messages.join("；");
 box.innerHTML=v.unknown.map(r=>`<article class="exec-row">
-<div class="exec-row-head"><strong>${esc(r.mo)} · ¥${esc(r.a)}</strong><span>${r.t==="ext"?"极端预备金":"回撤加仓"}</span></div>
-<p>成交 $${esc(r.p)} · ${Number(r.b).toFixed(8)} BTC</p>
-<div class="exec-controls"><select aria-label="${esc(r.mo)} ¥${esc(r.a)} 买入归属" data-exec-id="${esc(r.id)}">${executionOptions(r.t,r.executionChoice||"")}</select><button type="button" class="btn sm" data-exec-bind="${esc(r.id)}">确认归属</button></div>
-</article>`).join("");
+    <div class="exec-row-head"><strong>${esc(r.mo)} · ¥${esc(r.a)}</strong><span>${r.t==="ext"?"极端预备金":"回撤加仓"}</span></div>
+    <p>成交 $${esc(r.p)} · ${Number(r.b).toFixed(8)} BTC</p>
+    <div class="exec-controls"><select aria-label="${esc(r.mo)} ¥${esc(r.a)} 买入归属" data-exec-id="${esc(r.id)}">${executionOptions(r.t,r.executionChoice||"")}</select><button type="button" class="btn sm" data-exec-bind="${esc(r.id)}">确认归属</button></div>
+  </article>`).join("");
 box.querySelectorAll("[data-exec-bind]").forEach(button=>button.addEventListener("click",()=>{const select=[...box.querySelectorAll("[data-exec-id]")].find(x=>x.dataset.execId===button.dataset.execBind);if(select)executionBind(button.dataset.execBind,select.value)}));
 executionRenderSlotInput();
 }
@@ -420,8 +420,6 @@ const CUSTODY_API={fees:"https://bitview.space/api/v1/fees/recommended",mempool:
 const BITVIEW_OVERVIEW_SEED={schema:1,day:"2026-12-16",stamp:"2026-12-17T11:31:15Z",days:["2026-12-16"],phases:["deep_bear"],scores:[-2],sth:59513.11,trueMean:69891.92,active:77252.16,rarity:{coins:0,profit:0,capitulation:0,regret:0,exhaustion:0}};
 const BITVIEW_LTH_SEED={schema:1,day:"2026-12-16",stamp:"2026-12-17T11:31:15Z",days:["2026-12-16"],sopr:[0.780864],pl:[0.389848],cdd:[560356130.505]};
 const CUSTODY_SEED={schema:1,ts:1797507076680,fees:{fastestFee:3.0,halfHourFee:3.0,hourFee:1.0,economyFee:1.0,minimumFee:1.0},mempool:{count:112955,vsize:40379346,total_fee:8984777},difficulty:{progressPercent:37.8472,difficultyChange:2.4255,estimatedRetargetDate:1798242304220,remainingBlocks:1253}};
-// 冷启动保险层：仅在实时源和本机成功缓存都不可用时启用。
-// 数值来自 2026-08-21 已成功显示的最近有效快照；界面必须标注数据日，不得冒充实时值。
 const CHAIN_LAST_GOOD_SNAPSHOT={
 day:"2026-12-16",ts:Date.parse("2026-12-16T00:00:00Z"),
 metrics:{
@@ -453,10 +451,8 @@ const DAILY_KEY="btc_daily_v1",METRIC_HISTORY_CACHE_KEY="btc_metric_history_v1";
 const LEGACY_STATUS_HISTORY_KEY="btc_status_history_v1",PREV_STATUS_HISTORY_KEY="btc_indicator_history_v2",STATUS_HISTORY_KEY="btc_indicator_history_v3";
 const BINANCE_BASES=["https://data-api.binance.vision"];
 const SLOW_TTL=24*3600*1000,BG_FAILURE_TTL=60*60*1000,STABLE_TTL=12*3600*1000,STABLE_DATA_STALE_MS=3*86400000,CHAIN_STALE_MS=3*86400000,VALUATION_CACHE_KEY="btc_valuation_cache_v1";
-const POLYMARKET_DOWN_PRICE=50000,POLYMARKET_UP_PRICE=100000;let POLYMARKET_YEAR=new Date().getUTCFullYear(),POLYMARKET_EVENT_SLUG=`what-price-will-bitcoin-hit-before-${POLYMARKET_YEAR+1}`,POLYMARKET_EVENT_END=Date.parse(`${POLYMARKET_YEAR+1}-01-01T00:00:00Z`),POLYMARKET_MARKET_KEY=`${POLYMARKET_EVENT_SLUG}|${POLYMARKET_DOWN_PRICE}|${POLYMARKET_UP_PRICE}`;
+const POLYMARKET_DOWN_PRICE=50000,POLYMARKET_UP_PRICE=100000;let POLYMARKET_YEAR=(()=>{const y=new Date().getUTCFullYear();return Math.ceil((Date.parse(`${y+1}-01-01T00:00:00Z`)-Date.now())/86400000)<=14?y+1:y})(),POLYMARKET_EVENT_SLUG=["what-price-will-bitcoin-hit","before",POLYMARKET_YEAR+1].join("-"),POLYMARKET_EVENT_END=Date.parse(`${POLYMARKET_YEAR+1}-01-01T00:00:00Z`),POLYMARKET_MARKET_KEY=`${POLYMARKET_EVENT_SLUG}|${POLYMARKET_DOWN_PRICE}|${POLYMARKET_UP_PRICE}`;
 const AHR_A=5.5856,AHR_B=-16.1567,AHR_A0=5.84,AHR_B0=-17.01,MINER_EFF_LO=12,MINER_EFF_HI=37.3,ELEC_KWH=.06;
-// V22.3.15 · 2026 重拟合把 AHR999 整体抬高，经典 0.45/1.2/5 阈值必须同比例平移，否则分区与评分系统性偏冷。
-// k = pl_classic / pl_new，与价格无关，只随币龄缓慢漂移（2026-08 ≈ 1.305）。
 const AHR_GENESIS_MS=Date.UTC(2009,0,3);
 function ahrCoinDays(ts){const t=Number.isFinite(+ts)&&+ts>0?+ts:Date.now();return Math.max(1,Math.floor((t-AHR_GENESIS_MS)/864e5))}
 function ahrShift(ts){const l=Math.log10(ahrCoinDays(ts));return Math.pow(10,(AHR_A0-AHR_A)*l+(AHR_B0-AHR_B))}
@@ -502,7 +498,7 @@ function withBgToken(url){const key=getBgApiKey();if(!key)return url;try{const u
 function invalidateBgMetricCache(){["sopr","puell","rr","lthnupl","rp","balanced","transfer"].forEach(k=>{try{const key="bg5_"+k,c=JSON.parse(localStorage.getItem(key)||"null");if(c){c.ts=0;delete c.failTs;localStorage.setItem(key,JSON.stringify(c))}}catch(e){}})}
 function renderBgKeyState(){const el=$("bgKeyState"),input=$("bgApiKey"),has=!!getBgApiKey();if(!el)return;el.textContent=has?"已配置 · 仅存本机":"未配置 API Key";el.className="api-key-state"+(has?" ok":"");if(input){input.value="";input.placeholder=has?"输入新 Key 可替换":"输入个人 API Key"}}
 function saveBgApiKey(){const input=$("bgApiKey"),key=(input&&input.value||"").trim();if(!key){ntf("请输入 API Key");return}try{localStorage.setItem(BG_API_KEY_KEY,key);invalidateBgMetricCache();renderBgKeyState();ntf("API Key 已保存 · 正在更新链上数据");if(!fetchInFlight)setTimeout(()=>fetchLive(true),80)}catch(e){ntf("API Key 保存失败")}}
-function clearBgApiKey(){if(!getBgApiKey()){ntf("当前未配置 API Key");return}if(!confirm("清除本机保存的 BGeometrics API Key？现有指标缓存不会删除。"))return;try{localStorage.removeItem(BG_API_KEY_KEY);renderBgKeyState();ntf("API Key 已从本机清除")}catch(e){ntf("清除失败")}}
+function clearBgApiKey(){const isEn=typeof window!=="undefined"&&window.BTC_LANG==="en";if(!getBgApiKey()){ntf(isEn?"No API key configured":"当前未配置 API Key");return}if(!confirm(isEn?"Clear the local BGeometrics API key? Cached metric data will not be deleted.":"清除本机保存的 BGeometrics API Key？现有指标缓存不会删除。"))return;try{localStorage.removeItem(BG_API_KEY_KEY);renderBgKeyState();ntf(isEn?"API key cleared from this device":"API Key 已从本机清除")}catch(e){ntf(isEn?"Failed to clear":"清除失败")}}
 function metricCacheBackup(){const out={};["bg5_sopr","bg5_puell","bg5_rr","bg5_lthnupl","bg5_rp","bg5_balanced","bg5_transfer","stable4_cache",VALUATION_CACHE_KEY,BITVIEW_PSIL_CACHE_KEY,BITVIEW_CAPITALIZED_CACHE_KEY,COST_STATE_KEY].forEach(k=>{try{const v=localStorage.getItem(k);if(v)out[k]=JSON.parse(v)}catch(e){}});return out}
 function restoreMetricCaches(box){if(!box||typeof box!=="object")return;["bg5_sopr","bg5_puell","bg5_rr","bg5_lthnupl","bg5_rp","bg5_balanced","bg5_transfer","stable4_cache",VALUATION_CACHE_KEY,BITVIEW_PSIL_CACHE_KEY,BITVIEW_CAPITALIZED_CACHE_KEY,COST_STATE_KEY].forEach(k=>{if(box[k]!=null)try{localStorage.setItem(k,JSON.stringify(box[k]))}catch(e){}})}
 executionBackupRaw();
@@ -538,8 +534,9 @@ const file=input&&input.files&&input.files[0];if(!file)return;
 try{
 const payload=JSON.parse(await file.text());
 if(!payload||typeof payload!=="object")throw new Error("invalid backup");
-const tsLabel=payload.exportedAt?new Date(payload.exportedAt).toLocaleString("zh-CN"):"未知时间";
-if(!confirm(`导入 ${tsLabel} 的备份？当前本机数据将被覆盖。`))return;
+const isEn=typeof window!=="undefined"&&window.BTC_LANG==="en";
+const tsLabel=payload.exportedAt?new Date(payload.exportedAt).toLocaleString(isEn?"en-US":"zh-CN"):(isEn?"unknown time":"未知时间");
+if(!confirm(isEn?`Import backup from ${tsLabel}? Current local data will be overwritten.`:`导入 ${tsLabel} 的备份？当前本机数据将被覆盖。`))return;
 try{const before=JSON.stringify({schema:1,at:Date.now(),state:localStorage.getItem(STATE_KEY),ledger:localStorage.getItem(DCA_LEDGER_KEY)});localStorage.setItem("btc_v25_before_import",before)}catch(_){}
 if(payload.app==="BTC-PERSONAL-DCA"&&payload.state&&typeof payload.state==="object"){
 const ledger=dcaLedgerSanitize(payload.state);if(!ledger)throw new Error("invalid ledger");
@@ -555,10 +552,24 @@ ntf("个人定投账本导入成功，正在重新载入");setTimeout(()=>locati
 if(payload.app==="SatsGarden"||(payload.keys&&typeof payload.keys==="object")){
 const keys=payload.keys&&typeof payload.keys==="object"?payload.keys:payload;
 const safeRe=/^(btc_|sg[-_]|ahr999_|BTC_DCA_)[a-z0-9_-]+$/i,denyRe=/(cache|live_v\d|daily_v1|monthly|lth_|etf_flows|sg_resonance|addr_dist|cost_bands|age_cost|mining|holder_cohorts|deep_loss|bitview_|stablex|fgi_full|power_history|utxo_floor|dcalab|before_restore|before_import|before_migration)/i;
-let count=0;
-Object.keys(keys).forEach(k=>{if(safeRe.test(k)&&!denyRe.test(k)&&typeof keys[k]==="string"){localStorage.setItem(k,keys[k]);count++}});
+const jsonKeyRe=/^(btc_exec_v7|btc_dca_ledger_v1|btc_dca_profile|btc_vhe_config_v1|BTC_DCA_STATE_V3|btc_personal_review_daily_v1|btc_indicator_history_v3|btc_status_history_v1|btc_change_journal_v1|btc_backup_receipt_v1|sg-old-coins-saved-v1|sg_old_coins_presets_v1)$/;
+let count=0,parsedExec=null,parsedLedger=null;
+Object.keys(keys).forEach(k=>{
+if(!safeRe.test(k)||denyRe.test(k)||typeof keys[k]!=="string")return;
+if(jsonKeyRe.test(k)){
+let parsed;try{parsed=JSON.parse(keys[k])}catch(_){return}
+if(!parsed||typeof parsed!=="object")return;
+if(k==="btc_exec_v7"){parsedExec=parsed;count++;return}
+if(k==="btc_dca_ledger_v1"){parsedLedger=dcaLedgerSanitize(parsed);if(parsedLedger)count++;return}
+}
+localStorage.setItem(k,keys[k]);count++;
+});
 if(!count)throw new Error("empty backup");
-if(keys.btc_exec_v7&&!keys.btc_dca_ledger_v1){try{const st=JSON.parse(keys.btc_exec_v7);if(!st||!st.dcaLedger)localStorage.removeItem(DCA_LEDGER_KEY)}catch(_){}}
+if(parsedExec||parsedLedger){
+const host=parsedExec||loadState()||{...S};
+if(parsedLedger)host.dcaLedger=parsedLedger;
+executionImportPair(host);
+}
 if(keys.btc_status_history_v1&&!keys[STATUS_HISTORY_KEY])localStorage.setItem(STATUS_HISTORY_KEY,keys.btc_status_history_v1);
 ntf("导入成功，正在重新载入");setTimeout(()=>location.reload(),500);return;
 }
@@ -647,8 +658,8 @@ if(_sgOfflineDismissed){bar.hidden=true;return}
 const en=window.BTC_LANG==="en";
 const txt=$("sgOfflineText");
 if(txt)txt.textContent=offline
-?(en?"Network offline · Showing cached/fallback snapshot":"当前处于离线状态 · 展示缓存或兜底快照")
-:(en?"Live feeds temporarily unavailable · Showing cached/fallback snapshot":"实时源暂时不可用 · 展示缓存或兜底快照");
+?(en?"Offline · Live updates paused":"当前离线，实时更新已暂停")
+:(en?"Live feeds unavailable":"实时行情暂不可用");
 const rt=$("sgOfflineRetry");if(rt)rt.textContent=en?"Retry":"重试";
 bar.hidden=false;
 }
@@ -674,7 +685,7 @@ try{const data=await fetchMarketBody(url,ms);recordEndpoint(url,true,Date.now()-
 catch(error){recordEndpoint(url,false,Date.now()-started,error);throw error}
 });
 }
-function ahr999ToSc(v,ts){if(!v)return 65;const k=1;/* V25.1.18：与首页一致，固定分界 0.45 / 1.2 / 5 */if(v<.45*k)return 95;if(v<.7*k)return 88;if(v<k)return 78;if(v<1.5*k)return 62;if(v<2.5*k)return 42;if(v<5*k)return 25;return 12}
+function ahr999ToSc(v,ts){if(!v)return 65;const k=1; if(v<.45*k)return 95;if(v<.7*k)return 88;if(v<k)return 78;if(v<1.5*k)return 62;if(v<2.5*k)return 42;if(v<5*k)return 25;return 12}
 function wma200ToSc(r){if(!r)return 60;if(r<.7)return 95;if(r<.85)return 82;if(r<1.1)return 67;if(r<1.5)return 47;if(r<2.2)return 30;return 15}
 function sthMvrvToSc(v){if(!(v>0))return null;if(v<.8)return 95;if(v<.95)return 85;if(v<1.05)return 70;if(v<1.2)return 52;if(v<1.4)return 32;return 15}
 function mvrvToSc(v,sthV){if(!v)return 62;const a=v<.8?95:v<1.2?85:v<1.8?72:v<2.5?52:v<3.5?32:15;const b=sthMvrvToSc(sthV);return b!=null?Math.round((a+b)/2):a}
@@ -802,7 +813,6 @@ const by=new Map();(rows||[]).forEach(r=>{const ts=parseDataTs(r&&r[timeKey]||r&
 }
 function formatDataDay(ts){
 if(!ts)return"日期未知";
-// 数据日按 UTC 计算，统一显示为 MM-DD（见《文案规范》E）
 return new Date(ts).toISOString().slice(5,10);
 }
 function staleDetail(ts){
@@ -872,7 +882,6 @@ const rows=await binanceFetch("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1
 if(!Array.isArray(rows)||rows.some(k=>!Array.isArray(k)))throw new Error("bad daily klines");
 return rows.map(k=>[Math.floor(+k[0]/1000),+k[1],+k[2],+k[3],+k[4]]).filter(k=>k.every(Number.isFinite)&&k[4]>0);
 }catch(e){
-// V26.4.1：Binance 不可用时改用 Bitview 日线收盘价（UTC 日）
 const raw=await tryFetch(bitviewBulkUrl(["date","price"],"-1000"),12000),d=pickSeries(raw,"date",0),p=pickSeries(raw,"price",1);
 if(!Array.isArray(d)||!Array.isArray(p))throw e;
 const out=[];for(let i=0;i<Math.min(d.length,p.length);i++){const t=Date.parse(String(d[i])+"T00:00:00Z"),c=+p[i];if(Number.isFinite(t)&&c>0)out.push([Math.floor(t/1000),c,c,c,c])}
@@ -888,23 +897,22 @@ const jobs=[
 (async()=>{
 const t=await binanceFetch("/api/v3/ticker/24hr?symbol=BTCUSDT",ms),price=+t.lastPrice,change24h=+t.priceChangePercent;
 if(!(price>0))throw new Error("bad Binance ticker");
-return{price,change24h,source:"Binance"};
+return{price,change24h,high24:+t.highPrice,low24:+t.lowPrice,source:"Binance"};
 })(),
 (async()=>{
 const j=await tryFetch("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT",ms),t=j&&j.data&&j.data[0],price=+(t&&t.last),open=+(t&&t.open24h),change24h=open>0?(price/open-1)*100:null;
 if(!(price>0))throw new Error("bad OKX ticker");
-return{price,change24h,source:"OKX"};
+return{price,change24h,high24:+t.high24h,low24:+t.low24h,source:"OKX"};
 })(),
 (async()=>{
 const t=await tryFetch("https://api.exchange.coinbase.com/products/BTC-USD/stats",ms),price=+t.last,open=+t.open,change24h=open>0?(price/open-1)*100:null;
 if(!(price>0))throw new Error("bad Coinbase ticker");
-return{price,change24h,source:"Coinbase"};
+return{price,change24h,high24:+t.high,low24:+t.low,source:"Coinbase"};
 })()
 ];
 Promise.allSettled(jobs).then(rows=>{if(consensusRound===marketConsensusRound)updatePriceConsensus(rows)}).catch(()=>{});
 try{return await Promise.any(jobs)}
 catch(e){
-// V27.9：Binance / OKX / Coinbase 都连不上时，改用 Bitview 的链上价格（由链上整数美元转账推算，不依赖交易所）。只有价格，没有 24 小时涨跌。
 for(const u of["https://bitview.space/api/oracle/price","https://bitview.space/api/mempool/price"]){
 try{const v=await tryFetch(u,ms),price=+(typeof v==="object"&&v?v.USD||v.price:v);
 if(price>1000&&price<10000000)return{price,change24h:null,source:"Bitview 链上价格"}}catch(e2){}}
@@ -1027,7 +1035,6 @@ return[parseDataTs(d.date||d.timestamp||d.time),t.peggedUSD||0]
 return aggregateDailyLast(points);
 }catch(e){return{values:[],dataTs:null}}
 }
-// V25.1.26：七维评分的链上分项优先使用 Bitview。取不到时才使用原来的备用源。
 const BITVIEW_DIM_TTL=6*3600*1000,BITVIEW_DIM_FAIL_TTL=60*60*1000;
 function setDimSource(i,text){BV_DIM_SRC[i]=text;const e=$("dsrc"+i);if(e)e.textContent=text?" · "+text:""}
 function bitviewHealth(label,ts,fromCache){
@@ -1041,7 +1048,6 @@ const pts=[];for(let i=0;i<Math.min(d.length,v.length);i++){const x=+v[i];if(/^\
 if(!pts.length)throw new Error("empty "+name);
 return pts;
 }
-// Bitview 提供 /api/series/search?q= 查找序列名。结果在本机保存 24 小时。
 async function bitviewDiscover(q,pick){
 const key="bv5_find_"+q;
 try{const c=JSON.parse(localStorage.getItem(key));if(c&&Date.now()-c.ts<24*3600*1000)return c.names||[]}catch(e){}
@@ -1201,7 +1207,6 @@ let out={};
 try{
 out=JSON.parse(localStorage.getItem(VALUATION_CACHE_KEY)||"{}")||{};
 }catch(e){out={}}
-// 一次性兼容此前各版本保存的数据，避免升级后旧数据凭空消失。
 const liveKeys=["btc_live_v9","btc_live_v8","btc_live_v7","btc_live_v6"];
 for(const key of liveKeys){
 try{
@@ -1215,7 +1220,6 @@ if(out.transfer==null&&d.transfer!=null)out.transfer=+d.transfer;
 if(out.sourceTs==null&&d.valuationSourceTs!=null)out.sourceTs=d.valuationSourceTs;
 }catch(e){}
 }
-// 兼容最早版本的 Realized Price 单项缓存。
 for(const key of ["bg2_rp","bg4_rp","bg5_rp"]){
 try{
 const d=JSON.parse(localStorage.getItem(key)||"null");
@@ -1361,7 +1365,6 @@ if(c&&Date.now()-c.ts<STABLE_TTL&&c.u&&c.c&&c.u.length>=32&&c.c.length>=32&&Arra
 setStableMetricHistory(c.u,c.c,c.dataTs,c.uSeries,c.cSeries);
 return {u:c.u,c:c.c,uSeries:c.uSeries||[],cSeries:c.cSeries||[],cached:true,stale:false,cacheTs:c.ts,dataTs:c.dataTs||{u:null,c:null}};
 }
-// V27.11：先读 GitHub 每 6 小时预先下载的 data/stablecoins.json（与「稳定币流动性」模块同一份），没有或过期才连 DefiLlama
 let u={values:[]},s={values:[]};
 try{const pre=await fetch("data/stablecoins.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null);
 if(pre&&Array.isArray(pre.days)&&pre.days.length>60&&Date.now()-(+pre.ts||0)<36*3600*1000){
@@ -1445,7 +1448,6 @@ const el=$("healthRuntimeGrid");if(!el)return;const r=HEALTH_RUNTIME,storageText
 ["离线缓存",r.swState,"Service Worker 运行状态",/失败|不可用/.test(r.swState)?"var(--market-negative)":"var(--text-primary)"],
 ["全量同步",syncText,syncSub,r.lastSyncOk===false?"var(--market-caution)":"var(--text-primary)"],
 ["版本检查",updateText,updateSub,updatePending?"var(--market-caution)":"var(--text-primary)"],
-// V27：网络缓存层——本次打开有多少数据直接用了本机副本、多少在网络失败时用了旧副本
 (()=>{const y=window.__bvSync;if(!y)return ["Bitview 同步","检查中","链上数据源的计算进度","var(--text-tertiary)"];if(y.err)return ["Bitview 同步","暂不可用","同步状态读取失败","var(--market-caution)"];
 const age=y.ts?(Date.now()/1000-y.ts)/60:null,behind=+y.behind||0,bad=behind>6||age!=null&&age>120;
 return ["Bitview 同步",behind?`落后 ${behind} 块`:"已同步",`区块 #${(+y.height||0).toLocaleString("en-US")}`+(age!=null?` · ${age<1?"刚刚":age<90?Math.round(age)+" 分钟前":Math.round(age/60)+" 小时前"}更新`:""),bad?"var(--market-caution)":"var(--market-positive)"]})(),
@@ -1495,8 +1497,6 @@ function freshnessWorst(names){
 const rank={ok:0,fallback:1,cache:2,loading:2,idle:2,stale:3,conflict:4,fail:5},items=(Array.isArray(names)?names:[names]).map(n=>HEALTH[n]).filter(Boolean);
 return items.length?items.sort((a,b)=>(rank[b.status]??4)-(rank[a.status]??4)||((a.dataAt||a.ts||0)-(b.dataAt||b.ts||0)))[0]:null;
 }
-// These sources expose dated observations. Fetching them today does not make
-// yesterday's on-chain close a real-time reading. This only formats labels.
 const DATED_HEALTH=new Set(["AHR999","200WMA","均线","FGI","关机价","MVRV","均衡价","USDT","USDC","LTH-NUPL","LTH_PSIL","SOPR","Puell","RR","BRK信号","Floor模型","UTXO底价","成本状态机","幂律历史","矿业趋势","持币群体","成本基础","资本化价格","LTH花费","LTH筹码集中","URPD","深度亏损"]);
 function freshnessDate(ts,full=false){
 if(!(ts>0)||!Number.isFinite(new Date(+ts).getTime()))return"日期未知";
@@ -1522,7 +1522,6 @@ if(status==="fail")return"暂不可用";
 if(status==="conflict")return"数据冲突";
 if(!(ts>0))return"等待数据";
 if(status==="ok")return freshnessDataText(h).replace(/^成本日 /,"数据日 ").replace(/^(数据日|更新) /,"$1 · ");
-// V26.5.3：缓存 / 备用数据也只用规范用语：3 天内为「数据日」，超过 3 天为「滞后」
 const dated=DATED_HEALTH.has(h.name),old=status==="stale"||(Date.now()-ts)/864e5>3;
 return (old?"滞后 · ":dated?"数据日 · ":"更新 · ")+(dated?freshnessDate(ts):cacheAge(ts));
 }
@@ -1635,7 +1634,6 @@ function regimeBandStrength(phase,r){
 if(!phase||phase.key==="unknown"||phase.score==null)return 0;
 const sc=phase.score,band=REGIME_BANDS[phase.key];
 if(!band)return 0;
-// “深度投降”允许由 LTH+SOPR 极端链上组合触发，即使综合分数尚未 >=85。
 if(phase.key==="capitulation"&&sc<85){
 const lth=finiteValue(r&&r.lth),sopr=finiteValue(r&&r.sopr);
 return lth!=null&&lth<0&&sopr!=null&&sopr<1?.88:.68;
@@ -1771,7 +1769,6 @@ const RADAR_METRICS=[
 const RADAR_DIRECT_HISTORY={sopr:"sopr",lth:"lthnupl",puell:"puell",rr:"rr"};
 function radarSeries(key){
 const byDay=new Map(),metricKey=RADAR_DIRECT_HISTORY[key];
-// 链上慢指标先读取自身已验证日线，避免冷启动时因综合快照尚未建立而误显示为 0 日。
 if(metricKey)(METRIC_HISTORY[metricKey]||[]).forEach(x=>{const value=finiteValue(x&&x.value);if(x&&x.day&&value!=null)byDay.set(x.day,{day:x.day,value})});
 intelligenceRows().forEach(x=>{const value=finiteValue(x[key]),q=x.quality&&x.quality[key];if(value==null||recordQualityWeight(x,key,value)<=0)return;const day=qDay(q)||x.day;if(day)byDay.set(day,{day,value})});
 return[...byDay.values()].sort((a,b)=>String(a.day).localeCompare(String(b.day))).slice(-365);
@@ -1922,7 +1919,6 @@ FALLBACK_HEALTH=fallbackBox&&fallbackBox.health||{};
 HEALTH=Object.fromEntries(MODULE_HEALTH.filter(name=>HEALTH[name]).map(name=>[name,HEALTH[name]]));
 ensureModuleHealth();
 const fallback=getFallbackData(),result={};
-// 先注入最近已验证历史点；后续实时/缓存序列会按日覆盖同日快照。
 primeChainFallbackHistory();
 renderIntelligence();
 const tasks=[];
@@ -1968,13 +1964,12 @@ const rank=Number.isInteger(prio)?Math.max(0,Math.min(_maxPrio,prio)):1;
 if(!_queue[rank])_queue[rank]=[];
 _queue[rank].push(async()=>{try{await f()}catch(e){reportTaskError(e)}finally{if(rank===0)publishCore();done()}});
 tasks.push(p)};
-// 核心行情：价格按 Binance → OKX → Coinbase 降级；日线仍由 Binance 官方节点竞速。
 task(0,async()=>{
 try{
 const t=await fetchSpotTicker(6500),p=t.price,c=t.change24h;
 if(!(p>0))throw new Error("bad ticker");
 result.price=p;
-result.change24h=Number.isFinite(c)?c:(fallback&&Number.isFinite(+fallback.change24h)?+fallback.change24h:null);   // 链上价格兜底时没有 24 小时涨跌，沿用上次的值
+result.high24=t.high24;result.low24=t.low24;result.change24h=Number.isFinite(c)?c:(fallback&&Number.isFinite(+fallback.change24h)?+fallback.change24h:null);
 result.priceSource=t.source;
 markHealth("价格","ok",t.source);
 paintSpotEarly(p,c,t.source);
@@ -1999,8 +1994,6 @@ try{localStorage.setItem(DAILY_KEY,JSON.stringify(daily))}catch(e){}
 markHealth("均线","ok","Binance日线竞速",daily.at(-1)[0]*1000);
 if(moduleIsReady("decision"))renderDecisionChart();
 }catch(e){
-// AHR999 不在此处回落：由 AHR999 独立计算链（recalcPriceModels 内）基于 dma200 与最新价自行计算，
-// 日线K线失败不代表 AHR999 计算失败，误挂会导致 AHR999 被错误标记为沿用旧值。
 carryFields(result,fallback,"均线",["ma51","ma120","ma250","ma850","dma200"]);
 }
 });
@@ -2012,7 +2005,6 @@ if(w.length<190)throw new Error("bad weekly klines");
 result.wma200=w.reduce((a,b)=>a+b,0)/w.length;
 markHealth("200WMA","ok","Binance周线竞速",+wk.at(-1)[0]||Date.now());
 }catch(e){
-// V26.4：Binance 不可用时改用 Bitview 的 200 周均线
 try{const raw=await tryFetch(bitviewBulkUrl(["date","price_sma_200w"],"-3"),9000),v=pickSeries(raw,"price_sma_200w",1),last=Array.isArray(v)?+v.filter(x=>+x>0).at(-1):NaN;if(!(last>0))throw e;result.wma200=last;markHealth("200WMA","ok","Bitview 200 周均线",Date.now())}
 catch(_){carryFields(result,fallback,"200WMA",["wma200","wma200ratio"])}
 }
@@ -2085,8 +2077,6 @@ task(0,async()=>{
 let primaryMvrv=false,
 primaryRp=false,
 primaryTs=null;
-// 均衡价必须来自实时指标，或由 Realized Price − Transfer Price 动态推导。
-// 未配置个人 BGeometrics Key 时仅做单路轻量探测并缓存失败冷却，避免每次打开连发 8 个无效请求。
 const hasBgKey=!!getBgApiKey();
 const balancedPaths=hasBgKey?[
 "https://api.bgeometrics.com/v1/balanced-price",
@@ -2103,7 +2093,6 @@ const valuationAux=Promise.all([
 bgMetric("balanced","均衡价",balancedPaths,1000,300000),
 transferPaths.length?fetchBgValue(transferPaths,100,100000,"transfer"):Promise.resolve(null)
 ]).then(v=>{balancedDirect=v[0];transferDirect=v[1]}).catch(()=>{});
-// 零级：Bitview。MVRV = 价格 ÷ 已实现价格（realized_price），与「周期底部 / 顶部探索」同源。
 try{
 const bv=await bitviewMvrv();
 if(bv){
@@ -2114,7 +2103,6 @@ bitviewHealth("MVRV",bv.sourceTs,!!bv.fromCache);setDimSource(2,"Bitview");
 saveValuationCache({mvrv:result.mvrv,realized:result.realized,sourceTs:bv.sourceTs,source:"Bitview",mode:"primary"});
 }
 }catch(e){}
-// 一级：Coin Metrics（Bitview 不可用时）。Balanced / Transfer 在旁路并发，不再挡在 MVRV 前面。
 if(!primaryMvrv)try{
 let mv;
 try{
@@ -2167,7 +2155,6 @@ mode:"primary"
 await valuationAux;
 if(balancedDirect!=null)result.balanced=balancedDirect;
 if(transferDirect){result.transfer=transferDirect.v;result.transferSourceTs=transferDirect.dataTs||null}
-// 二级：MVRV / Realized Price 缺失时走多端点备用源。
 if(result.mvrv==null||result.realized==null){
 const rp=await fetchRealizedPriceFallback();
 if(rp&&rp.v>0){
@@ -2203,7 +2190,6 @@ mode:rp.cached?"cache":"legacy-fallback"
 });
 }
 }
-// 三级：永久估值缓存。
 const vc=readValuationCache();
 if(result.mvrv==null&&vc.mvrv!=null){
 result.mvrv=+vc.mvrv;
@@ -2266,17 +2252,16 @@ task(2,async()=>{
 const curYr=new Date().getUTCFullYear();
 const curEnd=Date.parse(`${curYr+1}-01-01T00:00:00Z`);
 const curDaysLeft=Math.ceil((curEnd-Date.now())/86400000);
-const cands=[
+const curCands=[
 {yr:curYr,slug:`what-price-will-bitcoin-hit-before-${curYr+1}`,end:curEnd},
 {yr:curYr,slug:`what-price-will-bitcoin-hit-in-${curYr}`,end:curEnd}
 ];
-if(curDaysLeft<=40){
 const nextEnd=Date.parse(`${curYr+2}-01-01T00:00:00Z`);
-cands.push(
+const nextCands=[
 {yr:curYr+1,slug:`what-price-will-bitcoin-hit-before-${curYr+2}`,end:nextEnd},
 {yr:curYr+1,slug:`what-price-will-bitcoin-hit-in-${curYr+1}`,end:nextEnd}
-);
-}
+];
+const cands=curDaysLeft<=14?[...nextCands,...curCands]:(curDaysLeft<=40?[...curCands,...nextCands]:curCands);
 const numbers=s=>{
 const out=[],re=/(\d[\d,]*(?:\.\d+)?)\s*([kK])?\b/g,tx=String(s||"");let m;
 while((m=re.exec(tx)))out.push(Number(m[1].replace(/,/g,""))*(m[2]?1000:1));
@@ -2318,7 +2303,6 @@ const nums=numbers(String(m.groupItemTitle||"").trim());
 return nums.length===1&&nums[0]===amount&&dirMatch(m,direction);
 });
 if(exact)return exact;
-// 跨年或原档位已触发结清时，回退至 ±35% 内最近的活跃档位，避免预测卡空白
 let best=null,bestDiff=Infinity;
 for(const m of markets){
 if(!dirMatch(m,direction))continue;
@@ -2352,7 +2336,7 @@ markHealth("概率","cache","部分市场更新");
 }
 }catch(e){
 carryFields(result,fallback,"概率",["prob50","prob90"]);
-if(curDaysLeft<=14){const old=HEALTH["概率"];markHealth("概率","stale",`年内市场 ${Math.max(0,curDaysLeft)}天后到期 · 请更新 slug`,old&&old.ts||null)}
+if(curDaysLeft<=14){const old=HEALTH["概率"];markHealth("概率","stale",`年内市场 ${Math.max(0,curDaysLeft)} 天后交割 · 跨年合约切换中`,old&&old.ts||null)}
 }
 });
 task(2,async()=>{
@@ -2410,7 +2394,6 @@ else carryBgFields(result,fallback,"Puell",["puell","prevPuell"]);
 if(rr!=null){result.rr=rr;if(METRIC_PREV.rr)result.prevRr=METRIC_PREV.rr.v}
 else carryBgFields(result,fallback,"RR",["rr","prevRr"]);
 });
-// 免费接口调用额度较低，bgMetric 会缓存 24 小时；独立任务避免拖慢其他链上指标。
 task(2,async()=>{
 const lthNupl=await bitviewMetric("lthnupl","LTH-NUPL",["lth_nupl"],-1,1).then(v=>v!=null?v:bgMetric("lthnupl","LTH-NUPL",getBgApiKey()?[
 "https://api.bgeometrics.com/v1/nupl-lth",
@@ -2420,7 +2403,6 @@ const lthNupl=await bitviewMetric("lthnupl","LTH-NUPL",["lth_nupl"],-1,1).then(v
 if(lthNupl!=null){result.lthNupl=lthNupl;if(METRIC_PREV.lthnupl)result.prevLthNupl=METRIC_PREV.lthnupl.v}
 else carryBgFields(result,fallback,"LTH-NUPL",["lthNupl","prevLthNupl"]);
 });
-// LTH_PSIL 使用公开的 Bitview/BRK 日线序列；只补充链上压力观察，不参与七维估值。
 task(1,async()=>{
 try{
 let d=null;
@@ -2447,7 +2429,6 @@ carryFields(result,fallback,"LTH_PSIL",["lthPsil","prevLthPsil"]);
 _pump();
 await Promise.all(tasks);
 if(_corePaintTimer){clearTimeout(_corePaintTimer);_corePaintTimer=0}
-// 统一使用本轮最终价格重算所有价格派生指标，避免并行任务先后造成旧价格。
 const latestPrice=result.price||fallback.price||S.price;
 if(result.prevMvrv==null&&result.realized>0){const prevPrice=previousDailyClose();if(prevPrice>0)result.prevMvrv=prevPrice/result.realized}
 if(result.coinbasePrice>0&&latestPrice>0&&HEALTH["Coinbase溢价"]&&HEALTH["Coinbase溢价"].status==="ok"){result.coinbasePremium=(result.coinbasePrice/latestPrice-1)*100;result.coinbaseSpread=result.coinbasePrice-latestPrice}
@@ -2472,7 +2453,6 @@ carryFields(result,fallback,"AHR999",["ahr999","ahr999c","ahr1price","plNew","dm
 if(latestPrice>0&&result.wma200>0){
 result.wma200ratio=latestPrice/result.wma200;
 }
-// 备用源的 MVRV 使用本轮最新 BTC 价格重新计算，避免并行请求先后造成旧价格。
 if(result.mvrvDerived&&result.realized>0){
 if(latestPrice>0)result.mvrv=latestPrice/result.realized;
 delete result.mvrvDerived;
@@ -2483,7 +2463,6 @@ balanced:result.balanced,
 ...(result.transfer!=null?{transfer:result.transfer}:{})
 });
 }
-// 永远合并上次完整快照，避免一次局部失败把原有数据清空。
 const merged={...fallback,...result};
 const got=Object.keys(merged).length>0;
 if(got){
@@ -2515,7 +2494,7 @@ S.manualPrice=false;S.price=Math.round(d.price);
 rollInput($("bp"),S.price);
 syncQuickBuyPrice(S.price);
 }
-if(d.change24h!=null)renderPriceDelta24(d.change24h);
+showDailyRange(d);if(d.change24h!=null)renderPriceDelta24(d.change24h);
 if(d.ahr999){const sc=ahr999ToSc(d.ahr999);$("d0").value=sc;$("r0").textContent=d.ahr999.toFixed(3);S.dims[0]=sc}
 if(d.ahr999&&d.plNew&&d.dma200)S.ahr={v:d.ahr999,c:d.ahr999c,pl:d.plNew,dma:d.dma200,p1:d.ahr1price};
 if(d.ma51)S.mas={m51:d.ma51,m120:d.ma120,m250:d.ma250,m850:d.ma850};
@@ -2637,7 +2616,7 @@ function onP(){S.manualPrice=true;S.price=parsePrice($("bp").value);syncQuickBuy
 function trig(persist=true,render=true){const v=+$("rh").value,hi=v>0?v:(S.rh>0?S.rh:0);S.rh=hi;if(!(hi>0&&S.price>0)){$("rhd").textContent=hi>0?hi.toLocaleString():"--";$("cp").textContent=S.price>0?"现价 $"+S.price.toLocaleString():"现价 --";$("dp2").textContent="--";$("tb").innerHTML='<div class="log-empty">价格与自动锚点就绪后生成回撤档位</div>';if(persist)saveState();upB();if(render)renderAction();return}const cur=S.price,dp=(hi-cur)/hi*100;$("rhd").textContent=hi.toLocaleString();$("cp").textContent="现价 $"+cur.toLocaleString();$("dp2").textContent=dp>0?"-"+dp.toFixed(1)+"%":"+"+Math.abs(dp).toFixed(1)+"%";$("dp2").style.color=dp>0?"var(--market-negative)":"var(--market-positive)";const sig=typeof extraSignal==="function"?extraSignal():{on:false},firstOpen=TR.find(t=>!triggerDone(t.p));$("tb").innerHTML='<div class="log-empty" style="text-align:left">触发条件：今日结论为底部区域（底部区或 AHR999 &lt; 0.45），每期最多一档。</div>'+TR.map(t=>{const tp=Math.round(hi*(1-t.p)),fire=sig.on&&t===firstOpen,done=triggerDone(t.p),remaining=executionSlotRemaining(t.p),pill=done?'<span class="pill done">已执行</span>':fire?'<span class="pill fire">触发</span>':'<span class="pill wait">等待</span>';return `<div class="trig"><div class="trig-pct">跌${Math.round(t.p*100)}%</div><div class="trig-price num" style="${fire&&!done?"color:var(--market-negative)":""}">$${tp.toLocaleString()}</div><div class="trig-amt num">¥${done?t.a:remaining}</div>${pill}</div>`}).join("");if(persist)saveState();upB();if(render)renderAction()}
 function upB(){executionProject();const b=S.bud;$("u0").textContent=b.base;$("u1").textContent=b.pull;$("u2").textContent=b.ext;$("b0").style.width=Math.min(100,b.base/10)+"%";$("b1").style.width=Math.min(100,b.pull/7)+"%";$("b2").style.width=Math.min(100,b.ext/3)+"%";const p=pendingTriggers(),left=Math.max(0,2000-b.base-b.pull-b.ext),pull=Math.min(left,Math.max(0,700-b.pull),p.filter(t=>t.k==="pull").reduce((a,t)=>a+t.a,0)),ext=Math.min(Math.max(0,left-pull),Math.max(0,300-b.ext),p.filter(t=>t.k==="ext").reduce((a,t)=>a+t.a,0));$("pendingPull").textContent="¥"+pull;$("pendingExt").textContent="¥"+ext;if(typeof renderFocusPlan==="function")renderFocusPlan()}
 function upH2(){try{setTimeout(()=>{if(typeof renderFocusPlan==="function")renderFocusPlan()},0)}catch(e){}const h=S.hd,fx=Math.max(.01,+S.fx||7.1),dCost=Math.max(0,+h.dcCny||0),dAvgCny=h.d>0?dCost/h.d:0,dAvgUsd=dAvgCny/fx,pnl=dAvgUsd>0&&S.price>0?(S.price/dAvgUsd-1)*100:null,lCost=Math.max(0,+h.lcCny||0),lAvgCny=h.l>0?lCost/h.l:0,lAvgUsd=lAvgCny/fx;$("hd").textContent=(+h.d||0).toFixed(4)+" BTC";$("hdc").innerHTML=`总成本 ¥${Math.round(dCost).toLocaleString("zh-CN")} · 均价 ¥${Math.round(dAvgCny).toLocaleString("zh-CN")} / $${Math.round(dAvgUsd).toLocaleString("en-US")}`+(pnl==null?"":` · <span style="color:${pnl>=0?"var(--market-positive)":"var(--market-negative)"};font-weight:700">${pnl>=0?"+":""}${pnl.toFixed(1)}%</span>`);$("hl").textContent=(+h.l||0).toFixed(4)+" BTC";$("hlc").textContent=`总成本 ¥${Math.round(lCost).toLocaleString("zh-CN")} · 均价 ¥${Math.round(lAvgCny).toLocaleString("zh-CN")} / $${Math.round(lAvgUsd).toLocaleString("en-US")}`;$("hibit").textContent=Math.max(0,+h.ibit||0).toLocaleString()+" 股";$("hgrid").textContent=`${fmtPriceK(+h.gridLo||0)} – ${fmtPriceK(+h.gridHi||0)}`;renderLedgerSyncState();render21M()}
-function renderAhr(a){if(typeof renderFocusAhr==="function")return renderFocusAhr(a);if(!a||!a.v)return;const k=ahrShift(),v=a.v,z=v<.45*k?{t:"深度低估",c:"var(--market-positive)"}:v<1.2*k?{t:"长期低估",c:"var(--market-positive-emphasis)"}:v<5*k?{t:"估值偏热",c:"var(--market-caution)"}:{t:"高估风险",c:"var(--market-negative)"};rollNum($("ahrBig"),v,x=>x.toFixed(3));$("ahrBig").style.color=z.c;fadeSwap($("ahrZone"),z.t);$("ahrZone").style.color=z.c;if(a.c)$("ahrC").textContent=a.c.toFixed(3);if(a.pl)$("ahrPL").textContent="$"+Math.round(a.pl/1000)+"K";if(a.dma)$("ahrDMA").textContent="$"+Math.round(a.dma/1000)+"K";const lg=(Math.log(Math.min(12*k,Math.max(.2*k,v)))-Math.log(.2*k))/(Math.log(12)-Math.log(.2))*100;$("ahrCur").style.left=lg.toFixed(1)+"%";if(a.dma&&a.pl){const p045=Math.sqrt(.45*k*a.dma*a.pl),p1=a.p1||Math.sqrt(k*a.dma*a.pl),p12=Math.sqrt(1.2*k*a.dma*a.pl),cpv=S.price;const row=(lbl,px,desc)=>{const below=cpv<=px,dd=(cpv-px)/px*100,pill=below?'<span class="pill opportunity">买入机会</span>':`<span class="pill wait">距现价 −${(dd/(100+dd)*100).toFixed(1)}%</span>`;return `<div class="trig"><div class="trig-pct" style="width:92px">${lbl}</div><div class="trig-price num">$${Math.round(px).toLocaleString()}<span style="font-size:11px;color:var(--text-tertiary);font-weight:500"> ${desc}</span></div>${pill}</div>`};$("ahrLadder").innerHTML=row("AHR = 0.45",p045,"深度低估线")+row("AHR = 1.00",p1,"周期中轴")+row("AHR = 1.20",p12,"低估区上沿")}const lb=$("ahrLbls");if(lb)lb.innerHTML=`<span>深度低估 &lt;${(.45*k).toFixed(2)}</span><span>低估 ${(.45*k).toFixed(2)}–${(1.2*k).toFixed(2)}</span><span>偏热 ${(1.2*k).toFixed(2)}–${(5*k).toFixed(1)}</span><span>高估 &gt;${(5*k).toFixed(1)}</span>`;const sn=$("ahrShiftNote");if(sn)sn.textContent="×"+k.toFixed(3)}
+function renderAhr(a){if(typeof renderFocusAhr==="function")return renderFocusAhr(a);if(!a||!a.v)return;const k=1,shift=ahrShift(),v=a.v,z=v<.45*k?{t:"深度低估",c:"var(--market-positive)"}:v<1.2*k?{t:"长期低估",c:"var(--market-positive-emphasis)"}:v<5*k?{t:"估值偏热",c:"var(--market-caution)"}:{t:"高估风险",c:"var(--market-negative)"};rollNum($("ahrBig"),v,x=>x.toFixed(3));$("ahrBig").style.color=z.c;fadeSwap($("ahrZone"),z.t);$("ahrZone").style.color=z.c;if(a.c)$("ahrC").textContent=a.c.toFixed(3);if(a.pl)$("ahrPL").textContent="$"+Math.round(a.pl/1000)+"K";if(a.dma)$("ahrDMA").textContent="$"+Math.round(a.dma/1000)+"K";const lg=(Math.log(Math.min(12*k,Math.max(.2*k,v)))-Math.log(.2*k))/(Math.log(12)-Math.log(.2))*100;$("ahrCur").style.left=lg.toFixed(1)+"%";if(a.dma&&a.pl){const p045=Math.sqrt(.45*k*a.dma*a.pl),p1=a.p1||Math.sqrt(k*a.dma*a.pl),p12=Math.sqrt(1.2*k*a.dma*a.pl),cpv=S.price;const row=(lbl,px,desc)=>{const below=cpv<=px,dd=(cpv-px)/px*100,pill=below?'<span class="pill opportunity">买入机会</span>':`<span class="pill wait">距现价 −${(dd/(100+dd)*100).toFixed(1)}%</span>`;return `<div class="trig"><div class="trig-pct" style="width:92px">${lbl}</div><div class="trig-price num">$${Math.round(px).toLocaleString()}<span style="font-size:11px;color:var(--text-tertiary);font-weight:500"> ${desc}</span></div>${pill}</div>`};$("ahrLadder").innerHTML=row("AHR = 0.45",p045,"深度低估线")+row("AHR = 1.00",p1,"周期中轴")+row("AHR = 1.20",p12,"低估区上沿")}const lb=$("ahrLbls");if(lb)lb.innerHTML=`<span>深度低估 &lt;${(.45*k).toFixed(2)}</span><span>低估 ${(.45*k).toFixed(2)}–${(1.2*k).toFixed(2)}</span><span>偏热 ${(1.2*k).toFixed(2)}–${(5*k).toFixed(1)}</span><span>高估 &gt;${(5*k).toFixed(1)}</span>`;const sn=$("ahrShiftNote");if(sn)sn.textContent="×"+shift.toFixed(3)}
 function chartTheme(){const c=getComputedStyle(document.documentElement),v=n=>c.getPropertyValue(n).trim();return{card:v("--surface-1"),surface:v("--surface-panel"),tx:v("--text-primary"),tx2:v("--text-secondary"),div:v("--border-subtle"),gn:v("--market-positive"),rd:v("--market-negative"),btc:v("--brand-ink"),blue:v("--signal-info")}}
 function chartDay(ts){return new Date(ts*1000).toLocaleDateString("zh-CN",{year:"numeric",month:"2-digit",day:"2-digit"})}
 function shortCny(v){if(!(v>=0))return"--";return v>=1000000?"¥"+(v/1000000).toFixed(2)+"M":v>=10000?"¥"+(v/10000).toFixed(2)+"万":"¥"+Math.round(v).toLocaleString()}
@@ -2952,9 +2931,9 @@ px=Math.max(p.x0,Math.min(p.x1,ev.clientX-rect.left)),
 idx=Math.max(0,Math.min(p.rows.length-1,Math.round((px-p.x0)/p.pw*(p.rows.length-1)))),
 r=p.rows[idx],xx=p.x(idx),left=Math.max(7,Math.min(shell.clientWidth-198,xx+12));
 tip.innerHTML=`<b>${r.day}</b>
-<div><span>BTC 价格</span><strong>${costBasisMoney(+r.price)}</strong></div>
-<div class="sth"><span>STH Realized</span><strong>${costBasisMoney(+r.sth)}</strong></div>
-<div class="tmm"><span>True Market Mean</span><strong>${costBasisMoney(+r.tmm)}</strong></div>`;
+    <div><span>BTC 价格</span><strong>${costBasisMoney(+r.price)}</strong></div>
+    <div class="sth"><span>STH Realized</span><strong>${costBasisMoney(+r.sth)}</strong></div>
+    <div class="tmm"><span>True Market Mean</span><strong>${costBasisMoney(+r.tmm)}</strong></div>`;
 tip.style.left=left+"px";tip.style.top="12px";tip.classList.add("on");tip.setAttribute("aria-hidden","false");
 }
 function hideCostBasisTooltip(){
@@ -3013,7 +2992,6 @@ costBasisResizeObserver.observe($("costBasisChartShell"));
 }else window.addEventListener("resize",window.__sgRaf?window.__sgRaf(drawCostBasisChart):drawCostBasisChart,{passive:true});
 refreshCostBasisPrice(false);
 }
-/* In-flight reads only; no result cache, automatic retry or personal storage. */
 const MARKET_REQUESTS=new Map();
 let marketConsensusRound=0,priceRefreshEpoch=0;
 function copyMarketResponse(value){
@@ -3026,7 +3004,6 @@ if(!pending){
 pending=Promise.resolve().then(load).finally(()=>{if(MARKET_REQUESTS.get(key)===pending)MARKET_REQUESTS.delete(key)});
 MARKET_REQUESTS.set(key,pending);
 }
-// Callers may sort/transform data. Never share their mutable result objects.
 return pending.then(copyMarketResponse);
 }
 function marketReadKey(kind,url,ms){return JSON.stringify([kind,String(url),ms])}
@@ -3040,7 +3017,6 @@ const type=response.headers.get("content-type")||"";
 return await (type.includes("json")?response.json():response.text());
 }finally{clearTimeout(timer)}
 }
-/* One input adapter for real-mode score, phase, cost state and execution audits. */
 const DECISION_RULE="V25.0.0";
 function decisionHash(value){let h=2166136261;for(const c of value){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(16)}
 function decisionSnapshot(){
@@ -3052,11 +3028,9 @@ const previous=costStateRead(),classified=costStructureClassify(cost,previous&&p
 const sources=Object.fromEntries(CORE_HEALTH.map(name=>[name,healthQuality(name)]));
 const identity={...market,ts:0,score:model.score,cost,sources,priceReady,classified,rule:DECISION_RULE};
 const id=decisionHash(JSON.stringify(identity));market.score=model.score;
-// Fresh object on each call: callers cannot mutate a shared cache or historical snapshot.
 return{rule:DECISION_RULE,id,at:market.ts,market,model,cost,classified,sources,priceReady};
 }
 function currentStatusSnapshot(){return decisionSnapshot().market}
-/* ========== 成本结构状态机 ========== */
 const COST_STATE_META={
 WAITING:{label:"等待成本数据",short:"等待",tone:"warn",color:"var(--market-caution)",desc:"至少两组有效成本锚就绪后生成结构状态。",action:"保持原计划，等待数据健康度恢复。"},
 EXPANSION:{label:"盈利扩张",short:"盈利扩张",tone:"good",color:"var(--market-positive)",desc:"现价位于主要成本线之上，持币群体整体仍有盈利缓冲。",action:"成本线上方不等于没有风险。基础定投按期执行，额外资金仍核对原有回撤档位。"},
@@ -3121,9 +3095,6 @@ return{price:null,label:"等待成本线"}
 function costPlanMoney(value){return value==null?"--":"¥"+value.toLocaleString("zh-CN",{maximumFractionDigits:2})}
 function costPlanDistance(level,spot){if(!(level>0&&spot>0))return"等待行情";const gap=(level/spot-1)*100;return Math.abs(gap)<.005?"已到观察线":`距现价还需${gap<0?"下跌":"上涨"} ${Math.abs(gap).toFixed(1)}%`}
 function costStateText(id,text){const el=$(id);if(el&&el.textContent!==String(text))el.textContent=text}
-// V26.4：额外加仓与首页「今日结论」使用同一条件：顶底区间为底部区，或 AHR999 < 0.45
-// V26.4.1：AHR999 固定取 2026 新拟合，与卡片上「经典 / 新拟合」的显示切换无关
-// V26.4：基础定投节奏只看「今日结论」：底部区域月初一次，其余每周一次（不再依赖七维评分）
 function planPaceText(){try{const p=basePace(typeof extraSignal==="function"&&extraSignal().on?85:40);return" · "+p.label}catch(e){return""}}
 function refitAhr(){const e=$("ahrBig");return parseFloat(e&&e.dataset?e.dataset.ahrRefit:NaN)}
 function extraSignal(){
@@ -3142,7 +3113,6 @@ pace:!S.tweak?basePace(typeof extraSignal==="function"&&extraSignal().on?85:40,e
 priceReady:!S.manualPrice&&Number.isFinite(+S.price)&&S.price>0&&lastTickAt>0&&priceAge>=0&&priceAge<=staleLimit("价格")&&HEALTH_RUNTIME.online!==false&&!input.priceConflict,
 anchorReady:Number.isFinite(+S.rh)&&S.rh>0&&(S.rhManual||anchorSources.length>0&&anchorSources.every(sourceOK)),ledger:!!ledger};
 }
-/* Read-only adapter: keep the original budget, cadence and TR prices. Never record orders here. */
 function costPlanDecision(ctx){
 const limits={base:1000,pull:700,ext:300},keys=Object.keys(limits),valid=ctx.executionReady!==false&&ctx.month===ctx.currentMonth&&ctx.bud&&keys.every(k=>ctx.bud[k]!=null&&typeof ctx.bud[k]!=="boolean"&&String(ctx.bud[k]).trim()!==""&&Number.isFinite(+ctx.bud[k])&&+ctx.bud[k]>=0),
 used=Object.fromEntries(keys.map(k=>[k,valid?+ctx.bud[k]:0])),left=Object.fromEntries(keys.map(k=>[k,valid?Math.max(0,limits[k]-used[k]):null])),
@@ -3176,7 +3146,6 @@ if(!next)extra=card("done","本月档位已完成",0,"已执行的档位不会�
 else if(fired.length)extra=card("buy","可执行一档",next.amount,`底部区域 · ${next.k==="ext"?"极端预备金":"回撤预算"} · 每期最多一档`);
 else extra=card("wait","暂不加仓",0,"今日结论未进入底部区域");
 }
-// If another category already overspent, the combined display still cannot exceed the monthly cap.
 if(base.status==="buy"&&extra.status==="buy"){
 extra.amount=Math.min(extra.amount,Math.max(0,totalLeft-base.amount));
 if(extra.amount<=0){extra=card("done","本月不再追加",0,"先保留本期待执行的基础额度");next=null}
@@ -3417,12 +3386,12 @@ const d=bitviewOverviewData;if(!bitviewOverviewValid(d)||!$("capitalPhaseTag"))r
 const phase=d.phases.at(-1),meta=capitalPhaseMeta(phase),score=+d.scores.at(-1),tag=$("capitalPhaseTag");let streak=1;
 for(let i=d.phases.length-2;i>=0&&d.phases[i]===phase;i--)streak++;
 const streakText=streak===d.phases.length&&d.phases.length>=31?`≥${streak}日`:`${streak}日`;
-tag.hidden=!phase;   // 新版 Bitview 没有资本情绪阶段：不显示这个标签，不沿用旧值
+tag.hidden=!phase;
 if(phase){tag.textContent=`BRK 资本阶段 · ${meta.label} · ${score>0?"+":""}${score}`;tag.className=`capital-phase-tag ${meta.tone}`;tag.title=`Capital Sentiment · ${streakText} · 数据日 ${d.day}`}
 const alert=$("rarityAlert"),hits=BITVIEW_RARITY_META.map(x=>({...x,rank:d.rarity[x.key]==null?0:+d.rarity[x.key]})).filter(x=>x.rank>0),max=hits.length?Math.max(...hits.map(x=>x.rank)):0;
 alert.hidden=!hits.length;alert.className=`rarity-alert${max?` rank${max}`:""}`;
 if(hits.length){$("rarityTitle").textContent=`Rarity Meter · 罕见事件 ${max}/3`;$("rarityText").textContent=hits.map(x=>`${x.label} ${x.rank}/3`).join(" · ")}
-else if(window.__rarity&&window.__rarity.level){   // V27.11：新版 Bitview 只有总等级（负数 = 罕见低位，正数 = 罕见高位）
+else if(window.__rarity&&window.__rarity.level){
 const R=window.__rarity,lv=Math.abs(R.level),m=Math.min(3,lv);alert.hidden=false;alert.className=`rarity-alert rank${m}`;
 $("rarityTitle").textContent=`Rarity Meter · ${R.level<0?"罕见低位":"罕见高位"} ${lv} 级`;
 $("rarityText").textContent=(R.level<0?"亏损与抛售程度在历史上少见":"获利与亢奋程度在历史上少见")+` · 数据日 ${R.day}`}
@@ -3476,7 +3445,6 @@ if(lthPulseLoading)return;const cached=lthPulseReadCache();if(!force&&cached&&Da
 try{const d=lthPulseNormalize(await tryFetch(bitviewBulkUrl(BITVIEW_LTH_SERIES,"-31"),15000));if(!lthPulseValid(d))throw new Error("bad LTH pulse");lthPulseData=d;lthPulseSource="api";try{localStorage.setItem(BITVIEW_LTH_CACHE_KEY,JSON.stringify({ts:Date.now(),data:d}))}catch(e){}renderLthPulse();if(force)ntf("LTH 花费脉冲已更新")}
 catch(e){if(!lthPulseValid(lthPulseData)&&cached){lthPulseData=cached.data;lthPulseSource="cache"}renderLthPulse();if(force)ntf("LTH 数据暂不可用 · 已保留当前快照")}finally{lthPulseLoading=false}
 }
-/* Cash-flow-neutral NAV. Contributions buy fund units before each simulated trade. */
 function dcaLabRunRows(rows,p=dcaLabParams()){
 const fx=p.fx==null?Math.max(.01,+S.fx||7.1):Number(p.fx),fee=Number(p.feePct||0)/100;
 if(!Array.isArray(rows)||rows.length<2||!Number.isFinite(fx)||fx<=0||!Number.isFinite(p.monthly)||p.monthly<=0||!Number.isFinite(fee)||fee<0||fee>.05||!Array.isArray(p.mult)||p.mult.length!==4||p.mult.some(v=>!Number.isFinite(v)||v<0))return null;
@@ -3485,7 +3453,7 @@ const accounts=Object.fromEntries(["A","B","C","D"].map(k=>[k,{btc:0,cash:0,unit
 let inv=0;
 const path=rows.map(r=>{
 const pc=r.price*fx,ahrRefit=r.ahr,k=r.k,ahrClassic=r.ahrClassic>0?r.ahrClassic:ahrRefit/k,
-zi=zoneIndexOf(ahrClassic,1),ziRefit=zoneIndexOf(ahrRefit,k),smoothMult=dcaSmoothMultiplier(ahrClassic);
+zi=zoneIndexOf(ahrClassic,1),ziRefit=zoneIndexOf(ahrRefit,1),smoothMult=dcaSmoothMultiplier(ahrClassic);
 inv+=p.monthly;
 const row={m:r.m,day:r.day,signalDay:r.signalDay,price:r.price,ahr:ahrRefit,ahrRefit,ahrClassic,k,zi,ziRefit,smoothMult,inv};
 for(const key of ["A","B","C","D"]){
@@ -3521,7 +3489,6 @@ if(fl*fm<=0){hi=mid;fh=fm}else{lo=mid;fl=fm}
 }
 return Math.expm1((lo+hi)/2);
 }
-/* Monthly observations and network checks are different clocks. */
 function dcaExpectedMonth(now=Date.now()) {
 const d=new Date(now);
 return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),0)).toISOString().slice(0,7);
@@ -3541,7 +3508,6 @@ dataAt=+dataAt;
 const d=new Date(dataAt),valid=dataAt>0&&Number.isFinite(d.getTime())&&d.getUTCHours()===0&&d.getUTCMinutes()===0&&d.getUTCSeconds()===0&&d.getUTCMilliseconds()===0&&new Date(dataAt+864e5).getUTCDate()===1;
 if(!valid||d.toISOString().slice(0,7)!==dcaExpectedMonth(now))return 'stale';
 if(dcaLabMonths.length&&!dcaHistoryCoverage(dcaLabMonths,now).complete)return 'stale';
-// A cached pre-V25.1 "stale" flag may have been produced by the old 3-day rule.
 return status==='stale'?'cache':status;
 }
 function dcaPublishHealth({fetchedAt=0,attemptAt=0,error='',loading=false}={}) {
@@ -3559,7 +3525,6 @@ const status=dcaMonthlyStatus(h.status,at);
 if(status==='idle')return '等待数据';
 if(status==='loading')return '更新中';
 if(status==='fail'||status==='conflict'||!month)return '暂不可用';
-// V26.5.3：只用规范状态用语（月度数据显示 YYYY-MM）
 if(h.lastError||status==='stale')return '滞后 · '+month;
 return '数据日 · '+month;
 }
@@ -3571,7 +3536,6 @@ h.fetchedAt?'历史获取 '+cacheAge(h.fetchedAt):'获取时间未知',
 h.lastAttemptAt?'最近检查 '+cacheAge(h.lastAttemptAt):'尚未联网检查',
 h.lastError?'本次获取失败，保留已有历史':'只比较已结束的完整自然月'].join(' · ');
 }
-/* ========== 定投策略对照 DCA LAB ========== */
 const DCALAB_CACHE_KEY="btc_dcalab_v26",DCALAB_TTL=6*3600*1000,DCALAB_WARMUP=200,DCAROLL_PERIODS=[24,36,48];
 const DCALAB_DEFAULT_MULT=[4,1.5,.4,0];
 const DCALAB_STARTS=[{v:"2017-12",n:"2017 牛顶"},{v:"2018-12",n:"2018 熊底"},{v:"2021-11",n:"上轮牛顶"},{v:"2022-11",n:"上轮熊底"},{v:"2024-01",n:"ETF 获批"}];
@@ -3592,7 +3556,6 @@ function setDcaLabStart(v){if(!DCALAB_STARTS.some(x=>x.v===v))return;S.dcaLab={.
 function setDcaRollMonths(v){v=+v;if(!DCAROLL_PERIODS.includes(v))return;S.dcaLab={...dcaLabParams(),startV26415:!!(S.dcaLab&&S.dcaLab.startV26415),roll:v};saveState();hideDcaRollTooltip();renderDcaLab()}
 function setDcaLabMult(i,raw){const p=dcaLabParams(),mult=p.mult.slice();mult[i]=Math.max(0,Math.min(10,Math.round((+raw||0)*10)/10));S.dcaLab={...p,mult};saveState();renderDcaLab()}
 function resetDcaLab(){S.dcaLab={monthly:2000,start:"2021-11",roll:36,mult:DCALAB_DEFAULT_MULT.slice()};saveState();renderDcaLab();ntf("已恢复回测默认参数")}
-// V26.4：Binance 不可用时改用 Bitview 日线收盘价
 async function bitviewDailyFrom(startDay){const raw=await tryFetch(bitviewBulkUrl(["date","price"],startDay),12000),d=pickSeries(raw,"date",0),p=pickSeries(raw,"price",1);if(!Array.isArray(d)||!Array.isArray(p))throw Error("bitview daily");const out=[];for(let i=0;i<Math.min(d.length,p.length);i++){const t=Date.parse(String(d[i])+"T00:00:00Z"),c=+p[i];if(Number.isFinite(t)&&c>0)out.push({time:Math.floor(t/1000),close:c})}if(!out.length)throw Error("bitview daily empty");return out}
 async function dcaLabFetchDaily(){const map=new Map();if(typeof CYCLE_SEED==="object"&&CYCLE_SEED&&Array.isArray(CYCLE_SEED.rows))CYCLE_SEED.rows.forEach(r=>{const t=Math.floor(+r.time/86400)*86400,c=+r.close;if(t>0&&c>0)map.set(t,c)});reviewNormalizeDaily(DAILY).forEach(r=>{if(r.time>0&&r.close>0)map.set(r.time,r.close)});try{let cursor=Date.UTC(2021,2,1),guard=0;while(guard++<5){const rows=await binanceFetch(`/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=${cursor}&limit=1000`,9000);if(!Array.isArray(rows)||!rows.length)throw Error("empty daily history");rows.forEach(k=>{const t=Math.floor(+k[0]/1000),c=+k[4];if(t>0&&c>0)map.set(t,c)});const lastOpen=+rows[rows.length-1][0];if(rows.length<1000||!(lastOpen>cursor)||lastOpen>=Date.now()-864e5)break;cursor=lastOpen+864e5}}catch(e){try{(await bitviewDailyFrom("2021-03-01")).forEach(r=>map.set(r.time,r.close))}catch(_){}}return[...map.entries()].map(([time,close])=>({time,close})).sort((a,b)=>a.time-b.time)}
 function dcaLabBuildMonths(daily){
@@ -3602,7 +3565,6 @@ const rows=[...unique].sort((a,b)=>a[0]-b[0]).map(([time,close])=>({time,close})
 let inverse=0,signal=null;
 for(let i=0;i<rows.length;i++){
 const r=rows[i],ms=r.time*1000,day=new Date(ms).toISOString().slice(0,10),tomorrow=new Date(ms+864e5);
-// Previous day's observable signal; execution at completed month-end close.
 if(signal&&signal.time===r.time-86400&&tomorrow.getUTCDate()===1&&ms<today)
 out.push({m:day.slice(0,7),day,signalDay:signal.day,price:r.close,ahr:signal.ahr,ahrClassic:signal.ahrClassic,k:signal.k});
 inverse+=1/r.close;if(i>=DCALAB_WARMUP)inverse-=1/rows[i-DCALAB_WARMUP].close;
@@ -3666,17 +3628,16 @@ function dcaLabCny(v){return"¥"+Math.round(v).toLocaleString("zh-CN")}
 function dcaLabPct(v,d){return(v>=0?"+":"−")+Math.abs(v*100).toFixed(d==null?1:d)+"%"}
 function renderDcaLabStarts(){const box=$("dcaLabStarts");if(!box)return;const p=dcaLabParams(),first=dcaLabMonths.length?dcaLabMonths[0].m:"9999-99";box.innerHTML=DCALAB_STARTS.map(s=>`<option value="${s.v}"${s.v===p.start?" selected":""}${s.v<first?" disabled":""}>${s.v} ${s.n}</option>`).join("");box.value=p.start;box.onchange=()=>setDcaLabStart(box.value)}
 function renderDcaLabCards(sim){const box=$("dcaLabCards"),delta=$("dcaLabDelta");if(!box)return;if(!sim){box.innerHTML="";if(delta)delta.hidden=true;return}const L=sim.last,ret=v=>`${v<1?"−":""}${Math.abs((v-1)*100).toFixed(1)}%`,card=(cls,name,tag,ratio,eq,btc,dd,cash,badge="")=>`<article class="dcaexp-kpi ${cls}"><div class="dcaexp-kpi-head"><span><i></i>${name}</span>${badge?`<em>${badge}</em>`:""}</div><b class="${ratio<1?"bad":""}">${ret(ratio)}</b><div class="dcaexp-kpi-balance"><strong>${btc.toFixed(4)} BTC</strong><span>资产 ${dcaLabCny(eq)}</span></div><div class="dcaexp-kpi-foot"><span>${tag}</span><span>回撤 −${(dd.max*100).toFixed(1)}%${cash>1?` · 现金 ${dcaLabCny(cash)}`:""}</span></div></article>`;
-box.innerHTML=card("uniform","平价 DCA","固定 1×",L.rA,L.eqA,L.btcA,sim.ddA,0)+card("classic","经典 AHR999","离散分区",L.rB,L.eqB,L.btcB,sim.ddB,L.cashB)+card("refit","新拟合 AHR999","2026 拟合",L.rC,L.eqC,L.btcC,sim.ddC,L.cashC)+card("smooth","连续加权","连续 0–4×",L.rD,L.eqD,L.btcD,sim.ddD,L.cashD)+`<article class="dcaexp-capital"><div><small>总承诺资金</small><b class="num">${dcaLabCny(L.inv)}</b></div><div class="dcaexp-capital-meta num"><strong>${sim.path.length} 个月 · 月基准 ${dcaLabCny(sim.p.monthly)}</strong><span>期末 BTC $${Math.round(L.price).toLocaleString("en-US")}</span></div></article>`;
+box.innerHTML=card("uniform","平价 DCA","固定 1×",L.rA,L.eqA,L.btcA,sim.ddA,0)+card("classic","经典 AHR999","离散分区",L.rB,L.eqB,L.btcB,sim.ddB,L.cashB)+card("refit","新拟合 AHR999","固定分界 · 样本内",L.rC,L.eqC,L.btcC,sim.ddC,L.cashC)+card("smooth","连续加权","连续 0–4×",L.rD,L.eqD,L.btcD,sim.ddD,L.cashD)+`<article class="dcaexp-capital"><div><small>总承诺资金</small><b class="num">${dcaLabCny(L.inv)}</b></div><div class="dcaexp-capital-meta num"><strong>${sim.path.length} 个月 · 月基准 ${dcaLabCny(sim.p.monthly)}</strong><span>期末 BTC $${Math.round(L.price).toLocaleString("en-US")}</span></div></article>`;
 if(delta){const candidates=[{name:"AHR999 经典",eq:L.eqB,btc:L.btcB},{name:"新拟合 AHR999",eq:L.eqC,btc:L.btcC},{name:"连续加权",eq:L.eqD,btc:L.btcD}].sort((a,b)=>b.eq-a.eq),best=candidates[0],dM=best.eq-L.eqA,dB=best.btc-L.btcA;delta.hidden=false;delta.querySelector("p").innerHTML=`<span class="dcaexp-verdict-main">当前起点最佳 <b>${best.name}</b><em>较平价 ${dM>=0?"领先":"落后"} ${dcaLabCny(Math.abs(dM))}</em></span><span class="dcaexp-verdict-sub num">期末持币 ${dB>=0?"多":"少"} ${Math.abs(dB).toFixed(6)} BTC · 四种策略承诺资金同为 ${dcaLabCny(L.inv)}</span>${dcaLabConclusion(sim,L)}`}}
 function dcaLabConclusion(sim,L){
-// V26.4.15：用一句话说明这段时间策略差距大不大、来自哪里
 try{const rows=(sim&&Array.isArray(sim.path)?sim.path:[]).filter(r=>Number.isFinite(r.ahrClassic));if(!rows.length)return"";
 const lo=rows.filter(r=>r.ahrClassic<.45).length,mid=rows.filter(r=>r.ahrClassic>=.45&&r.ahrClassic<1.2).length,hi=rows.filter(r=>r.ahrClassic>=1.2).length,eqs=[L.eqA,L.eqB,L.eqC,L.eqD],spread=(Math.max(...eqs)-Math.min(...eqs))/L.eqA,best=Math.max(L.eqB,L.eqC,L.eqD)/L.eqA-1;
 const txt=spread<.02?`这段时间 AHR999 有 ${Math.round(mid/rows.length*100)}% 的月份在 0.45–1.2，四种策略差别不大（最多相差 ${(spread*100).toFixed(1)}%）。`
 :`差距明显：最佳策略比平价${best>=0?"多":"少"} ${(Math.abs(best)*100).toFixed(1)}%。AHR999 低于 0.45 的 ${lo} 个月多买、高于 1.2 的 ${hi} 个月少买，是差距的主要来源。`;
 return `<span class="dcaexp-verdict-note">${txt}</span>`}catch(e){return""}
 }
-function renderDcaLabAudit(sim){const el=$("dcaLabAudit");if(!el)return;if(!sim){el.innerHTML="";const rates=$("dcaLabRates");if(rates)rates.textContent="历史不足，暂不计算";return}const rates=$("dcaLabRates");if(rates)rates.textContent="实际日期年化 XIRR：平价 "+(sim.irrA==null?"不可计算":dcaLabPct(sim.irrA))+" · 经典 "+(sim.irrB==null?"不可计算":dcaLabPct(sim.irrB))+" · 新拟合 "+(sim.irrC==null?"不可计算":dcaLabPct(sim.irrC))+" · 连续 "+(sim.irrD==null?"不可计算":dcaLabPct(sim.irrD))+"。固定汇率 "+sim.fx+"，买入费率 "+sim.p.feePct+"%。";const L=sim.last,eps=.011,equalInv=Math.abs(L.inv-sim.p.monthly*sim.path.length)<eps,budgetB=Math.abs((sim.costB+L.cashB)-L.inv)<eps,budgetC=Math.abs((sim.costC+L.cashC)-L.inv)<eps,budgetD=Math.abs((sim.costD+L.cashD)-L.inv)<eps,equivalent=sim.path.every(x=>x.zi===x.ziRefit)&&Math.abs(L.eqB-L.eqC)<eps,cacheBytes=(()=>{try{return(localStorage.getItem(DCALAB_CACHE_KEY)||"").length}catch(e){return 0}})(),items=[[equalInv,"同承诺资金"],[budgetB&&budgetC&&budgetD,"三现金池守恒"],[equivalent,"经典/新拟合分区等价"],[cacheBytes<20000,cacheBytes?`缓存 ${(cacheBytes/1024).toFixed(1)}KB`:"缓存待建"]];el.innerHTML=items.map(([ok,t])=>`<span class="${ok?"good":"warn"}">${ok?"●":"•"} ${t}</span>`).join("")}
+function renderDcaLabAudit(sim){const el=$("dcaLabAudit");if(!el)return;if(!sim){el.innerHTML="";const rates=$("dcaLabRates");if(rates)rates.textContent="历史不足，暂不计算";return}const rates=$("dcaLabRates");if(rates)rates.textContent="实际日期年化 XIRR：平价 "+(sim.irrA==null?"不可计算":dcaLabPct(sim.irrA))+" · 经典 "+(sim.irrB==null?"不可计算":dcaLabPct(sim.irrB))+" · 新拟合 "+(sim.irrC==null?"不可计算":dcaLabPct(sim.irrC))+" · 连续 "+(sim.irrD==null?"不可计算":dcaLabPct(sim.irrD))+"。固定汇率 "+sim.fx+"，买入费率 "+sim.p.feePct+"%。";const L=sim.last,eps=.011,equalInv=Math.abs(L.inv-sim.p.monthly*sim.path.length)<eps,budgetB=Math.abs((sim.costB+L.cashB)-L.inv)<eps,budgetC=Math.abs((sim.costC+L.cashC)-L.inv)<eps,budgetD=Math.abs((sim.costD+L.cashD)-L.inv)<eps,stricterRefit=sim.path.every(x=>x.ziRefit>=x.zi),cacheBytes=(()=>{try{return(localStorage.getItem(DCALAB_CACHE_KEY)||"").length}catch(e){return 0}})(),items=[[equalInv,"同承诺资金"],[budgetB&&budgetC&&budgetD,"三现金池守恒"],[stricterRefit,"新拟合固定分界更严"],[cacheBytes<20000,cacheBytes?`缓存 ${(cacheBytes/1024).toFixed(1)}KB`:"缓存待建"]];el.innerHTML=items.map(([ok,t])=>`<span class="${ok?"good":"warn"}">${ok?"●":"•"} ${t}</span>`).join("")}
 function renderDcaRolling(){
 const p=dcaLabParams(),completed=dcaLabCompletedMonths(),roll=dcaRollingResults(),cards=$("dcaRollCards"),verdict=$("dcaRollVerdict"),meta=$("dcaRollMeta"),table=$("dcaRollTable");
 document.querySelectorAll("[data-dcaroll-months]").forEach(b=>{const n=+b.dataset.dcarollMonths,on=n===p.roll;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false");b.disabled=completed.length<n});
@@ -3697,7 +3658,7 @@ const ticks=w<430?3:5;ctx.textBaseline="bottom";for(let i=0;i<ticks;i++){const i
 }
 function dcaRollTooltipAt(ev){if(!dcaRollPlot)return;const shell=$("dcaRollChartShell"),tip=$("dcaRollTooltip"),p=dcaRollPlot,rect=shell.getBoundingClientRect(),px=Math.max(p.x0,Math.min(p.x1-.001,ev.clientX-rect.left)),idx=Math.max(0,Math.min(p.rows.length-1,Math.floor((px-p.x0)/p.slot))),r=p.rows[idx],left=Math.max(7,Math.min(shell.clientWidth-190,p.x0+idx*p.slot+p.slot+6));tip.innerHTML=`<b>${r.start} → ${r.end}</b><div><span>超额收益</span><strong>${dcaLabPct(r.excess)}</strong></div><div><span>期末差额</span><strong>${r.eqDiff>=0?"+":"−"}${dcaLabCny(Math.abs(r.eqDiff))}</strong></div><div><span>回撤改善</span><strong>${dcaLabPct(r.ddDiff)}</strong></div><div><span>现金留存</span><strong>${(r.cashRate*100).toFixed(1)}%</strong></div>`;tip.style.left=left+"px";tip.style.top="10px";tip.classList.add("on");tip.setAttribute("aria-hidden","false")}
 function hideDcaRollTooltip(){const t=$("dcaRollTooltip");if(t){t.classList.remove("on");t.setAttribute("aria-hidden","true")}}
-function renderDcaLabRules(sim){const bar=$("dcaLabBar"),lbls=$("dcaLabLbls"),cur=$("dcaLabCursor"),box=$("dcaLabRules"),k=ahrShift(),edges=[.45*k,1.20*k,5.00*k];if(bar)bar.innerHTML=[35,43,62,38].map((f,i)=>`<div style="flex:${f};background:${cssv(ZONE_DEFS[i].v)}"></div>`).join("");if(lbls)lbls.innerHTML=ZONE_DEFS.map((z,i)=>`<span>${z.n} ${i===0?"&lt;"+edges[0].toFixed(2):i===3?"&gt;"+edges[2].toFixed(1):edges[i-1].toFixed(2)+"–"+edges[i].toFixed(i===2?1:2)}</span>`).join("");const v=+((S.ahr&&S.ahr.v)||0);if(cur&&v>0){const lg=(Math.log(Math.min(12*k,Math.max(.2*k,v)))-Math.log(.2*k))/(Math.log(12)-Math.log(.2))*100;cur.style.left=lg.toFixed(1)+"%"}if(!box)return;const p=dcaLabParams(),hits=[0,0,0,0];if(sim)sim.path.forEach(x=>hits[x.zi]++);box.innerHTML=ZONE_DEFS.map((z,i)=>`<div class="dcalab-rule"><i style="background:${cssv(z.v)}"></i><b>${z.n}</b><s>${i===0?"&lt; "+edges[0].toFixed(2):i===3?"≥ "+edges[2].toFixed(1):edges[i-1].toFixed(2)+" – "+edges[i].toFixed(i===2?1:2)}</s><em class="num">${hits[i]} 期</em><span class="dcalab-mult"><input type="number" min="0" max="10" step="0.1" inputmode="decimal" value="${p.mult[i]}" data-dcalab-mult="${i}" aria-label="${z.n}投入倍数" /><u>×</u></span></div>`).join("");box.querySelectorAll("[data-dcalab-mult]").forEach(el=>el.addEventListener("change",()=>setDcaLabMult(+el.dataset.dcalabMult,el.value)))}
+function renderDcaLabRules(sim){const bar=$("dcaLabBar"),lbls=$("dcaLabLbls"),cur=$("dcaLabCursor"),box=$("dcaLabRules"),k=1,edges=[.45,1.20,5.00];if(bar)bar.innerHTML=[35,43,62,38].map((f,i)=>`<div style="flex:${f};background:${cssv(ZONE_DEFS[i].v)}"></div>`).join("");if(lbls)lbls.innerHTML=ZONE_DEFS.map((z,i)=>`<span>${z.n} ${i===0?"&lt;"+edges[0].toFixed(2):i===3?"&gt;"+edges[2].toFixed(1):edges[i-1].toFixed(2)+"–"+edges[i].toFixed(i===2?1:2)}</span>`).join("");const v=+((S.ahr&&S.ahr.v)||0);if(cur&&v>0){const lg=(Math.log(Math.min(12*k,Math.max(.2*k,v)))-Math.log(.2*k))/(Math.log(12)-Math.log(.2))*100;cur.style.left=lg.toFixed(1)+"%"}if(!box)return;const p=dcaLabParams(),hits=[0,0,0,0],hitsRefit=[0,0,0,0];if(sim)sim.path.forEach(x=>{hits[x.zi]++;hitsRefit[x.ziRefit]++});box.innerHTML=ZONE_DEFS.map((z,i)=>`<div class="dcalab-rule"><i style="background:${cssv(z.v)}"></i><b>${z.n}</b><s>${i===0?"&lt; "+edges[0].toFixed(2):i===3?"≥ "+edges[2].toFixed(1):edges[i-1].toFixed(2)+" – "+edges[i].toFixed(i===2?1:2)}</s><em class="num" title="经典 / 新拟合期数">${hits[i]}/${hitsRefit[i]} 期</em><span class="dcalab-mult"><input type="number" min="0" max="10" step="0.1" inputmode="decimal" value="${p.mult[i]}" data-dcalab-mult="${i}" aria-label="${z.n}投入倍数" /><u>×</u></span></div>`).join("");box.querySelectorAll("[data-dcalab-mult]").forEach(el=>el.addEventListener("change",()=>setDcaLabMult(+el.dataset.dcalabMult,el.value)))}
 function dcaLabColor(name,fallback){const sec=$("dcalab"),v=sec?getComputedStyle(sec).getPropertyValue(name).trim():"";return v||fallback}
 function dcaLabChartSetup(canvas,shell,empty,minHeight=250){if(!canvas||!shell)return null;const sim=dcaLabSimulate();if(!sim){if(empty)empty.classList.add("on");return null}if(empty)empty.classList.remove("on");const w=Math.max(280,shell.clientWidth),h=Math.max(minHeight,shell.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);canvas.style.width=w+"px";canvas.style.height=h+"px";const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font="11px system-ui,-apple-system,sans-serif";ctx.textBaseline="middle";return{sim,w,h,ctx}}
 function dcaLabLine(ctx,rows,X,Y,key,color,width=1.8,dash=[]){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin="round";ctx.lineCap="round";ctx.setLineDash(dash);ctx.beginPath();rows.forEach((r,i)=>{const v=typeof key==="function"?key(r):r[key],xx=X(i),yy=Y(v);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke();ctx.restore()}
@@ -3708,12 +3669,12 @@ for(let i=0;i<=4;i++){const v=hi*(1-i/4),yy=Y(v);ctx.strokeStyle=grid;ctx.lineWi
 dcaLabLine(ctx,rows,X,Y,"btcA",dcaLabColor("--dca-uniform","#3b82f6"),1.8);dcaLabLine(ctx,rows,X,Y,"btcB",dcaLabColor("--dca-classic","#ef6b35"),2.2);dcaLabLine(ctx,rows,X,Y,"btcC",dcaLabColor("--dca-refit","#9a7cff"),1.5,[5,3]);dcaLabLine(ctx,rows,X,Y,"btcD",dcaLabColor("--dca-smooth","#16b887"),2);dcaLabXTicks(ctx,rows,X,w,h,tx);dcaHoldingsPlot={sim,rows,x0,x1,pw,X};canvas.setAttribute("aria-label",`${rows[0].m} 至 ${rows.at(-1).m} 四种定投策略累计持币量曲线`);const meta=$("dcaHoldingsMeta");if(meta)meta.textContent=`${rows[0].m} → ${rows.at(-1).m} · ${n} 个月`
 }
 function drawDcaAhrChart(){
-const canvas=$("dcaAhrChart"),shell=$("dcaAhrChartShell"),empty=$("dcaAhrEmpty"),base=dcaLabChartSetup(canvas,shell,empty,250);if(!base){dcaAhrPlot=null;return}const{sim,w,h,ctx}=base,rows=sim.path,n=rows.length,x0=48,x1=w-11,y0=17,y1=h-27,pw=x1-x0,ph=y1-y0,X=i=>x0+(n<2?0:i/(n-1)*pw),hi=Math.max(1.35,...rows.flatMap(r=>[r.ahrClassic,r.ahrRefit,1.2*r.k]))*1.10,Y=v=>y1-v/hi*ph,grid=cssv("--border-subtle")||"rgba(127,127,127,.18)",tx=cssv("--text-tertiary")||"#8e8e93";
+const canvas=$("dcaAhrChart"),shell=$("dcaAhrChartShell"),empty=$("dcaAhrEmpty"),base=dcaLabChartSetup(canvas,shell,empty,250);if(!base){dcaAhrPlot=null;return}const{sim,w,h,ctx}=base,rows=sim.path,n=rows.length,x0=48,x1=w-11,y0=17,y1=h-27,pw=x1-x0,ph=y1-y0,X=i=>x0+(n<2?0:i/(n-1)*pw),hi=Math.max(1.35,...rows.flatMap(r=>[r.ahrClassic,r.ahrRefit]))*1.10,Y=v=>y1-v/hi*ph,grid=cssv("--border-subtle")||"rgba(127,127,127,.18)",tx=cssv("--text-tertiary")||"#8e8e93";
 for(let i=0;i<=4;i++){const v=hi*(1-i/4),yy=Y(v);ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,Math.round(yy)+.5);ctx.lineTo(x1,Math.round(yy)+.5);ctx.stroke();ctx.fillStyle=tx;ctx.textAlign="right";ctx.fillText(v.toFixed(1),x0-6,yy)}
-const horizontal=(v,dash)=>{ctx.save();ctx.strokeStyle=dcaLabColor("--dca-classic","#ef6b35");ctx.globalAlpha=.55;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x0,Y(v));ctx.lineTo(x1,Y(v));ctx.stroke();ctx.restore()};horizontal(.45,[5,4]);horizontal(1.20,[5,4]);dcaLabLine(ctx,rows,X,Y,r=>.45*r.k,dcaLabColor("--dca-refit","#9a7cff"),1,[2,4]);dcaLabLine(ctx,rows,X,Y,r=>1.20*r.k,dcaLabColor("--dca-refit","#9a7cff"),1,[2,4]);dcaLabLine(ctx,rows,X,Y,"ahrClassic",dcaLabColor("--dca-classic","#ef6b35"),2);dcaLabLine(ctx,rows,X,Y,"ahrRefit",dcaLabColor("--dca-refit","#9a7cff"),2);dcaLabXTicks(ctx,rows,X,w,h,tx);dcaAhrPlot={sim,rows,x0,x1,pw,X};canvas.setAttribute("aria-label",`${rows[0].m} 至 ${rows.at(-1).m} AHR999 经典与新拟合指数曲线`);const L=rows.at(-1),meta=$("dcaAhrChartMeta");if(meta)meta.textContent=`经典 ${L.ahrClassic.toFixed(3)} · 新拟合 ${L.ahrRefit.toFixed(3)} · shift ×${L.k.toFixed(3)}`
+const horizontal=(v,dash)=>{ctx.save();ctx.strokeStyle=dcaLabColor("--dca-classic","#ef6b35");ctx.globalAlpha=.55;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x0,Y(v));ctx.lineTo(x1,Y(v));ctx.stroke();ctx.restore()};horizontal(.45,[5,4]);horizontal(1.20,[5,4]);dcaLabLine(ctx,rows,X,Y,"ahrClassic",dcaLabColor("--dca-classic","#ef6b35"),2);dcaLabLine(ctx,rows,X,Y,"ahrRefit",dcaLabColor("--dca-refit","#9a7cff"),2);dcaLabXTicks(ctx,rows,X,w,h,tx);dcaAhrPlot={sim,rows,x0,x1,pw,X};canvas.setAttribute("aria-label",`${rows[0].m} 至 ${rows.at(-1).m} AHR999 经典与新拟合指数曲线`);const L=rows.at(-1),meta=$("dcaAhrChartMeta");if(meta)meta.textContent=`经典 ${L.ahrClassic.toFixed(3)} · 新拟合 ${L.ahrRefit.toFixed(3)} · 固定分界 0.45 / 1.20`
 }
 function dcaHoldingsTooltipAt(ev){if(!dcaHoldingsPlot)return;const shell=$("dcaHoldingsChartShell"),tip=$("dcaHoldingsTooltip"),p=dcaHoldingsPlot,rect=shell.getBoundingClientRect(),px=Math.max(p.x0,Math.min(p.x1,ev.clientX-rect.left)),idx=Math.max(0,Math.min(p.rows.length-1,Math.round((px-p.x0)/p.pw*(p.rows.length-1)))),r=p.rows[idx],left=Math.max(7,Math.min(shell.clientWidth-195,p.X(idx)+12));tip.innerHTML=`<b>${r.m} · BTC $${Math.round(r.price).toLocaleString("en-US")}</b><div><span>平价 DCA</span><strong>${r.btcA.toFixed(4)}</strong></div><div><span>AHR999 经典</span><strong>${r.btcB.toFixed(4)}</strong></div><div><span>新拟合</span><strong>${r.btcC.toFixed(4)}</strong></div><div><span>连续加权</span><strong>${r.btcD.toFixed(4)}</strong></div>`;tip.style.left=left+"px";tip.style.top="10px";tip.classList.add("on");tip.setAttribute("aria-hidden","false")}
-function dcaAhrTooltipAt(ev){if(!dcaAhrPlot)return;const shell=$("dcaAhrChartShell"),tip=$("dcaAhrTooltip"),p=dcaAhrPlot,rect=shell.getBoundingClientRect(),px=Math.max(p.x0,Math.min(p.x1,ev.clientX-rect.left)),idx=Math.max(0,Math.min(p.rows.length-1,Math.round((px-p.x0)/p.pw*(p.rows.length-1)))),r=p.rows[idx],left=Math.max(7,Math.min(shell.clientWidth-202,p.X(idx)+12));tip.innerHTML=`<b>${r.m} · BTC $${Math.round(r.price).toLocaleString("en-US")}</b><div><span>经典值</span><strong>${r.ahrClassic.toFixed(3)}</strong></div><div><span>新拟合值</span><strong>${r.ahrRefit.toFixed(3)}</strong></div><div><span>新拟合边界</span><strong>${(.45*r.k).toFixed(3)} / ${(1.2*r.k).toFixed(3)}</strong></div><div><span>连续倍数</span><strong>${r.smoothMult.toFixed(2)}×</strong></div>`;tip.style.left=left+"px";tip.style.top="10px";tip.classList.add("on");tip.setAttribute("aria-hidden","false")}
+function dcaAhrTooltipAt(ev){if(!dcaAhrPlot)return;const shell=$("dcaAhrChartShell"),tip=$("dcaAhrTooltip"),p=dcaAhrPlot,rect=shell.getBoundingClientRect(),px=Math.max(p.x0,Math.min(p.x1,ev.clientX-rect.left)),idx=Math.max(0,Math.min(p.rows.length-1,Math.round((px-p.x0)/p.pw*(p.rows.length-1)))),r=p.rows[idx],left=Math.max(7,Math.min(shell.clientWidth-202,p.X(idx)+12));tip.innerHTML=`<b>${r.m} · BTC $${Math.round(r.price).toLocaleString("en-US")}</b><div><span>经典值</span><strong>${r.ahrClassic.toFixed(3)}</strong></div><div><span>新拟合值</span><strong>${r.ahrRefit.toFixed(3)}</strong></div><div><span>固定分界</span><strong>0.45 / 1.20 / 5.0</strong></div><div><span>连续倍数</span><strong>${r.smoothMult.toFixed(2)}×</strong></div>`;tip.style.left=left+"px";tip.style.top="10px";tip.classList.add("on");tip.setAttribute("aria-hidden","false")}
 function hideDcaHoldingsTooltip(){const t=$("dcaHoldingsTooltip");if(t){t.classList.remove("on");t.setAttribute("aria-hidden","true")}}
 function hideDcaAhrTooltip(){const t=$("dcaAhrTooltip");if(t){t.classList.remove("on");t.setAttribute("aria-hidden","true")}}
 function renderDcaLabLegend(){const el=$("dcaLabLegend");if(!el)return;const item=(color,name)=>`<span class="legend-item" style="color:${color}"><i class="legend-swatch"></i>${name}</span>`;el.innerHTML=item("var(--dca-uniform)","平价 DCA")+item("var(--dca-classic)","AHR999 经典")+item("var(--dca-refit)","新拟合")+item("var(--dca-smooth)","连续加权")+(dcaLabView==="net"?`<span class="legend-item" style="color:var(--text-tertiary)">虚线 起始净值 1.00×</span>`:dcaLabView==="buy"?`<span class="legend-item" style="color:var(--text-tertiary)">虚线 月基准</span>`:"")}
@@ -3724,7 +3685,7 @@ const canvas=$("dcaLabChart"),shell=$("dcaLabChartShell"),empty=$("dcaLabEmpty")
 const hline=(yy,label)=>{ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,Math.round(yy)+.5);ctx.lineTo(x1,Math.round(yy)+.5);ctx.stroke();ctx.fillStyle=tx;ctx.textAlign="right";ctx.fillText(label,x0-6,yy)},dash=(yy,color)=>{ctx.save();ctx.strokeStyle=color;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x1,yy);ctx.stroke();ctx.restore()};
 if(dcaLabView==="net"){const vals=rows.flatMap(r=>[r.navA,r.navB,r.navC,r.navD]).concat(1);let lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.12||.1;lo=Math.max(0,lo-pad);hi+=pad;const Y=v=>y1-(v-lo)/(hi-lo)*ph;for(let i=0;i<=4;i++){const v=hi-(hi-lo)*i/4;hline(Y(v),v.toFixed(2)+"×")}if(lo<1&&hi>1)dash(Y(1),tx);dcaLabLine(ctx,rows,X,Y,"navA",colors.A,1.7);dcaLabLine(ctx,rows,X,Y,"navB",colors.B,2.1);dcaLabLine(ctx,rows,X,Y,"navC",colors.C,1.5,[5,3]);dcaLabLine(ctx,rows,X,Y,"navD",colors.D,2)}
 else if(dcaLabView==="dd"){const hi=Math.max(sim.ddA.max,sim.ddB.max,sim.ddC.max,sim.ddD.max,.05)*1.14,Y=v=>y0+v/hi*ph;for(let i=0;i<=4;i++){const v=hi*i/4;hline(Y(v),v===0?"0%":"−"+(v*100).toFixed(0)+"%")}const arr=(a,color,width,d=[])=>{ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin="round";ctx.lineCap="round";ctx.setLineDash(d);ctx.beginPath();a.forEach((v,i)=>{const xx=X(i),yy=Y(v);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)});ctx.stroke();ctx.restore()};arr(sim.ddA.s,colors.A,1.7);arr(sim.ddB.s,colors.B,2.1);arr(sim.ddC.s,colors.C,1.5,[5,3]);arr(sim.ddD.s,colors.D,2)}
-else{const hi=Math.max(sim.p.monthly,...rows.flatMap(r=>[r.spendB,r.spendC,r.spendD]))*1.12,Y=v=>y1-v/hi*ph,bw=Math.max(2,Math.min(12,slot*.54));for(let i=0;i<=4;i++){const v=hi*(1-i/4);hline(Y(v),"¥"+Math.round(v).toLocaleString("en-US"))}dash(Y(sim.p.monthly),colors.A);rows.forEach((r,i)=>{const xx=X(i),yb=Y(r.spendB),yd=Y(r.spendD);ctx.save();ctx.globalAlpha=.58;ctx.fillStyle=colors.B;ctx.fillRect(xx-bw,Math.min(yb,y1),bw,Math.max(0,y1-yb));ctx.restore();ctx.strokeStyle=colors.C;ctx.lineWidth=1;ctx.strokeRect(xx-bw+.5,Math.min(yb,y1)+.5,Math.max(1,bw-1),Math.max(0,y1-yb-1));ctx.fillStyle=colors.D;ctx.fillRect(xx+1,Math.min(yd,y1),bw,Math.max(0,y1-yd))})}
+else{const hi=Math.max(sim.p.monthly,...rows.flatMap(r=>[r.spendB,r.spendC,r.spendD]))*1.12,Y=v=>y1-v/hi*ph,bw=Math.max(2,Math.min(12,slot*.54));for(let i=0;i<=4;i++){const v=hi*(1-i/4);hline(Y(v),"¥"+Math.round(v).toLocaleString("en-US"))}dash(Y(sim.p.monthly),colors.A);rows.forEach((r,i)=>{const xx=X(i),yb=Y(r.spendB),yc=Y(r.spendC),yd=Y(r.spendD);ctx.save();ctx.globalAlpha=.58;ctx.fillStyle=colors.B;ctx.fillRect(xx-bw,Math.min(yb,y1),bw,Math.max(0,y1-yb));ctx.restore();ctx.strokeStyle=colors.C;ctx.lineWidth=1;ctx.strokeRect(xx-bw+.5,Math.min(yc,y1)+.5,Math.max(1,bw-1),Math.max(0,y1-yc-1));ctx.fillStyle=colors.D;ctx.fillRect(xx+1,Math.min(yd,y1),bw,Math.max(0,y1-yd))})}
 dcaLabXTicks(ctx,rows,X,w,h,tx);dcaLabPlot={sim,rows,x0,x1,pw,X,view:dcaLabView};canvas.setAttribute("aria-label",`${rows[0].m} 至 ${rows.at(-1).m} 四种定投策略${dcaLabView==="net"?"净值":dcaLabView==="dd"?"回撤":"每期投入"}图表`)
 }
 function dcaLabDetailTooltipAt(ev){if(!dcaLabPlot)return;const shell=$("dcaLabChartShell"),tip=$("dcaLabTooltip"),p=dcaLabPlot,rect=shell.getBoundingClientRect(),px=Math.max(p.x0,Math.min(p.x1,ev.clientX-rect.left)),idx=Math.max(0,Math.min(p.rows.length-1,Math.round((px-p.x0)/p.pw*(p.rows.length-1)))),r=p.rows[idx],left=Math.max(7,Math.min(shell.clientWidth-205,p.X(idx)+12));let body;if(p.view==="buy")body=`<div><span>月基准</span><strong>${dcaLabCny(p.sim.p.monthly)}</strong></div><div><span>经典 / 新拟合</span><strong>${dcaLabCny(r.spendB)} / ${dcaLabCny(r.spendC)}</strong></div><div><span>连续加权</span><strong>${dcaLabCny(r.spendD)} · ${r.smoothMult.toFixed(2)}×</strong></div>`;else if(p.view==="dd")body=`<div><span>平价</span><strong>−${(p.sim.ddA.s[idx]*100).toFixed(1)}%</strong></div><div><span>经典 / 新拟合</span><strong>−${(p.sim.ddB.s[idx]*100).toFixed(1)}% / −${(p.sim.ddC.s[idx]*100).toFixed(1)}%</strong></div><div><span>连续</span><strong>−${(p.sim.ddD.s[idx]*100).toFixed(1)}%</strong></div>`;else body=`<div><span>平价</span><strong>${r.navA.toFixed(3)}×</strong></div><div><span>经典 / 新拟合</span><strong>${r.navB.toFixed(3)}× / ${r.navC.toFixed(3)}×</strong></div><div><span>连续</span><strong>${r.navD.toFixed(3)}×</strong></div>`;tip.innerHTML=`<b>${r.m} · BTC $${Math.round(r.price).toLocaleString("en-US")}</b>${body}`;tip.style.left=left+"px";tip.style.top="12px";tip.classList.add("on");tip.setAttribute("aria-hidden","false")}
@@ -3734,7 +3695,6 @@ section.querySelectorAll("[data-dcalab-view]").forEach(btn=>btn.addEventListener
 const bind=(id,move,hide)=>{const c=$(id);if(!c)return;c.addEventListener("pointermove",move,{passive:true});c.addEventListener("pointerdown",move,{passive:true});c.addEventListener("pointerleave",hide,{passive:true})};bind("dcaHoldingsChart",dcaHoldingsTooltipAt,hideDcaHoldingsTooltip);bind("dcaAhrChart",dcaAhrTooltipAt,hideDcaAhrTooltip);bind("dcaLabChart",dcaLabDetailTooltipAt,hideDcaLabTooltip);bind("dcaRollChart",dcaRollTooltipAt,hideDcaRollTooltip);
 const redraw=()=>requestAnimationFrame(()=>{drawDcaHoldingsChart();drawDcaAhrChart();drawDcaLabDetailChart();drawDcaRollChart()});["dcaDetailPanel","dcaRollingPanel"].forEach(id=>{const d=$(id);if(d)d.addEventListener("toggle",()=>{if(d.open)redraw()})});if("ResizeObserver"in window){dcaLabResizeObserver=new ResizeObserver(redraw);["dcaHoldingsChartShell","dcaAhrChartShell","dcaLabChartShell","dcaRollChartShell"].forEach(id=>{const el=$(id);if(el)dcaLabResizeObserver.observe(el)})}else window.addEventListener("resize",redraw,{passive:true});renderDcaLab();refreshDcaLab(false)
 }
-/* Read-only review of dated purchases. Never writes the ledger or holdings. */
 const REVIEW_HISTORY_KEY='btc_personal_review_daily_v1';
 const REVIEW_HISTORY={rows:[],fetchedAt:0,busy:false,error:''};
 const REVIEW_OPTIONS={fx:null,feePct:0};
@@ -3763,13 +3723,16 @@ if(S.dcaLedger&&typeof S.dcaLedger==='object')candidates.push(S.dcaLedger);
 const raw=candidates.sort((a,b)=>(+b.updatedAt||0)-(+a.updatedAt||0))[0];
 if(!raw)return null;
 const state=dcaLedgerSanitize(raw);if(!dcaLedgerHasData(state))return null;
-const funds=state.baseline.btc>0||state.baseline.usdt>0||state.baseline.usdc>0||state.baseline.totalCny>0;
-const baseValid=dcaLabDate(raw.baseline?.at)!=null;
-const baseAt=baseValid?new Date(String(raw.baseline.at)+"T00:00:00").getTime():null;
+const stableFunds=state.baseline.usdt>0||state.baseline.usdc>0;
+const funds=state.baseline.btc>0||stableFunds||state.baseline.totalCny>0;
+const baseUtc=dcaLabDate(raw.baseline?.at);
+const baseLocal=baseUtc!=null?new Date(String(raw.baseline.at)+"T00:00:00").getTime():null;
+const baseAt=baseUtc!=null?Math.min(baseUtc-14*3600000,Number.isFinite(baseLocal)?baseLocal:baseUtc):null;
 const initialRate=+(raw.baseline?.legacyRate||raw.baseline?.cnyRate||raw.settings?.defaultRate);
 const invalid=!Array.isArray(raw.orders)||(raw.orders||[]).some(r=>!r||!r.id||!['btc','c2c'].includes(r.type)||!['USDT','USDC'].includes(r.coin))||
-((state.baseline.usdt>0||state.baseline.usdc>0)&&!(Number.isFinite(initialRate)&&initialRate>0))||
-(funds&&(!Number.isFinite(baseAt)||state.orders.some(r=>r.at<baseAt)));
+(stableFunds&&!(Number.isFinite(initialRate)&&initialRate>0))||
+(funds&&!Number.isFinite(baseAt))||
+(stableFunds&&state.orders.some(r=>r.at<baseAt));
 return{state,derived:deriveDcaLedger(state),invalid};
 }
 function reviewReadPurchases(fx=reviewSettings().fx,now=Date.now()){
@@ -3831,8 +3794,6 @@ return result;
 }
 function reviewAvailableHistory(){
 const merged=new Map(REVIEW_HISTORY.rows.map(r=>[r.time,r]));
-// The normal, more recent market fetch may correct a previously cached close.
-// Read raw closes: normalizedDaily() may substitute a current/manual quote.
 reviewNormalizeDaily(DAILY).forEach(r=>{if(!merged.has(r.time)||lastFullAt>REVIEW_HISTORY.fetchedAt)merged.set(r.time,r);});
 return reviewNormalizeDaily([...merged.values()]);
 }
@@ -3898,7 +3859,6 @@ function initPersonalReview(){
 const panel=$('personalReview');if(!panel||panel.dataset.ready)return;panel.dataset.ready='1';
 panel.addEventListener('toggle',()=>{if(!panel.open)return;renderPersonalReview();});
 }
-/* A download request is not proof that a backup reached the user's Files app. */
 const BACKUP_RECEIPT_KEY='btc_backup_receipt_v1';
 function backupCanonical(value){
 if(Array.isArray(value))return value.map(backupCanonical);
@@ -3908,12 +3868,10 @@ return value;
 function backupPersonalSnapshot(){
 let ledger=S.dcaLedger||null;
 try{const local=JSON.parse(localStorage.getItem(DCA_LEDGER_KEY)||'null');if(local&&(!ledger||(+local.updatedAt||0)>=(+ledger.updatedAt||0)))ledger=local;}catch(e){}
-// Exclude live prices, market caches and export timestamps from reminders.
 const state={log:S.log||[],hd:S.hd||{},bud:S.bud||{},m21:S.m21||{},execution:S.executionV25||null,dcaLedger:ledger};
 return backupCanonical(state);
 }
 function backupSignature(snapshot=backupPersonalSnapshot()){
-// Change detection only, not a cryptographic integrity or security guarantee.
 const text=JSON.stringify(snapshot);let hash=2166136261;
 for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,16777619);}
 return text.length+':'+(hash>>>0).toString(16);
@@ -3935,9 +3893,9 @@ const days=Math.max(0,Math.floor((now-confirmed.at)/864e5));
 return{need:now-confirmed.at>BACKUP_REMIND_MS,pending:false,text:`上次确认保存 ${days} 天前 · 换机或清理浏览器前请再次备份。`};
 }
 function confirmSavedBackup(){
-const r=backupReceipt(),signature=backupSignature();
+const r=backupReceipt(),signature=backupSignature(),isEn=typeof window!=="undefined"&&window.BTC_LANG==="en";
 if(!r.pending||r.pending.signature!==signature){ntf('数据已变化，请重新导出备份');renderBackupHint();return false;}
-if(!confirm('请确认 JSON 备份已经保存到「文件」或其他安全位置。网站无法自动检查下载是否保存成功。'))return false;
+if(!confirm(isEn?'Confirm that your JSON backup has been saved to Files or another safe location? The site cannot automatically verify downloads.':'请确认 JSON 备份已经保存到「文件」或其他安全位置。网站无法自动检查下载是否保存成功。'))return false;
 try{localStorage.setItem(BACKUP_RECEIPT_KEY,JSON.stringify({schema:1,confirmed:{signature,at:Date.now()}}));renderBackupHint();ntf('已记录你的保存确认');return true;}catch(e){ntf('确认记录保存失败，请保留已下载的 JSON 文件');return false;}
 }
 function renderBackupStatus(){
@@ -3947,7 +3905,6 @@ if(text)text.textContent=state.text;
 if(note)note.textContent=state.text;
 if(button)button.hidden=!state.pending;
 }
-/* Presentation-only home views. Never write S, trading rules or the ledger. */
 let focusAhrModel="refit",focusAhrRange=90,focusFrame=0,focusAhrPlot=null,focusPricePlot=null,focusLayoutReady=false;
 const focusHistoryRequest={busy:false,full:false,error:"",recovery:[],base:null};
 const focusDrawErrors={};
@@ -3955,7 +3912,6 @@ const FOCUS_CHARTS={ahr:{svg:"homeAhrChart",date:"homeAhrReadDate",value:"homeAh
 const FOCUS_DAY=86400;
 const FOCUS_VIEW_KEY="btc_focus_view_v1";
 let focusView={version:1,model:"refit",range:90,folds:{}};
-// Viewing preferences have their own key; never serialize the ledger or S here.
 function restoreFocusView(){
 let saved;try{saved=JSON.parse(localStorage.getItem(FOCUS_VIEW_KEY))}catch(e){}
 focusView={version:1,model:"refit",range:90,folds:{}};
@@ -3989,8 +3945,6 @@ function focusMoney(value){return Number.isFinite(value)&&value>0?"$"+Math.round
 function focusDay(time){return new Date(time*1000).toISOString().slice(0,10)}
 function focusHistoryRows(){
 const raw=typeof DAILY==="undefined"?[]:DAILY;
-// A local history retry is presentation-only. A normal data refresh takes
-// authority again when it replaces DAILY; no quote, formula or ledger writes.
 if(focusHistoryRequest.recovery.length&&focusHistoryRequest.base===raw)return focusHistoryRequest.recovery;
 focusHistoryRequest.recovery=[];return raw;
 }
@@ -4011,6 +3965,7 @@ document.querySelectorAll(`[data-focus-retry="${kind}"]`).forEach(button=>{focus
 }
 function focusRefreshStarted(){focusHistoryRequest.full=true;focusHistoryRequest.error="";focusHistoryStatus()}
 function focusRefreshFinished(failed=false){
+if(typeof document!=="undefined"&&typeof window!=="undefined")ensureCloseHistory();
 focusHistoryRequest.full=false;
 const h=typeof HEALTH!=="undefined"&&HEALTH["均线"];
 if(failed||!h||h.status!=="ok")focusHistoryRequest.error="日线未更新";
@@ -4039,8 +3994,6 @@ if(kind==="ahr")focusAhrPlot=null;else focusPricePlot=null;
 console.warn("图表绘制失败",kind,e);return false;
 }finally{focusHistoryStatus()}
 }
-// Read unmodified completed candles: normalizedDaily replaces the latest close
-// with the current quote, so it must not be used for a closing-index history.
 function focusDailyRows(raw,now=Date.now()){
 const today=Math.floor(now/864e5)*FOCUS_DAY,map=new Map();
 for(const row of Array.isArray(raw)?raw:[]){
@@ -4048,7 +4001,6 @@ if(!Array.isArray(row))continue;
 const stamp=Number(row[0]),time=Math.floor((stamp>1e12?stamp/1000:stamp)/FOCUS_DAY)*FOCUS_DAY,close=Number(row[4]);
 if(Number.isFinite(time)&&time>0&&time<today&&Number.isFinite(close)&&close>0)map.set(time,{time,close});
 }
-// V26.0.6：用内置的 Bitview 完整日线（2010-08 起）补足更早的历史，「全部」才是真正的全部
 if(typeof CYCLE_SEED==="object"&&CYCLE_SEED&&Array.isArray(CYCLE_SEED.rows)){
 for(const r of CYCLE_SEED.rows){
 const time=Math.floor(+r.time/FOCUS_DAY)*FOCUS_DAY,close=+r.close;
@@ -4088,12 +4040,45 @@ if(![30,90,365,730,1460,0].includes(+days))return;
 if(focusAhrPlot)focusAhrPlot.selected=false;
 focusAhrRange=+days;saveFocusView();renderFocusAhrChart();
 }
+function showDailyRange(d){
+const box=document.getElementById("range261");
+if(!box)return;
+box.hidden=!(d.high24>=d.price&&d.price>=d.low24&&d.low24>0&&Number.isFinite(d.high24));
+if(!box.hidden)box.querySelectorAll("b").forEach((b,i)=>b.textContent=focusMoney(i?d.low24:d.high24));
+}
+function initMobile261(){
+const get=id=>document.getElementById(id), hero=get("heroAhr"),pct=get("ahrPct"),stats=hero.querySelector(".hero-ahr-metrics"),read=get("homeAhrReading"),title=get("ahr").querySelector("h2"),mq=matchMedia("(max-width: 767px)");
+const label=document.createElement("span");
+label.setAttribute("translate","no");label.className="label261";
+label.innerHTML='<i lang="zh">实时指数</i><i lang="en">Live index</i>';
+const original=[hero,pct,stats].map(el=>{let marker=document.createComment("desktop");el.before(marker);return marker});
+function fit(){
+if(mq.matches){
+read.before(hero);hero.querySelector(".hero-ahr-row").append(pct);
+get("homeAhrChart").after(stats);
+get("ahrBig").before(label);
+get("today").setAttribute("aria-label","Bitcoin");
+}else{
+[hero,pct,stats].forEach((el,i)=>original[i].after(el));label.remove();
+}
+}
+fit();if(mq.addEventListener)mq.addEventListener("change",fit);else mq.addListener(fit);
+const fig=get("sparkHistory"),tip=fig.querySelector("strong");
+function peek(e){
+const days=fig._days;if(!days)return;
+const b=fig.getBoundingClientRect(),row=days[Math.max(0,Math.min(days.length-1,Math.round((e.clientX-b.left)/b.width*(days.length-1))))];
+tip.textContent=focusDay(row.time)+" · "+focusMoney(row.close);fig.classList.add("peek261");
+}
+fig.addEventListener("pointerdown",peek);
+fig.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse")peek(e)});
+for(const type of ["pointerleave","pointerup","pointercancel"])fig.addEventListener(type,()=>fig.classList.remove("peek261"));
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initMobile261);else initMobile261();
 function renderFocusAhr(a){
 const value=document.getElementById("ahrBig"),zone=document.getElementById("ahrZone");if(!value||!zone)return;
 document.querySelectorAll("[data-focus-model]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.focusModel===focusAhrModel)));
 focusText("homeAhrModelName",focusAhrModel==="classic"?"2018 经典":"2026 新拟合");
 const snap=focusAhrSnapshot(a,focusAhrModel),ladder=document.getElementById("ahrLadder"),cursor=document.getElementById("ahrCur");
-// V26.4.1：「经典 / 新拟合」只切换本卡片的显示；今日结论、额外加仓、自上次打开以来固定读取 2026 新拟合
 try{const rs=focusAhrSnapshot(a,"refit");value.dataset.ahrRefit=rs&&Number.isFinite(rs.value)?String(rs.value):"";value.dataset.zoneRefit=rs&&Number.isFinite(rs.value)?["deep","value","warm","over"][rs.zone]:"";document.dispatchEvent(new CustomEvent("ahr:update"))}catch(e){}
 if(!snap){
 value.textContent="--";zone.textContent="等待数据";value.style.color=zone.style.color="var(--text-secondary)";
@@ -4107,7 +4092,8 @@ focusText("ahrC",snap.classic.toFixed(3));focusText("ahrPL",focusMoney(+a.pl));f
 const lo=.1*snap.scale,hi=14*snap.scale,position=v=>100*(Math.log(Math.max(lo,Math.min(hi,v)))-Math.log(lo))/(Math.log(hi)-Math.log(lo));
 const spectrum=document.getElementById("homeAhrSpectrum"),edges=[lo,.45*snap.scale,1.2*snap.scale,5*snap.scale,hi];
 if(spectrum){spectrum.setAttribute("aria-label",`${labels[snap.zone]}，指数 ${snap.value.toFixed(3)}，当前模型 ${focusAhrModel==="classic"?"经典":"新拟合"}`);[...spectrum.children].forEach((el,i)=>el.style.flex=String(position(edges[i+1])-position(edges[i])))}
-if(cursor){cursor.hidden=false;cursor.style.left=position(snap.value)+"%"}
+document.querySelectorAll("#heroAhr .hero-spec-tick").forEach((t,i)=>{t.style.left=position(edges[i+1])+"%";t.textContent=+edges[i+1].toFixed(2)});
+if(cursor){cursor.hidden=false;cursor.style.backgroundColor=colors[snap.zone];cursor.style.left=position(snap.value)+"%"}
 const lbl=document.getElementById("ahrLbls");if(lbl)lbl.innerHTML=labels.map((label,i)=>`<span>${label}<br>${i===0?"&lt; "+edges[1].toFixed(2):i===3?"≥ "+edges[3].toFixed(2):edges[i].toFixed(2)+"–"+edges[i+1].toFixed(2)}</span>`).join("");
 const en=window.BTC_LANG==="en";
 const bLabels=en?["Deep Value Line","Cycle Midline","Accumulation Top"]:["深度低估边界","周期中轴","低估区上沿"];
@@ -4153,7 +4139,7 @@ if(bEl){bEl.textContent=en?`Status: ${zNames[zIdx]} (${zRanges[zIdx]})`:`收盘�
 function focusChartRead(kind,index=null){
 const p=focusPlot(kind);if(!p)return;
 const selected=index!=null,i=selected?Math.max(0,Math.min(p.rows.length-1,index)):p.rows.length-1,row=p.rows[i],ids=FOCUS_CHARTS[kind];
-p.index=i;p.selected=selected;
+p.index=i;p.selected=selected;if(kind==="ahr")p.svg.closest("#ahr").classList.toggle("scrub261",selected);
 focusText(ids.date,focusReadLabel(kind,row,i,selected));focusText(ids.value,kind==="ahr"?row.value.toFixed(3):focusMoney(row.value));
 if(kind==="ahr")showAhrCloseZone(row);
 p.cross.setAttribute("visibility",selected?"visible":"hidden");
@@ -4180,7 +4166,6 @@ return {cross,rule,point};
 }
 function focusBindChart(kind){
 const p=focusPlot(kind),svg=p.svg;
-// V26.4：手指离开后读数保留 2 秒；滚动页面（取消）时立即恢复
 const hold=window.__focusHold||(window.__focusHold={});
 svg.onpointerdown=e=>{clearTimeout(hold[kind]);focusChartPointer(kind,e)};svg.onpointermove=e=>focusChartPointer(kind,e);
 svg.onpointerup=e=>{if(e.pointerType!=="mouse"){clearTimeout(hold[kind]);hold[kind]=setTimeout(()=>focusChartRead(kind),2000)}};
@@ -4217,15 +4202,12 @@ focusSvgNode(svg,"circle",{cx:x(last,rows.length-1),cy:y(last.value),r:8,fill:"v
 focusSvgNode(svg,"circle",{cx:x(last,rows.length-1),cy:y(last.value),r:3.5,fill:"var(--brand-ink)",stroke:"var(--surface-0)","stroke-width":1.5});
 for(const [row,i,anchor] of [[first,0,"start"],[last,rows.length-1,"end"]])focusSvgNode(svg,"text",{x:x(row,i),y:height-4,"text-anchor":anchor,fill:"var(--text-tertiary)","font-size":10},row.time==null?(i?"最近":"较早"):focusDay(row.time).slice(5));
 const geometry={width,height,left,right:width-right,top,bottom,x,y},cross=focusChartCross(svg,geometry,"var(--text-primary)"),previous=focusPricePlot;
-// Commit only after every SVG node was built successfully.
 target.replaceChildren(...svg.children);target.setAttribute("viewBox",`0 0 ${width} ${height}`);
 focusPricePlot={svg:target,rows,geometry,...cross,index:rows.length-1};focusRestoreRead("price",previous);
 }
-// AHR has its own valuation geometry; both charts share reading and recovery.
 function focusAhrChartRows(raw,model,range,now=Date.now()){
 const history=focusAhrHistory(raw,model,now);
 if(!history.length)return [];
-// End the selected window at the last valid close, including that day.
 const start=history.at(-1).time-(range-1)*FOCUS_DAY;
 return history.filter(r=>range===0||r.time>=start).map(r=>({...r,risk:r.high*5/1.2}));
 }
@@ -4281,7 +4263,6 @@ focusSvgNode(clip,"rect",{x:left,y:top,width:right-left,height:bottom-top});
 const zoneColor=last.value<last.low?"var(--market-positive)":last.value<last.high?"var(--sg-zone-val)":last.value<last.risk?"var(--market-caution)":"var(--market-negative)";
 const plot=focusSvgNode(svg,"g",{"clip-path":"url(#focusAhrPlotClip)"});
 const clampY=v=>Math.max(top,Math.min(bottom,v)),yRisk=clampY(y(last.risk)),yHigh=clampY(y(last.high)),yLow=clampY(y(last.low));
-// Subtle horizontal gridlines
 for(const gy of [top,(top+bottom)/2,bottom]){
 focusSvgNode(svg,"line",{x1:left,x2:right,y1:gy.toFixed(1),y2:gy.toFixed(1),stroke:"var(--sg-grid)","stroke-opacity":.55,"stroke-width":.75});
 }
@@ -4293,13 +4274,11 @@ const areaGrad=focusSvgNode(defs,"linearGradient",{id:"focusAhrArea",gradientUni
 focusSvgNode(areaGrad,"stop",{offset:"0%",style:`stop-color:${zoneColor};stop-opacity:.13`});
 focusSvgNode(areaGrad,"stop",{offset:"100%",style:`stop-color:${zoneColor};stop-opacity:0`});
 const line=focusLinePath(rows,x,y,"value");
-// Subtle area fill under raw polyline (no smoothing)
 const areaPaths=focusAhrSegments(rows).filter(s=>s.length>1).map(s=>{
 const pts=s.map(r=>`${x(r).toFixed(2)},${y(r.value).toFixed(2)}`);
 return `M${pts.join(" L")} L${x(s.at(-1)).toFixed(2)},${bottom.toFixed(2)} L${x(s[0]).toFixed(2)},${bottom.toFixed(2)} Z`;
 }).join(" ");
 if(areaPaths)focusSvgNode(plot,"path",{d:areaPaths,fill:"url(#focusAhrArea)",stroke:"none"});
-// Only draw threshold lines strictly within visible Y range (adaptive Y-axis)
 const marks=[
 ["low","0.45",en?"Deep Value":"深度低估","var(--market-positive)"],
 ["high","1.2",en?"Accum. Top":"低估上沿","var(--market-caution)"],
@@ -4315,9 +4294,7 @@ if(py<top+8||py>bottom-6)continue;
 focusSvgNode(plot,"path",{d:focusLinePath(rows,x,y,key),fill:"none",stroke:color,"stroke-opacity":.58,"stroke-width":1,"stroke-dasharray":"3 3"});
 if(usedYs.some(uy=>Math.abs(uy-py)<14))continue;
 usedYs.push(py);
-focusSvgNode(svg,"text",{x:width-2,y:py+3.5,"text-anchor":"end",fill:color,"font-size":10.5,"font-weight":600},numTxt);
-// Avoid overlapping with the curve start or end
-// Test the whole label footprint, including line segments crossing it.
+focusSvgNode(svg,"text",{x:width-2,y:py+3.5,"text-anchor":"end",fill:color,"font-size":12,"font-weight":600},numTxt);
 let nearLeftCurve=false;
 const labelEnd=left+(en?108:86);
 for(let i=0;i<rows.length;i++){
@@ -4327,7 +4304,7 @@ const ya=y(prev.value),yb=y(cur.value);
 if(Math.min(ya,yb)<=py+2&&Math.max(ya,yb)>=py-18){nearLeftCurve=true;break}
 }
 if(py>=top+14&&!nearLeftCurve){
-focusSvgNode(svg,"text",{x:left+4,y:py-4.5,fill:color,"fill-opacity":.82,"font-size":10.5,"font-weight":500,stroke:"var(--surface-0)","stroke-width":3,"stroke-linejoin":"round","paint-order":"stroke"},`${numTxt} ${name}`);
+focusSvgNode(svg,"text",{x:left+4,y:py-4.5,fill:color,"fill-opacity":.82,"font-size":12,"font-weight":500,stroke:"var(--surface-0)","stroke-width":3,"stroke-linejoin":"round","paint-order":"stroke"},`${numTxt} ${name}`);
 }
 }
 const midVal=g.log?Math.sqrt(min*max):(min+max)/2;
@@ -4335,16 +4312,28 @@ for(const [vy,val] of [[top+8,max],[(top+bottom)/2+3.5,midVal],[bottom-2,min]]){
 if(val<=0&&g.log)continue;
 if(usedYs.some(uy=>Math.abs(uy-vy)<15))continue;
 const txt=val>=10?val.toFixed(0):val>=1?val.toFixed(1):val.toFixed(2);
-focusSvgNode(svg,"text",{x:width-2,y:vy,"text-anchor":"end",fill:"var(--text-tertiary)","font-size":10.5},txt);
+focusSvgNode(svg,"text",{x:width-2,y:vy,"text-anchor":"end",fill:"var(--text-tertiary)","font-size":12},txt);
 usedYs.push(vy);
 }
 focusSvgNode(plot,"path",{d:line,fill:"none",stroke:"url(#focusAhrLine)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"});
 for(const fraction of [0,.5,1]){
 const time=rows[0].time+Math.round((last.time-rows[0].time)*fraction/FOCUS_DAY)*FOCUS_DAY,px=x({time});
-focusSvgNode(svg,"text",{x:px,y:g.height-5,"text-anchor":fraction===0?"start":fraction===1?"end":"middle",fill:"var(--text-tertiary)","font-size":10.5},focusAhrRange>0&&focusAhrRange<=90?focusDay(time).slice(5):focusDay(time).slice(0,7));
+focusSvgNode(svg,"text",{x:px,y:g.height-5,"text-anchor":fraction===0?"start":fraction===1?"end":"middle",fill:"var(--text-tertiary)","font-size":12},focusAhrRange>0&&focusAhrRange<=90?focusDay(time).slice(5):focusDay(time).slice(0,7));
 }
 focusSvgNode(svg,"circle",{cx:x(last),cy:endY,r:6,fill:zoneColor,"fill-opacity":.14});
 focusSvgNode(svg,"circle",{cx:x(last),cy:endY,r:3,fill:zoneColor,stroke:"var(--surface-0)","stroke-width":1.6});
+if(width>=200&&window.innerWidth<768){
+const extremes=[rows.reduce((a,b)=>a.value>b.value?a:b),rows.reduce((a,b)=>a.value<b.value?a:b)];
+if(extremes[0].value!==extremes[1].value){
+extremes.forEach((r,i)=>{
+const px=x(r),py=y(r.value),tx=Math.max(left+29,Math.min(right-29,px));
+const ty=i?Math.min(bottom+7,py+15):Math.max(11,py-8);
+const ink=r.value<r.high?"var(--market-positive)":r.value<r.risk?"var(--market-caution)":"var(--market-negative)";
+focusSvgNode(svg,"circle",{cx:px,cy:py,r:3,fill:ink,stroke:"var(--surface-0)","stroke-width":1.2});
+focusSvgNode(svg,"text",{x:tx,y:ty,"text-anchor":"middle","font-size":12,"font-weight":650,fill:ink,stroke:"var(--surface-0)","stroke-width":4,"paint-order":"stroke"},r.value.toFixed(3));
+});
+}
+}
 const cross=focusChartCross(svg,g,"var(--text-primary)"),previous=focusAhrPlot;
 target.replaceChildren(...svg.children);target.setAttribute("viewBox",`0 0 ${width} ${g.height}`);
 focusAhrPlot={svg:target,rows,geometry:g,...cross,index:rows.length-1};focusRestoreRead("ahr",previous);
@@ -4354,6 +4343,7 @@ const svg=document.getElementById("homeAhrChart"),empty=document.getElementById(
 const en=window.BTC_LANG==="en";
 document.querySelectorAll("[data-focus-range]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.focusRange===focusAhrRange)));
 const rows=focusAhrChartRows(focusHistoryRows(),focusAhrModel,focusAhrRange);
+showCloseAhr(rows.at(-1));
 const stats=document.getElementById("ahrWindowStats");
 if(stats){
 stats.hidden=rows.length<2;
@@ -4368,13 +4358,10 @@ showAhrCloseZone(null);
 }
 const ready=rows.length>=2;
 svg.dataset.ready=String(ready);
-// SVGElement does not reflect the HTMLElement.hidden property. Change the
-// attribute itself before measuring, otherwise [hidden] keeps its width zero.
 if(ready)svg.removeAttribute("hidden");else svg.setAttribute("hidden","");
 if(empty)empty.hidden=ready;
 if(!ready){focusAhrPlot=null;delete focusDrawErrors.ahr;svg.replaceChildren();svg.setAttribute("aria-label",en?"Insufficient AHR999 history":"AHR999 历史数据不足");focusText("homeAhrReadDate",en?"Daily Close":"收盘指数");focusText("homeAhrReadValue","--");focusText("homeAhrChartMeta",en?"Requires 200 consecutive daily closes; no curve drawn when insufficient.":"需连续200日日线计算历史；当前数据不足，未绘制曲线。");focusHistoryStatus();return}
 const first=rows[0],last=rows.at(-1);
-// The latest close remains readable while its tab is temporarily offscreen.
 focusText("homeAhrReadDate",`${en?"Daily Close · ":"日线收盘 · "}${focusDay(last.time)}`);focusText("homeAhrReadValue",last.value.toFixed(3));
 showAhrCloseZone(last);
 const scaleTxt=focusAhrRange>0&&focusAhrRange<=90?(en?"Linear scale":"线性坐标"):(en?"Log scale":"对数坐标");
@@ -4386,7 +4373,7 @@ focusPaint("ahr",()=>drawFocusAhrChart(svg,rows));
 function renderRecentCloses(daily){
 const figure=document.getElementById("sparkHistory");
 if(!figure)return;
-const sample=daily.slice(-30);
+const sample=daily.slice(-31);
 figure.hidden=sample.length<2||sample.some((row,i)=>i&&row.time-sample[i-1].time!==FOCUS_DAY);
 if(figure.hidden)return;
 const first=sample[0],last=sample.at(-1),en=window.BTC_LANG==="en";
@@ -4406,26 +4393,34 @@ const year=document.createElement("span");year.className="spark-year";year.textC
 label.replaceChildren(start.slice(5)+" – ",year,end.slice(5));
 label.setAttribute("aria-label",start+" – "+end);
 figure.title=start+" – "+end;
+figure._days=sample;
+let dot=figure.querySelector("circle");
+if(!dot){dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("fill","#f7931a");dot.setAttribute("r","2");dot.setAttribute("stroke","white");dot.setAttribute("stroke-width",".8");figure.querySelector("svg").append(dot)}
+dot.setAttribute("cx","300");dot.setAttribute("cy",line.split(" ").pop());
+label.replaceChildren(...[0,1,2,3].map(n=>{let t=document.createElement("span");t.textContent=focusDay(sample[Math.round(n*(sample.length-1)/3)].time).slice(5);return t}));
 figure.querySelector("strong").textContent=(en?"Close ":"收盘 ")+focusMoney(last.close);
 }
 function renderFocusPrice(){
 const svg=document.getElementById("priceSparkGraphic");if(!svg)return;
 const today=Math.floor(Date.now()/864e5)*FOCUS_DAY;
 const daily=focusDailyRows(focusHistoryRows());
-renderRecentCloses(daily);
+showClosePrice(daily.at(-1));
 if(window.sgQueueDesk&&document.documentElement.dataset.tab==="value")window.sgQueueDesk();
-let rows=daily.filter(r=>r.time>=today-30*FOCUS_DAY).map(r=>({time:r.time,value:r.close}));
+const endDay=!(S.price>0)&&daily.length?daily.at(-1).time:today;
+let rows=daily.filter(r=>r.time>=endDay-30*FOCUS_DAY).map(r=>({time:r.time,value:r.close}));
 let sampled=false;
 if(rows.length<2){rows=(S.spark30||[]).filter(v=>Number.isFinite(+v)&&+v>0).slice(-30).map(v=>({time:null,value:+v}));sampled=true}
 if(!sampled&&rows.length&&Number.isFinite(S.price)&&S.price>0)rows.push({time:today,value:S.price,current:true,manual:!!S.manualPrice});
+const contiguous=!sampled&&rows.length>=2&&rows.every((r,i)=>!i||r.time-rows[i-1].time===FOCUS_DAY);
+renderRecentCloses(contiguous?rows.map(r=>({time:r.time,close:r.value})):daily);
 const manual=document.getElementById("homeManualPrice");if(manual)manual.hidden=!S.manualPrice;
 svg.dataset.ready=String(rows.length>=2);
 if(rows.length<2){focusPricePlot=null;delete focusDrawErrors.price;svg.replaceChildren();svg.setAttribute("hidden","");svg.setAttribute("aria-label","价格历史尚未就绪");focusText("homePriceChartMeta","价格历史尚未就绪");focusText("pc30Value","--");focusText("homePriceReadDate","价格 · USD");focusText("homePriceReadValue","--");focusHistoryStatus();return}
 svg.removeAttribute("hidden");
 const first=rows[0],last=rows.at(-1),pct=(last.value/first.value-1)*100,chip=document.getElementById("pc30");
-if(chip){chip.className="chip num "+(pct>=0?"chip-up":"chip-down");const label=chip.querySelector("i");if(label)label.textContent=sampled?"样本区间":first.time<=today-30*FOCUS_DAY?"30 日":"区间"}
+if(chip){chip.className="chip num "+(pct>=0?"chip-up":"chip-down");const label=chip.querySelector("i");if(label)label.textContent=sampled?"样本区间":first.time<=endDay-30*FOCUS_DAY?"30 日":"区间"}
 focusText("pc30Value",(pct>=0?"+":"")+pct.toFixed(1)+"%");
-focusText("homePriceChartMeta",sampled?"缓存趋势 · 原始样本未提供日期":`${focusDay(first.time)} — ${focusDay(last.time)} · 日线${S.manualPrice?"与手动试算价":"与当前价"}`);
+focusText("homePriceChartMeta",sampled?"缓存趋势 · 原始样本未提供日期":`${focusDay(first.time)} — ${focusDay(last.time)} · 日线${S.price>0?(S.manualPrice?"与手动试算价":"与当前价"):"收盘"}`);
 focusText("homePriceReadDate",focusReadLabel("price",last,rows.length-1,false));focusText("homePriceReadValue",focusMoney(last.value));
 svg.setAttribute("role","img");svg.removeAttribute("aria-hidden");svg.setAttribute("aria-label",sampled?"BTC缓存价格走势，未提供日期":`BTC价格走势，${focusDay(first.time)}至${focusDay(last.time)}`);
 focusPaint("price",()=>focusDrawChart(svg,rows,{height:126}));
@@ -4450,6 +4445,45 @@ const owner=tabOf(id);if(owner)setTab(owner,true);
 revealFocusSection(el);closeIndicatorNav(false);
 requestAnimationFrame(()=>{scrollSectionToAppTop(el,stillMode()?"auto":"smooth");try{history.replaceState(null,"",location.pathname+location.search+"#"+id)}catch(e){}});
 }
+function showClosePrice(last){
+const input=document.getElementById("bp"),note=document.getElementById("closeStamp");
+if(!input||!note)return;
+const available=!!(last&&last.close>0&&!(S.price>0)&&!input.value);
+const en=window.BTC_LANG==="en";
+note.hidden=!available;
+const label=available?(en?"Historical close · ":"历史收盘 · ")+focusDay(last.time)+" UTC":"";
+if(note.textContent!==label)note.textContent=label;
+if(available){
+if(!input.hasAttribute("data-old-label"))input.dataset.oldLabel=input.getAttribute("aria-label")||"";
+input.placeholder=fmtPrice(last.close);
+input.setAttribute("aria-label",label+" $"+input.placeholder+(en?" · Edit manually":" · 可手动输入"));
+}else if(input.hasAttribute("data-old-label")){
+input.placeholder="--";input.setAttribute("aria-label",input.dataset.oldLabel);delete input.dataset.oldLabel;
+}
+}
+function showCloseAhr(row){
+const value=document.getElementById("ahrBig"),zone=document.getElementById("ahrZone"),tag=document.getElementById("closeAhrStamp");
+if(!value||!zone||!tag)return;
+const live=Number(value.dataset.ahrRefit)>0;
+const show=!live&&row&&Number.isFinite(row.value)&&row.value>0;
+const en=window.BTC_LANG==="en";
+if(show){
+value.textContent=row.value.toFixed(3);
+zone.textContent=en?"Close":"收盘";
+tag.textContent=(en?"AHR999 close · ":"AHR999 收盘值 · ")+focusDay(row.time)+" UTC";
+tag.hidden=false;
+}else{
+if(!tag.hidden&&!live){value.textContent="--";zone.textContent=en?"Waiting for data":"等待数据"}
+tag.hidden=true;
+}
+}
+function ensureCloseHistory(){
+if(typeof CYCLE_SEED!=="undefined"||typeof window.__loadCycleSeed!=="function")return;
+const graph=document.getElementById("homeAhrChart");
+const raw=focusHistoryRows();
+if(graph&&graph.dataset.ready==="true"&&raw&&raw.length>=200)return;
+window.__loadCycleSeed().then(seed=>{if(seed&&seed.rows)queueFocusCharts()}).catch(()=>{});
+}
 function queueFocusCharts(){
 if(focusFrame||document.visibilityState==="hidden")return;
 focusFrame=requestAnimationFrame(()=>{focusFrame=0;renderFocusCharts()});
@@ -4466,6 +4500,10 @@ if(document.visibilityState!=="hidden")queueFocusCharts();
 function initFocusLayout(){
 if(focusLayoutReady)return;focusLayoutReady=true;
 renderFocusAhr(S.ahr);renderFocusPlan();
+window.addEventListener("sg:daily-history",queueFocusCharts);
+if(!S.price||!S.ahr)ensureCloseHistory();
+const priceInput=document.getElementById("bp");
+if(priceInput)priceInput.addEventListener("input",()=>{if(priceInput.value)showClosePrice(null)});
 window.addEventListener("resize",queueFocusCharts,{passive:true});window.addEventListener("themechange",queueFocusCharts);
 window.addEventListener("pageshow",resumeFocusCharts,{passive:true});window.addEventListener("orientationchange",resumeFocusCharts,{passive:true});
 document.addEventListener("visibilitychange",resumeFocusCharts,{passive:true});
@@ -4477,7 +4515,6 @@ for(const entry of entries){const width=entry.contentRect.width,old=widths.get(e
 for(const id of ["ahr","today"]){const el=document.getElementById(id);if(el)observer.observe(el)}
 }
 }
-/* Update diagnostics are memory-only: never modify ledger, preferences or backups. */
 const APP_UPDATE = {server:null,worker:null,controller:null,checkedAt:0,busy:false,applying:false,ready:false,status:"尚未核对",detail:"手动核对不会重新载入页面。",pending:null};
 const APP_BUILD_RE=/^(\d+)\.(\d+)(?:\.(\d+))?-(\d{8})$/;
 function parseAppBuild(v){
@@ -4574,7 +4611,8 @@ throw new Error("缓存程序尚未准备好，请稍后重试");
 }
 async function applyAppUpdate(silent){
 if(APP_UPDATE.applying)return;
-if(silent!==true&&!confirm("更新会重新加载页面。请先保存未提交的输入；建议先导出个人 JSON 并确认已保存。\n不会清除持仓、账本或预算。继续核对并更新？"))return;
+const isEn=typeof window!=="undefined"&&window.BTC_LANG==="en";
+if(silent!==true&&!confirm(isEn?"Updating will reload the page. Save any unsaved inputs first; exporting a personal JSON backup is recommended.\nHoldings, ledger, and budgets will NOT be cleared. Continue checking and updating?":"更新会重新加载页面。请先保存未提交的输入；建议先导出个人 JSON 并确认已保存。\n不会清除持仓、账本或预算。继续核对并更新？"))return;
 APP_UPDATE.applying=true;renderAppUpdate();
 try{
 const s=await inspectAppUpdate();if(!s.ready)throw new Error(s.status);
@@ -4583,7 +4621,6 @@ if("serviceWorker"in navigator&&location.protocol==="https:"){
 const reg=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
 await reg.update();
 const worker=await waitUpdateWorker(reg,expected);
-// Recheck deployment immediately before activation; never activate a different build.
 const [html,sw]=await Promise.all([fetchUpdateFile("./index.html"),fetchUpdateFile("./sw.js")]);
 if(updateBuild(html)!==expected||updateBuild(sw)!==expected)throw new Error("发布内容已变化，请重新核对");
 if(worker===reg.waiting){
@@ -4610,9 +4647,6 @@ await reg.update();
 }catch(_){HEALTH_RUNTIME.swState="注册失败"}
 runRuntimeDiagnostics();
 }
-/* V26.5.6：有新版本时自动安装，不再弹出「有新版本」提示。
-打开或刷新网页时核对到新版本，就静默完成与「更新」按钮相同的步骤（核对构建号 → 切换缓存程序 → 重新载入）。
-正在输入时先不打断：等离开输入框或切到后台时再更新。同一版本只自动尝试一次，避免反复刷新。 */
 function scheduleAutoUpdate(build){
 const key="sg.autoUpdate";
 try{const last=JSON.parse(sessionStorage.getItem(key)||"null");if(last&&last.build===build&&Date.now()-last.at<10*60*1000)return}catch(_){}
@@ -4632,7 +4666,6 @@ function appUpdateReport(){
 const s=APP_UPDATE;
 return [`页面构建：${BUILD_ID}`,`站点页面：${s.server||"未确认"}`,`站点缓存程序：${s.worker||"未确认"}`,`当前缓存程序：${s.controller||"未确认"}`,`版本核对：${s.status}`,`检查时间：${s.checkedAt?new Date(s.checkedAt).toISOString():"尚未检查"}`].join("\n");
 }
-/* Observed changes only. Independent from trading records and retrospective charts. */
 const CHANGE_JOURNAL_KEY="btc_change_journal_v1",CHANGE_JOURNAL_LIMIT=200;
 const CHANGE_STREAMS={classic:"AHR999 经典",refit:"AHR999 新拟合",cost:"成本结构"};
 const CHANGE_ZONES=["深度低估","长期低估","估值偏热","高估风险"];
@@ -4689,7 +4722,6 @@ const keys=after.stream==="cost"?["sth","tmm","c50","f5","f2","p95","p99","p995"
 const fields=keys.filter(k=>before.values[k]>0&&after.values[k]>0&&Math.abs(after.values[k]/before.values[k]-1)>=.001);
 if(sameDays&&fields.length)append("revision",fields);
 }
-// First observation, different formula/source coverage: establish a baseline, not a crossing.
 next.baselines[after.stream]=after;
 }
 next.events=next.events.sort((a,b)=>a.after.at-b.after.at).slice(-CHANGE_JOURNAL_LIMIT);
@@ -4717,7 +4749,6 @@ return {stream:"cost",at:now,quoteAt:lastTickAt,build:BUILD_ID,rules:"cost-state
 }
 function changeObserve(batch){
 if(!batch.length)return changeQueue;
-// Snapshots are copied before acquiring a lock, so later UI changes cannot mutate evidence.
 batch=batch.map(s=>changeSnapshot(s)).filter(Boolean);if(!batch.length)return changeQueue;
 changeQueue=changeQueue.then(async()=>{
 const process=()=>{
@@ -4786,12 +4817,10 @@ commitStatusSnapshot=function(...args){const out=changeOriginalStatusCommit(...a
 const changeOriginalCostCommit=costStateCommit;
 costStateCommit=function(state,input){const out=changeOriginalCostCommit(state,input);try{const snap=changeCaptureCost(state,input);if(snap)changeObserve([snap]);}catch(_){}return out;};
 /*CYCLE_SEED*/
-/* Read-only cycle comparison. Daily reference prices, not OHLC extremes or trading signals. */
 const CYCLE_DAY=86400,CYCLE_TTL=6*3600e3,CYCLE_KEY="btc_cycle_daily_v1";
 const CYCLE_URL="https://api.blockchain.info/charts/market-price?timespan=all&sampled=false&metadata=false&cors=true&format=json";
 const CYCLE_SOURCES=[{name:"Bitview / BRK",url:"https://bitview.space/api/series/bulk?index=day1&series=date,price_close&start=2010-08-18"},{name:"Blockchain.com",url:CYCLE_URL}];
 let cycleProvider="",cycleOrigin="",cycleFailures=[];
-// Explicit retrospective windows. Halving boundaries misclassify the March 2024 ATH.
 const CYCLE_STARTS=["2010-08-18","2012-01-01","2016-01-01","2020-01-01","2024-01-01"].map(d=>Date.parse(d+"T00:00:00Z")/1000);
 const CYCLE_LABELS=["2011周期","2013周期","2017周期","2021周期","2024起"];
 const CYCLE_COLORS=["#6c84df","#c97842","#398e84","#ae4167","#885cc8"];
@@ -4933,7 +4962,6 @@ fold.addEventListener("toggle",resume);window.addEventListener("tab-navigation",
 svg.addEventListener("pointerdown",e=>{if(!cyclePlot)return;const rect=svg.getBoundingClientRect();if(rect.width>0)cycleReadAt(((e.clientX-rect.left)*640/rect.width-68)/554*cyclePlot.xMax)},{passive:true});
 svg.addEventListener("pointermove",e=>{if(!cyclePlot||(e.pointerType!=="mouse"&&!e.buttons))return;const rect=svg.getBoundingClientRect();if(rect.width>0)cycleReadAt(((e.clientX-rect.left)*640/rect.width-68)/554*cyclePlot.xMax)},{passive:true});
 svg.addEventListener("keydown",e=>{if(!cyclePlot||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();cycleReadAt(e.key==="Home"?0:e.key==="End"?cyclePlot.xMax:(cycleCursor||0)+(e.key==="ArrowLeft"?-1:1))});
-// Reuse the existing quote rendering lifecycle without changing pricing or ledger logic.
 const original=renderPriceSpark;renderPriceSpark=function(...args){const result=original.apply(this,args);cycleQueue();return result};
 setInterval(resume,60000);if(cycleActive())resume();
 }
@@ -5014,7 +5042,6 @@ const pos=floorPositionPct(spot,row),label=$("floorPositionText"),track=$("floor
 label.textContent=text;label.style.color=color;$("floorPointer").style.left=pos.toFixed(1)+"%";
 track.setAttribute("aria-label",`${text}；现价 ${floorMoney(spot)}，中位成本 ${floorMoney(cost)}，5%底价 ${floorMoney(f5)}，2%底价 ${floorMoney(f2)}`);
 $("floorSourceText").textContent=floorSourceLabel();
-// 数据时效分级（对齐 deep loss 的 3 天阈值）：fAge 单位为天数。
 const fLatest=floorRows.at(-1),fDay=fLatest&&fLatest[0]||null,
 fAge=fDay?Math.max(0,Math.round((Date.now()-Date.parse(String(fDay)+"T00:00:00Z"))/86400000)):Infinity;
 let floorStateText, floorStateKind;
@@ -5380,10 +5407,8 @@ if(miningLoading)return;const cached=miningReadCache();
 if(!force&&cached&&Date.now()-cached.ts<MINING_CACHE_TTL){if(!miningData){miningData=cached.data;miningSource="cache";renderMiningCharts()}return}
 miningLoading=true;miningSetStatus("同步中","warn");
 try{
-// V27.9.1：mempool.space 与 Bitview（同格式接口）同时请求，先到的有效数据先用；全量失败再试近 3 年
 const pick=urls=>Promise.any(urls.map(u=>tryFetch(u,25000).then(r=>{if(!miningValid(r))throw new Error("bad");return r})));
 let raw=null;
-// V27.10：先读 GitHub 每 6 小时预先下载的 data/mining.json；没有或超过 36 小时才直接去 mempool.space / Bitview 取
 try{const pre=await fetch("data/mining.json",{cache:force?"reload":"default"}).then(r=>r.ok?r.json():null);if(!force&&pre&&Date.now()-(+pre.ts||0)<36*3600*1000&&miningValid(pre.raw))raw=pre.raw;else if(force&&pre&&Date.now()-(+pre.ts||0)<2*3600*1000&&miningValid(pre.raw))raw=pre.raw}catch(e){}
 if(!miningValid(raw)){try{raw=await pick([MINING_API_URL,"https://bitview.space/api/v1/mining/hashrate/all"])}catch(e){raw=null}}
 if(!miningValid(raw))raw=await pick([MINING_FALLBACK_URL,"https://bitview.space/api/v1/mining/hashrate/3y"]);
@@ -5906,7 +5931,6 @@ var ZONE_LO=0.10, SVGNS="http://www.w3.org/2000/svg";
 function zoneIndexOf(v,k){return v<0.45*k?0:v<1.20*k?1:v<5.00*k?2:3}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 function svgEl(t,a){var e=document.createElementNS(SVGNS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
-/* 分区边界价格：P = sqrt(T * k * hm * pl)，与 ahrHistorySeries 同常量同窗口 */
 function ahrBandSeries(n){
 var rows=normalizedDaily();
 if(!rows||rows.length<200)return[];
@@ -5987,7 +6011,6 @@ var Y=function(v){return BOT-6-((v-dom[0])/span)*(BOT-20)};
 var bands=ahrBandSeries(30),last=bands.length?bands[bands.length-1].b:null;
 var bandA=cssv("--zone-band-a")||".15";
 var zc=function(i){return cssv(ZONE_DEFS[i].v)};
-/* 1 分区色带（全宽，坐在轴线上） */
 if(last){
 var prev=BOT;
 for(var i=0;i<4;i++){
@@ -5999,10 +6022,8 @@ prev=yb;
 if(prev<=0)break;
 }
 }
-/* 2 轴线 */
 svg.appendChild(svgEl("line",{x1:0,y1:BOT,x2:W,y2:BOT,
 stroke:"var(--rule)","stroke-width":1}));
-/* 3+4 可见边界与标注（边界不参与 y 域） */
 if(last)for(var b=0;b<3;b++){
 var by=Y(last[b]);
 if(by<12||by>BOT-10)continue;
@@ -6014,14 +6035,11 @@ var lw=t.getComputedTextLength?t.getComputedTextLength():70;
 svg.appendChild(svgEl("line",{x1:lw+9,y1:by,x2:W,y2:by,stroke:zc(b),
 "stroke-opacity":".62","stroke-width":1,"stroke-dasharray":"2 4"}));
 }
-/* 5 价格线 */
 var pts=ser.map(function(v,i){return X(i).toFixed(2)+","+Y(v).toFixed(2)}).join(" ");
 svg.appendChild(svgEl("polyline",{points:pts,fill:"none",stroke:"var(--ink-1)",
 "stroke-width":1.6,"stroke-linecap":"round","stroke-linejoin":"round"}));
-/* 6 末端点 */
 svg.appendChild(svgEl("circle",{cx:X(ser.length-1),cy:Y(ser[ser.length-1]),
 r:3.4,fill:"var(--st)"}));
-/* 7 时间轴 */
 var dstr=function(i){var d=new Date();d.setDate(d.getDate()-(ser.length-1-i));
 return("0"+(d.getMonth()+1)).slice(-2)+"."+("0"+d.getDate()).slice(-2)};
 [[0,"start"],[10,"middle"],[20,"middle"],[ser.length-1,"end"]].forEach(function(q){
@@ -6036,23 +6054,21 @@ if(chip)chip.className="chip num "+(up?"chip-up":"chip-down");
 if(out)out.textContent=(pct>=0?"+":"")+pct.toFixed(1)+"%";
 renderZoneScale();
 }
-/* ═══════════ 恐惧贪婪指数走势 V23.3 ═══════════ */
-/* 色带采用本站风险语义（贪婪=风险=红），与常见 FGI 配色相反但与全站一致 */
 var FGI_ZONES=[
-{lo:0,  hi:25, n:"极度恐惧", v:"--zone-1"},
-{lo:25, hi:50, n:"恐惧",     v:"--zone-2"},
-{lo:50, hi:55, n:"中性",     v:null},
-{lo:55, hi:75, n:"贪婪",     v:"--zone-3"},
+{lo:0, hi:25, n:"极度恐惧", v:"--zone-1"},
+{lo:25, hi:50, n:"恐惧", v:"--zone-2"},
+{lo:50, hi:55, n:"中性", v:null},
+{lo:55, hi:75, n:"贪婪", v:"--zone-3"},
 {lo:75, hi:101,n:"极度贪婪", v:"--zone-4"}
 ];
 var FGI_RANGES=[
-{k:"30",  t:"30天", d:30},   {k:"60",  t:"60天", d:60},
-{k:"90",  t:"90天", d:90},   {k:"365", t:"1年",  d:365},
-{k:"1095",t:"3年",  d:1095}, {k:"all", t:"全部", d:1e9}
+{k:"30", t:"30天", d:30}, {k:"60", t:"60天", d:60},
+{k:"90", t:"90天", d:90}, {k:"365", t:"1年", d:365},
+{k:"1095",t:"3年", d:1095}, {k:"all", t:"全部", d:1e9}
 ];
 var FGI_FULL_KEY="btc_fgi_full_v1", FGI_FULL_TTL=12*3600*1000;
 var FGI_RANGE_KEY="btc_fgi_range_v1";
-var FGI_FULL=null, fgiFullState="idle";   // idle | loading | ok | fail
+var FGI_FULL=null, fgiFullState="idle";
 var fgiRange="90";
 try{var _r=localStorage.getItem(FGI_RANGE_KEY);
 if(_r&&FGI_RANGES.some(function(x){return x.k===_r}))fgiRange=_r}catch(e){}
@@ -6062,7 +6078,6 @@ if(v>=FGI_ZONES[i].lo&&v<FGI_ZONES[i].hi)return FGI_ZONES[i];
 return FGI_ZONES[FGI_ZONES.length-1];
 }
 function fgiZoneColor(z){return z.v?cssv(z.v):"var(--ink-faint)"}
-/* 稠密打包：按天对齐存值，缺失为 null。3000+ 天约 12KB */
 function fgiPack(rows){
 if(!rows||!rows.length)return null;
 var map={},i;
@@ -6085,13 +6100,12 @@ cur.setUTCDate(cur.getUTCDate()+1);
 }
 return out;
 }
-/* 366 天以内用主流程已有的 METRIC_HISTORY.fgi；更长才惰性拉全量 */
 function fgiBase(){
 var short=(METRIC_HISTORY&&METRIC_HISTORY.fgi)||[];
 if(FGI_FULL&&FGI_FULL.length>short.length){
 var map={},i;
 for(i=0;i<FGI_FULL.length;i++)map[FGI_FULL[i].day]=FGI_FULL[i].value;
-for(i=0;i<short.length;i++)map[short[i].day]=short[i].value;   // 短序列更新
+for(i=0;i<short.length;i++)map[short[i].day]=short[i].value;
 return Object.keys(map).sort().map(function(d){return {day:d,value:map[d]}});
 }
 return short.slice();
@@ -6119,7 +6133,6 @@ JSON.stringify({ts:Date.now(),p:fgiPack(rows)}))}catch(e){}
 }catch(e){ fgiFullState="fail" }
 renderFgiChart();
 }
-/* 长区间降采样：分桶取均值，目标 ~600 点 */
 function fgiDownsample(rows,target){
 if(rows.length<=target)return rows;
 var step=rows.length/target,out=[],i,j;
@@ -6188,18 +6201,15 @@ svg.innerHTML="";
 var AX=24,BOT=H-AX,PADR=5;
 var pts=fgiDownsample(rows,600);
 var X=function(i){return (i/Math.max(1,pts.length-1))*(W-PADR)};
-var Y=function(v){return BOT-6-(v/100)*(BOT-18)};   // FGI 有界 0-100，无需定域
-/* 1 情绪分区色带 */
+var Y=function(v){return BOT-6-(v/100)*(BOT-18)};
 FGI_ZONES.forEach(function(z2){
 if(!z2.v)return;
 var y1=Y(Math.min(100,z2.hi)),y0=Y(z2.lo);
 svg.appendChild(svgEl("rect",{x:0,y:y1,width:W,height:Math.max(0,y0-y1),
 fill:cssv(z2.v),"fill-opacity":cssv("--zone-band-a")||".15"}));
 });
-/* 2 轴线 */
 svg.appendChild(svgEl("line",{x1:0,y1:BOT,x2:W,y2:BOT,
 stroke:"var(--rule)","stroke-width":1}));
-/* 3 分界线 25 / 50 / 75 */
 [25,50,75].forEach(function(g){
 var y=Y(g);
 var t=svgEl("text",{x:0,y:y-4,fill:"var(--ink-faint)"});
@@ -6209,15 +6219,12 @@ var lw=t.getComputedTextLength?t.getComputedTextLength():14;
 svg.appendChild(svgEl("line",{x1:lw+7,y1:y,x2:W,y2:y,
 stroke:"var(--rule)","stroke-width":1,"stroke-dasharray":"2 4"}));
 });
-/* 4 指数曲线 */
 var d=pts.map(function(x,i){return X(i).toFixed(2)+","+Y(x.value).toFixed(2)}).join(" ");
 svg.appendChild(svgEl("polyline",{points:d,fill:"none",stroke:"var(--ink-1)",
 "stroke-width":pts.length>400?1.1:1.5,
 "stroke-linecap":"round","stroke-linejoin":"round"}));
-/* 5 末端点 */
 svg.appendChild(svgEl("circle",{cx:X(pts.length-1),
 cy:Y(pts[pts.length-1].value),r:3.2,fill:zc}));
-/* 6 时间轴 */
 var ticks=[[0,"start"],[Math.floor(pts.length/3),"middle"],
 [Math.floor(pts.length*2/3),"middle"],[pts.length-1,"end"]];
 ticks.forEach(function(q){
@@ -6230,7 +6237,6 @@ t.textContent=(Date.parse(pts[pts.length-1].day)-Date.parse(pts[0].day)>200*864e
 svg.appendChild(t);
 });
 }
-/* 接入渲染链与重绘钩子 */
 if(typeof renderFunds==="function"){
 var __rf=renderFunds;
 renderFunds=function(){
@@ -6239,7 +6245,6 @@ try{renderFgiTabs();renderFgiChart();if(fgiNeedsFull())ensureFgiFull()}catch(e){
 return out;
 };
 }
-/* ═══════════ 明暗主题切换 V23.8 ═══════════ */
 var THEME_KEY="btc_theme_v1";
 function currentTheme(){return document.documentElement.dataset.theme==="light"?"light":"dark"}
 function paintThemeToggle(){
@@ -6512,7 +6517,7 @@ const t=await fetchSpotTicker(6000),p=t.price,c=t.change24h;
 if(refreshEpoch!==priceRefreshEpoch||fetchInFlight)return;
 if(p>0){
 const prevP=+$("bp").dataset.rv||parsePrice($("bp").value)||S.price;
-S.manualPrice=false;S.price=Math.round(p);
+S.manualPrice=false;S.price=Math.round(p);showDailyRange(t);
 flashPrice(Math.sign(S.price-prevP));
 rollInput($("bp"),S.price);
 syncQuickBuyPrice(S.price);
@@ -6623,7 +6628,6 @@ const TAB_DEFS=[
 ];
 const SEC_TAB={};TAB_DEFS.forEach(t=>t.secs.forEach(id=>SEC_TAB[id]=t.id));
 SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
-// Nested research panels must be reachable from other tabs and direct links.
 Object.assign(SEC_TAB,{deskResearch:"value",deskSupply:"chain",walletDist:"chain",etfX:"value",fundingX:"value",stableX:"value",lthCdd:"chain"});
 let ACTIVE_TAB=TAB_DEFS[0].id;
 let sectionNavRefresh=null;
@@ -6740,7 +6744,6 @@ if(Math.abs(delta)>2)window.scrollBy({top:delta,behavior:"instant"});
 }else correctSectionTop(el,true);
 };
 if(mode==="instant"){
-// Wait for the newly opened group and its asynchronously sized charts.
 requestAnimationFrame(settle);
 setTimeout(settle,220);
 setTimeout(settle,620);
@@ -6760,7 +6763,6 @@ if(dock)dock.classList.remove("scroll-hidden")
 function initTabs(){
 const w=document.querySelector(".w");if(!w)return;
 syncStandaloneSafeArea(true);
-// Accordion wrappers inherit the tab of their existing module; their IDs remain deep-linkable.
 let pending=[],last=TAB_DEFS[0].id;
 [...w.children].forEach(el=>{
 if(el.classList.contains("sg-brand-bar")||el.classList.contains("sg-offline-bar")||el.classList.contains("aurum-hero")||
@@ -6772,12 +6774,11 @@ else pending.push(el);
 });
 pending.forEach(x=>x.dataset.tab=last);
 document.querySelectorAll(".section-nav a").forEach(a=>{
-a.dataset.tabOwner=a.dataset.section?(tabOf(a.dataset.section)||a.dataset.tabOwner||""):"value";  // AHR 专页链接归入估值
+a.dataset.tabOwner=a.dataset.section?(tabOf(a.dataset.section)||a.dataset.tabOwner||""):"value";
 });
 let start=TAB_DEFS[0].id;
 const hash=(location.hash||"").replace(/^#/,"");
 if(hash&&tabOf(hash))start=tabOf(hash);
-// Without an explicit deep link, always open the two core indicators.
 setTab(start,true);
 setStandaloneTabLayout(start);
 requestAnimationFrame(()=>{
@@ -6819,7 +6820,6 @@ setStandaloneTabLayout(id);
 const isToday=id==="now",hero=document.querySelector(".aurum-hero");
 if(hero){hero.style.display=isToday?"":"none";hero.setAttribute("aria-hidden",isToday?"false":"true")}
 if(isToday)requestAnimationFrame(function(){try{renderPriceSpark()}catch(e){}try{renderFgiTabs();renderFgiChart()}catch(e){}});
-// divider 归属它后面的板块；分区内第一条分隔线要藏起来，否则顶部会多一道横线
 let seen=false;
 [...w.children].forEach(el=>{
 const t=el.dataset.tab;if(!t)return;
@@ -6857,7 +6857,6 @@ window.scrollTo(0,0);
 document.documentElement.style.scrollBehavior=prev;
 try{window.dispatchEvent(new Event("tab-navigation"))}catch(e){}
 }
-// 隐藏期间容器尺寸为 0，图表需要重新测量；resize 覆盖所有 ResizeObserver 型图表
 requestAnimationFrame(()=>{
 try{window.dispatchEvent(new Event("resize"))}catch(e){}
 if(sectionNavRefresh)try{sectionNavRefresh()}catch(e){}
@@ -6907,7 +6906,6 @@ function toggleIndicatorNav(){
 const dock=document.querySelector(".nav-dock");setIndicatorNav(!(dock&&dock.classList.contains("indicators-open")),true);
 }
 function closeIndicatorNav(returnFocus){setIndicatorNav(false,returnFocus)}
-// Desktop charts read the same close series and balance snapshots as the mobile panels.
 (function(){
 const el=id=>document.getElementById(id);
 const desktop=window.matchMedia("(min-width:1024px)");
@@ -7078,7 +7076,6 @@ else if(b.hasAttribute("data-open-address"))document.querySelector('#sectionNav 
 new MutationObserver(queue).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-tab"]});
 if(typeof ResizeObserver==="function")new ResizeObserver(queue).observe(canvas);
 window.addEventListener("resize",queue);
-// Keep headings and the whole summary clickable when a detail spans the full grid.
 for(const summary of document.querySelectorAll(".sg-settings-section>.sg-list-group>details>summary,.chain-card>details>summary")){
 summary.addEventListener("click",()=>{
 if(!desktop.matches)return;
@@ -7267,7 +7264,6 @@ $("cm").textContent=S.month;$("bp").value=S.price>0?fmtPrice(S.price):"";$("rh")
 const lpEl=$("lp");if(lpEl&&!lpEl.dataset.lpManualBound){lpEl.dataset.lpManualBound="1";lpEl.addEventListener("input",()=>{lpManual=true})}
 S.dims.forEach((v,i)=>$(`d${i}`).value=v);
 restoreMetricHistoryCache();
-// Restore folds before tab/hash navigation; a deep link can still reveal its target.
 if(typeof restoreFocusView==="function")restoreFocusView();
 initTabs();
 initPriceHint();
@@ -7281,7 +7277,6 @@ const veryFresh=!!(c&&core.ready&&Date.now()-(+c.ts||0)<60000);
 setLiveStatus(core.ready?"ok":"",veryFresh?`缓存 ${cacheAge(stale.ts)} · 核心 ${core.reliable}/7`:`${c?"缓存":"本机快照"} ${cacheAge(stale.ts)} · 核心 ${core.reliable}/7 · 后台更新`);
 if(!veryFresh)setTimeout(()=>fetchLive(true),c?900:120);
 }else fetchLive(true);
-// V2.4.3: Yield secondary / off-tab renders into short post-paint chunks to keep main-thread responsive
 requestAnimationFrame(()=>{
 initIndicatorNav();initSectionNav();initAutoHideDock();
 setTimeout(()=>{

@@ -1,9 +1,5 @@
 (function(){
 "use strict";
-// V26.4：图表交互统一
-//  1. 手指离开图表后，读数和十字线保留 2 秒再收起（鼠标不受影响）；再次按下会取消收起。
-//  2. 画布上的文字统一使用系统字体（字号、字重保持各图原样）。
-//  图表库（K 线类）自带手势，不参与；滚动页面时浏览器发出的「取消」立即收起，不延迟。
 var HOLD=2000,timers=new Map(),cancelled=new Set(),LWC="#decisionChart,#miningHashChart,#miningDiffChart,#personalChart,#distYAxis";
 function chartOf(t){if(!t||!t.closest)return null;var c=t.closest("canvas");if(!c||c.closest(LWC)||c.matches(LWC))return null;return c}
 function fire(c,init){["pointerup","pointerleave"].forEach(function(t){var ev=new PointerEvent(t,init||{pointerType:"touch",isPrimary:true});ev.__held=true;c.dispatchEvent(ev)})}
@@ -28,7 +24,6 @@ Object.defineProperty(P,"font",{configurable:true,get:d.get,set:function(v){if(t
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.4.1：图表画布上的文字（筹码分布、减半链条等）在英文模式下也走同一份中英对照表
 var P=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;if(!P||P.__i18nPatched)return;P.__i18nPatched=true;
 var CJK=/[\u4e00-\u9fff]/,miss=window.__canvasI18nMiss=new Set();
 function tx(t){if(window.BTC_LANG!=="en"||typeof t!=="string"||!CJK.test(t)||typeof window.i18nText!=="function")return t;var r=window.i18nText(t);if(CJK.test(r))miss.add(t);return r}
@@ -771,7 +766,6 @@ function short(n){return n>=1e6?"$"+(n/1e6).toFixed(2)+"M":"$"+(n/1e3).toFixed(1
 function gap(p,spot){var v=(p/spot-1)*100;return (v>=0?"+":"−")+Math.abs(v).toFixed(1)+"%"}
 function ageOf(day){var t=Date.parse(String(day)+"T00:00:00Z");return Number.isFinite(t)?Math.floor((Date.now()-t)/DAY):999}
 function safe(fn){try{return fn()}catch(e){return null}}
-// 资本化价格：优先用模块已加载的完整历史，其次本机缓存，最后只取最近 7 日的轻量请求
 var CAP_KEY="btc_ladder_cap_v1",CAP_TTL=6*3600*1000,capLatest=null,capLoading=false;
 function capOk(r){return !!(r&&/^\d{4}-\d{2}-\d{2}$/.test(String(r.day))&&[r.sth,r.lth,r.all].every(function(v){return Number.isFinite(+v)&&+v>0}))}
 function capLight(){try{var c=JSON.parse(localStorage.getItem(CAP_KEY)||"null");return c&&capOk(c.row)?c:null}catch(e){return null}}
@@ -801,7 +795,6 @@ try{localStorage.setItem(CAP_KEY,JSON.stringify({ts:Date.now(),row:r}))}catch(e)
 queue();
 }).catch(function(){}).then(function(){capLoading=false});
 }
-// Bottoms 周期底部精准榜第 1 名底价线：优先复用同源 core.json / 模块内存 / 本机缓存，空闲时轻量拉近 7 日
 var BTM_KEY="btc_ladder_btm1_v1",BTM_TTL=6*3600*1000,btmLatest=null,btmLoading=false;
 function btmOk(r){return !!(r&&/^\d{4}-\d{2}-\d{2}$/.test(String(r.day))&&Number.isFinite(+r.price)&&+r.price>0)}
 function btmLight(){try{var c=JSON.parse(localStorage.getItem(BTM_KEY)||"null");return c&&btmOk(c.row)?c:null}catch(e){return null}}
@@ -872,7 +865,6 @@ break;
 });
 }).catch(function(){}).then(function(){btmLoading=false});
 }
-// 只读取页面已有对象；任一来源缺失就跳过，不补造数值。
 function collect(){
 var out=[],en=isEn();
 function add(id,g,name,price,day,desc,calc){
@@ -1022,7 +1014,6 @@ var cSpot="#F7931A";
 var isDark=document.documentElement.getAttribute("data-theme")==="dark";
 var padL=8, padR=66, padT=14, padB=22;
 var plotW=W-padL-padR, plotH=H-padT-padB;
-// Smart log Y-axis bounds: cover price curve + nearby levels (within 0.62x..1.55x spot) + active/hovered level
 var pMin=Infinity, pMax=0;
 pts.forEach(function(pt){if(pt.p<pMin)pMin=pt.p;if(pt.p>pMax)pMax=pt.p});
 var activeId=vizHoverId||selected;
@@ -1035,7 +1026,6 @@ pMin=Math.max(100,pMin*0.94); pMax=pMax*1.06;
 var logMin=Math.log(pMin), logMax=Math.log(pMax), logSpan=Math.max(0.05,logMax-logMin);
 function yOf(p){return padT + plotH * (1 - (Math.log(Math.max(1,p))-logMin)/logSpan)}
 function xOf(i){return padL + (pts.length>1?(i/(pts.length-1))*plotW:plotW)}
-// Gridlines (4 log ticks)
 ctx.font='500 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
 ctx.textAlign="left";ctx.textBaseline="middle";
 for(var gi=0;gi<4;gi++){
@@ -1047,7 +1037,6 @@ ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(padL+plotW,gy);ctx.stroke();
 ctx.fillStyle=cSub;
 ctx.fillText(short(tickP),padL+plotW+6,gy);
 }
-// Confluence Support / Resistance Bands (±3% -> 1.06x window)
 var zones=findZones(matching,spot);
 zones.forEach(function(z){
 if(z.hi<pMin||z.lo>pMax)return;
@@ -1063,7 +1052,6 @@ ctx.strokeStyle=z.side==="below"
 ctx.lineWidth=1;ctx.setLineDash([3,3]);
 ctx.beginPath();ctx.moveTo(padL,y1);ctx.lineTo(padL+plotW,y1);ctx.moveTo(padL,y1+bh);ctx.lineTo(padL+plotW,y1+bh);ctx.stroke();
 });
-// Horizontal reference lines for in-range filtered levels
 vizLines=[];
 matching.forEach(function(l){
 if(l.price<pMin||l.price>pMax)return;
@@ -1079,7 +1067,6 @@ ctx.beginPath();ctx.moveTo(padL,ly);ctx.lineTo(padL+plotW,ly);ctx.stroke();
 ctx.globalAlpha=1;
 });
 ctx.setLineDash([]);
-// BTC price area + line
 var grad=ctx.createLinearGradient(0,padT,0,padT+plotH);
 grad.addColorStop(0,isDark?"rgba(247,147,26,0.22)":"rgba(247,147,26,0.16)");
 grad.addColorStop(1,"rgba(247,147,26,0.0)");
@@ -1097,7 +1084,6 @@ if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
 });
 ctx.strokeStyle=isDark?"rgba(255,255,255,0.88)":"rgba(24,24,27,0.85)";
 ctx.lineWidth=1.75;ctx.lineJoin="round";ctx.stroke();
-// Spot dashed line + orange dot + right pill
 var sy=yOf(spot);
 ctx.strokeStyle=cSpot;ctx.lineWidth=1.2;ctx.setLineDash([2,3]);
 ctx.beginPath();ctx.moveTo(padL,sy);ctx.lineTo(padL+plotW,sy);ctx.stroke();
@@ -1105,7 +1091,6 @@ ctx.setLineDash([]);
 var lastX=xOf(pts.length-1);
 ctx.fillStyle=cSpot;ctx.beginPath();ctx.arc(lastX,sy,4,0,Math.PI*2);ctx.fill();
 ctx.strokeStyle=isDark?"#111827":"#ffffff";ctx.lineWidth=1.5;ctx.stroke();
-// Active / hovered level pill on right axis (avoid overlapping spot pill)
 var actObj=vizLines.find(function(x){return x.id===activeId});
 if(actObj){
 var ay=actObj.y;
@@ -1118,12 +1103,10 @@ ctx.fillRect(padL+plotW+3,ty-8,padR-5,16);
 ctx.fillStyle="#ffffff";ctx.font='600 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
 ctx.fillText(tagTxt,padL+plotW+6,ty+0.5);
 }
-// Spot right pill
 ctx.fillStyle=cSpot;
 ctx.fillRect(padL+plotW+3,sy-8,padR-5,16);
 ctx.fillStyle="#ffffff";ctx.font='700 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
 ctx.fillText(short(spot),padL+plotW+6,sy+0.5);
-// Date ticks along bottom
 if(pts[0].t&&pts[pts.length-1].t){
 ctx.fillStyle=cSub;ctx.font='500 10px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif';
 ctx.textBaseline="bottom";
@@ -1132,7 +1115,6 @@ ctx.textAlign="left";ctx.fillText(fmtD(pts[0].t),padL,H-3);
 ctx.textAlign="center";ctx.fillText(fmtD(pts[Math.floor(pts.length/2)].t),padL+plotW/2,H-3);
 ctx.textAlign="right";ctx.fillText(en?"Now":"当前",padL+plotW,H-3);
 }
-// Update top readout strip
 if(read){
 var hit=vizLines.find(function(x){return x.id===activeId});
 var supZ=zones.find(function(z){return z.side==="below"});
@@ -1149,7 +1131,6 @@ read.innerHTML='<b>'+esc(hit.l.name)+'</b> · '+money(hit.l.price)+' ('+gap(hit.
 read.textContent=en?"Tap or slide chart to inspect levels":"点按或滑动图表查看压力/支撑位";
 }
 }
-// Compact legend
 if(leg){
 leg.innerHTML=
 '<span><i class="ln" style="background:'+(isDark?"rgba(255,255,255,.85)":"#18181b")+'"></i>'+(en?"BTC Price":"BTC 走势")+'</span>'+
@@ -1211,7 +1192,6 @@ mb.innerHTML=(expanded
 ?(en?"Collapse levels":"收起关键位")
 :(en?("Show all "+total+" levels (+"+(total-limit)+")"):("展开其余 "+(total-limit)+" 个关键位")))+chev;
 }
-// Dynamic Nearest Below & Above summary cards (zero hardcoded values)
 var below=all.filter(function(l){return l.price<spot}).sort(function(a,b){return b.price-a.price})[0];
 var above=all.filter(function(l){return l.price>spot}).sort(function(a,b){return a.price-b.price})[0];
 var nbEl=el("ladNearBelow"),naEl=el("ladNearAbove");
@@ -1231,7 +1211,6 @@ var chEl=el("ladderColsHead");
 if(chEl){
 chEl.innerHTML=en?'<span>Level</span><span>Price</span><span>vs. Spot</span>':'<span>关键位</span><span>价格</span><span>距现价</span>';
 }
-// Price-ordered vertical list (high -> low), Bitcoin Orange used ONLY for current price
 var items=shown.map(function(l){return{l:l,price:l.price}}).concat([{spot:true,price:spot}]).sort(function(a,b){return b.price-a.price});
 if(!shown.some(function(l){return l.id===selected})){
 selected=((shown.slice().sort(function(a,b){return Math.abs(a.price-spot)-Math.abs(b.price-spot)})[0])||matching[0]||{}).id||"";
@@ -1255,9 +1234,7 @@ html+='<button type="button" class="lad-row'+(isBtm?" is-btm1":"")+'" data-lad-i
 if(!matching.length)html+='<p class="lad-filter-empty">'+(en?"No levels in this category":"此分类暂无可用关键位")+'</p>';
 rows.innerHTML=html;
 renderViz(matching,spot,en);
-// Keep #ladderBtmPin hidden so no redundant dashed box appears above expand button
 if(pin){pin.hidden=true;pin.innerHTML=""}
-// Selected level detail (concise: name, model group, core description, data date/timeliness; no duplicate price/pct)
 var d=all.find(function(l){return l.id===selected});
 if(d){
 var a=ageOf(d.day),st2=staleText(d);
@@ -1342,9 +1319,9 @@ if(line>0){
 lineEl.textContent="$"+Math.round(line).toLocaleString("en-US");
 }else lineEl.textContent="--";
 if(line>0&&p>0){
-var v=(line/p-1)*100;
-if(gapK)gapK.textContent=en?"Move to deep value":"距深度低估线";
-gapEl.textContent=(v>=0?"+":"−")+Math.abs(v).toFixed(1)+"%";
+var v=(1-p/line)*100;
+if(gapK)gapK.textContent=v>=0?(en?"Below line":"现价低于该线"):(en?"Above line":"现价高于该线");
+gapEl.textContent=Math.abs(v).toFixed(1)+"%";
 gapEl.style.color=v>=0?"var(--market-positive)":"var(--text-primary)";
 }else{gapEl.textContent="--";gapEl.style.color=""}
 }
@@ -1364,7 +1341,7 @@ introDone=true;
 if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
 var hero=el("today"),cur=el("ahrCur"),lad=el("homeLadder");
 hero.classList.add("intro");if(lad)lad.classList.add("intro");
-if(cur&&cur.style.left){var target=cur.style.left;cur.style.transition="none";cur.style.left="0%";void cur.offsetWidth;setTimeout(function(){cur.style.transition="";cur.style.left=target},380)}
+if(cur&&hero.contains(cur)&&cur.style.left){var target=cur.style.left;cur.style.transition="none";cur.style.left="0%";void cur.offsetWidth;setTimeout(function(){cur.style.transition="";cur.style.left=target},380)}
 setTimeout(function(){hero.classList.remove("intro");if(lad)lad.classList.remove("intro")},2800);
 }
 function flash(){
@@ -1379,7 +1356,6 @@ function after(kind){try{paint()}catch(e){}try{intro(aura())}catch(e){}if(kind==
 window.renderFocusAhr=(function(orig){return typeof orig==="function"?function(){var r=orig.apply(this,arguments);after("ahr");return r}:orig})(window.renderFocusAhr);
 window.renderPriceSpark=(function(orig){return typeof orig==="function"?function(){var r=orig.apply(this,arguments);after("price");return r}:orig})(window.renderPriceSpark);
 try{var fb=el("homeFootBuild");if(fb){var bd=BUILD_ID.split("-");fb.innerHTML='<i></i>'+sgLabel()+'<em>· '+bd[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3")+'</em>'}}catch(e){}
-// 大屏布局按当前分区切换
 function markTab(id){document.documentElement.dataset.tab=id||ACTIVE_TAB||"now"}
 window.setTab=(function(orig){return typeof orig==="function"?function(id){var r=orig.apply(this,arguments);try{markTab(ACTIVE_TAB)}catch(e){}return r}:orig})(window.setTab);
 try{markTab(ACTIVE_TAB)}catch(e){}
@@ -1389,13 +1365,9 @@ after("init");
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V25.1.12：LTH 筹码集中度 ±10%
-// 数据：Bitview / BRK 公开 URPD（cohort=lth，每 $1,000 一档）+ Bitview 日收盘价。
-// 每日值 = 成本落在 [收盘价×0.9, 收盘价×1.1] 内的 LTH 供应 / LTH 总供应。只读，不参与评分。
 var API="https://bitview.space/api/urpd/lth",Q="?agg=lin1000&weight=raw";
 var KEY="btc_lth_chips_v1",TTL=6*3600*1000,DAYS=365,BAND=0.10,CONC=3,NAME="LTH筹码集中";
 var state={rows:{},latest:null,ts:0},range=365,loading=false,plot=null,resizeObs=null,lastNote="";
-// V26 Beta 23：2013 年起每月一次的长期历史（log50 分档），用于「全部」、历史分位与信号回测
 var HKEY="btc_lth_chips_hist_v1",hist={},histLoading=false;
 try{var hc=JSON.parse(localStorage.getItem(HKEY)||"null");if(hc&&hc.v===1&&hc.m)hist=hc.m}catch(e){}
 function histRows(){return Object.keys(hist).sort().map(function(m){var r=hist[m];return{day:r.day,c:+r.c,p:+r.p}})}
@@ -1410,7 +1382,7 @@ try{
 var first={},lastDay=list[list.length-1];list.forEach(function(d){var m=d.slice(0,7);if(m>="2013-01"&&!first[m])first[m]=d});
 var curM=lastDay.slice(0,7);first[curM]=lastDay;
 var todo=Object.keys(first).sort().filter(function(m){return !hist[m]||m===curM&&hist[m].day!==lastDay}).reverse(),fails=0,next=0;
-if(window.__lthChipsPre===false&&todo.length>24)todo=todo.slice(0,24);   // V27.10：没有预先算好的文件时，月度历史只补最近 24 个月
+if(window.__lthChipsPre===false&&todo.length>24)todo=todo.slice(0,24);
 var worker=async function(){while(next<todo.length&&fails<6){var m=todo[next++],d=first[m];
 try{var j=await getJson(API+"/"+d+"?agg=log50&weight=raw",15000),p=+j.close,c=measureLog(j,p);if(c!=null&&p>0){hist[m]={c:+c.toFixed(3),p:p,day:d};fails=0}}catch(e){fails++}
 if(next%10===0){try{localStorage.setItem(HKEY,JSON.stringify({v:1,m:hist}))}catch(e){}render()}}};
@@ -1443,7 +1415,6 @@ function getJson(url,ms){
 var ctl=typeof AbortController==="function"?new AbortController():null,timer=setTimeout(function(){if(ctl)ctl.abort()},ms||12000);
 return fetch(url,{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).finally(function(){clearTimeout(timer)});
 }
-// 压缩成 [下沿, 供应]，并推断档宽
 function compact(j){
 var b=j&&Array.isArray(j.buckets)?j.buckets:[],out=[];
 for(var i=0;i<b.length;i++){var pf=+b[i].price_floor,s=+b[i].supply;if(Number.isFinite(pf)&&pf>=0&&s>0)out.push([pf,s])}
@@ -1478,7 +1449,6 @@ if(typeof setFresh==="function")setFresh("freshLthChips",NAME);
 }
 function render(){
 var days=Object.keys(state.rows).sort(),last=days.length?days[days.length-1]:null;
-// 当前值：最新一天的 LTH 分布 × 实时价格
 var spot=+S.price>0?+S.price:(last?+state.rows[last].p:0),cb=state.latest?{b:state.latest.b,w:state.latest.w}:null,m=measure(cb,spot);
 if(m){
 $("lthChipsNow").textContent=m.c.toFixed(2)+"%";
@@ -1547,7 +1517,6 @@ var days=Object.keys(state.rows).sort(),fresh=Date.now()-state.ts<TTL;
 if(!force&&fresh&&days.length>=DAYS-5&&state.latest){render();if(Object.keys(hist).length<36)getJson(API+"/dates?weight=raw",12000).then(function(l){if(Array.isArray(l))loadHist(l.filter(isDay).sort())}).catch(function(){});return}
 loading=true;render();
 var fails=0,done=0,preOk=false;
-// V26.3：先读服务器每天预先算好的结果（GitHub Actions 生成），只补缺少的日期
 try{
 var pre=window.__sgV28?await window.__sgV28.json("./data/lth-chips.json",!!force,8000):await getJson("data/lth-chips.json?d="+new Date().toISOString().slice(0,10),8000);
 if(pre&&pre.v===1){preOk=true;
@@ -1565,13 +1534,11 @@ var list=await getJson(API+"/dates?weight=raw",12000).catch(function(){return nu
 if(!Array.isArray(list)||!list.length)throw new Error("dates");
 list=list.filter(isDay).sort();var wanted=list.slice(-DAYS),latestDay=wanted[wanted.length-1];
 var prices=await priceMap();
-// 最新分布（用于实时值）
 if(force||!state.latest||state.latest.day!==latestDay){
 var lj=await getJson(API+"/"+latestDay+Q,15000),lc=compact(lj);
 if(lc){state.latest={day:latestDay,b:lc.b,w:lc.w};if(prices[latestDay]){var lm=measure(lc,prices[latestDay]);if(lm)state.rows[latestDay]={c:+lm.c.toFixed(4),p:prices[latestDay]}}}
 }
 var todo=wanted.filter(function(d){return !state.rows[d]&&prices[d]}).reverse();
-// V27.10：预先算好的文件读不到（任务没跑 / 网络问题）时，手机只补最近 45 天，不再一次补满一年
 if(!preOk&&todo.length>45)todo=todo.slice(0,45);
 window.__lthChipsPre=preOk;
 var next=0;
@@ -1601,7 +1568,6 @@ var canvas=$("lthChipsChart");canvas.addEventListener("pointermove",tipAt,{passi
 if("ResizeObserver"in window){resizeObs=new ResizeObserver(function(){requestAnimationFrame(draw)});resizeObs.observe($("lthChipsChartShell"))}else window.addEventListener("resize",draw,{passive:true});
 window.addEventListener("themechange",draw);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&sec.dataset.ready)refresh(false)});
-// 实时价变化时只重算「当前集中度」
 var orig=window.renderPriceSpark;if(typeof orig==="function")window.renderPriceSpark=function(){var r=orig.apply(this,arguments);try{if(state.latest)render()}catch(e){}return r};
 refresh(false);
 };
@@ -1612,7 +1578,6 @@ if(typeof lazySection==="function")lazySection("lthchips",window.initLthChips);
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V25.1.18：分析页折叠标题显示实时摘要；数据未就绪时保留原说明
 var PH=/^(--|—|等待|数据缺失|暂不可用|加载|同步|计算|正在|waiting|loading|unavailable|syncing|calculating|checking|missing|updating)/i;
 function txt(id){var e=document.getElementById(id);var t=e?String(e.textContent||"").trim():"";return t&&!PH.test(t)&&!/计算中|Calculating/i.test(t)?t:""}
 var RULES={
@@ -1647,9 +1612,6 @@ SRC[key].forEach(function(id){var e=document.getElementById(id);if(e)mo.observe(
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V25.1.23：周期底部 / 顶部探索
-// 数据优先级：Bitview / BRK 公开序列 → Coin Metrics 社区接口（仅在 Bitview 未提供时）→ 本站按公开公式计算。
-// 只清点经验阈值是否触发，不做预测；缺失的数据显示「暂不可用」，不估算填补。
 var BV="https://bitview.space/api/series/bulk",URPD="https://bitview.space/api/urpd/all?agg=lin1000&weight=raw";
 var CM="https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur,SplyCur,PriceUSD&frequency=1d&start_time=2010-08-01&page_size=10000";
 var KEY="btc_cycle_signals_v4",TTL=6*3600*1000,DAYMS=864e5,SPAN="2010-07-18";
@@ -1672,31 +1634,24 @@ return out;
 });
 }
 function toMap(cols,name){var m={};cols.date.forEach(function(d,i){var v=+cols[name][i];if(isDay(d)&&Number.isFinite(v))m[d]=v});return m}
-// ---------- 数据装载 ----------
 async function load(){
 var src={},maps={};
-// 1. Bitview 已验证序列。每个序列单独请求：一次请求的数据点过多时，Bitview 会拒绝整个请求。
 var CORE=["price","sth_realized_price","true_market_mean","lth_supply_in_loss_share","lth_sopr_1w","lth_coindays_destroyed_sum_1w"];
 var got=await Promise.all(CORE.map(function(n){return bulk(["date",n]).then(function(c){maps[n]=toMap(c,n);return true}).catch(function(){return false})}));
 src.core=got.some(Boolean)?"Bitview":null;
-// 2. 已实现价格：Bitview → Coin Metrics（MVRV 反推）
 var cm=null;
 try{var rp=await bulk(["date","realized_price"]);maps.realized=toMap(rp,"realized_price");src.realized="Bitview"}
 catch(e){
 try{cm=await loadCM();maps.realized=cm.realized;src.realized="Coin Metrics";if(!maps.price){maps.price=cm.price;src.core=src.core||"Coin Metrics"}}catch(e2){}
 }
-// 3. 流通供应量（用于 MVRV-Z）：Bitview → Coin Metrics → 按出块进度估算
 try{var sp=await bulk(["date","circulating_supply"]);maps.supply=toMap(sp,"circulating_supply");src.supply="Bitview"}
 catch(e){
 try{if(!cm)cm=await loadCM();maps.supply=cm.supply;src.supply="Coin Metrics"}
 catch(e2){maps.supply=null;src.supply="按出块进度估算"}
 }
-// 盈利供应占比（百分数）历史
 try{var ps=await bulk(["date","supply_in_profit_share"]);maps.profit=toMap(ps,"supply_in_profit_share");src.profit="Bitview"}catch(e){maps.profit=null}
-// 4. Puell Multiple：Bitview → 本站按发行量公式计算
 try{var pu=await bulk(["date","puell_multiple"]);maps.puell=toMap(pu,"puell_multiple");src.puell="Bitview"}
 catch(e){maps.puell=null;src.puell="本站计算"}
-// 价格兜底：本站日线
 if(maps.price&&Object.keys(maps.price).length)src.price=src.price||"Bitview";
 if(!maps.price||!Object.keys(maps.price).length){
 maps.price={};
@@ -1717,7 +1672,6 @@ if(s>0)supply[d]=s;
 if(!Object.keys(realized).length)throw new Error("cm empty");
 return {realized:realized,supply:supply,price:price};
 }
-// ---------- 计算 ----------
 var HALVINGS=[["2009-01-03",0,50],["2012-11-28",210000,25],["2016-07-09",420000,12.5],["2020-05-11",630000,6.25],["2024-04-20",840000,3.125],["2028-04-15",1050000,1.5625]];
 function subsidyOn(d){var s=50;for(var i=0;i<HALVINGS.length;i++)if(d>=HALVINGS[i][0])s=HALVINGS[i][2];return s}
 function estSupply(d){
@@ -1742,7 +1696,6 @@ var M=loaded.maps,days=Object.keys(M.price||{}).filter(isDay).sort(),price=days.
 var col=function(m){return days.map(function(d){return m&&Number.isFinite(m[d])?m[d]:null})};
 var rp=col(M.realized),sth=col(M.sth_realized_price),tmm=col(M.true_market_mean),psil=col(M.lth_supply_in_loss_share),lsopr=col(M.lth_sopr_1w),lcdd=col(M.lth_coindays_destroyed_sum_1w);
 var supply=days.map(function(d){return M.supply&&M.supply[d]>0?M.supply[d]:estSupply(d)});
-// MVRV 与 MVRV-Z（扩展窗口标准差）
 var mvrv=days.map(function(d,i){return rp[i]>0?price[i]/rp[i]:null}),z=[],n=0,mean=0,m2=0;
 days.forEach(function(d,i){
 var mc=price[i]*supply[i];if(!(mc>0)){z.push(null);return}
@@ -1750,19 +1703,15 @@ n++;var dl=mc-mean;mean+=dl/n;m2+=dl*(mc-mean);
 var sd=n>30?Math.sqrt(m2/(n-1)):0;
 z.push(rp[i]>0&&sd>0?(mc-rp[i]*supply[i])/sd:null);
 });
-// Puell：Bitview 优先，否则按每日发行价值 / 365 日均值计算
 var puell;
 if(M.puell)puell=col(M.puell);
 else{
 var iss=days.map(function(d,i){return price[i]*subsidyOn(d)*144}),sum=0;puell=[];
 iss.forEach(function(v,i){sum+=v;if(i>=365)sum-=iss[i-365];puell.push(i>=364?v/(sum/365):null)});
 }
-// Pi Cycle：111 日均线 / (2 × 350 日均线)
 var pi=[],s111=0,s350=0;
 price.forEach(function(p,i){s111+=p;s350+=p;if(i>=111)s111-=price[i-111];if(i>=350)s350-=price[i-350];pi.push(i>=349?(s111/111)/(2*s350/350):null)});
-// 幂律阻力
 var res=days.map(function(d){try{return powerModelAt(dts(d)/1000).resistance}catch(e){return null}});
-// AHR999（与首页同一模型与分界）
 var ahrMap={};
 try{focusAhrHistory(DAILY,typeof focusAhrModel==="string"?focusAhrModel:"refit").forEach(function(r){ahrMap[new Date(r.time*1000).toISOString().slice(0,10)]=r.value})}catch(e){}
 var ahr=days.map(function(d){return Number.isFinite(ahrMap[d])?ahrMap[d]:null});
@@ -1773,7 +1722,6 @@ psilP90:pctile(psil,.9),cddP95:pctile(lcdd,.95)};
 }
 function lastIdx(arr){for(var i=arr.length-1;i>=0;i--)if(arr[i]!=null&&Number.isFinite(arr[i]))return i;return -1}
 function pctTxt(v){return(v>=0?"+":"−")+Math.abs(v).toFixed(1)+"%"}
-// 统一产出一行信号
 function sig(o){return o}
 function evaluate(H){
 var spot=+S.price>0?+S.price:null,B=[],T=[],D=H.days;
@@ -1785,7 +1733,6 @@ var on=def.test(v,i,true),close=Math.max(0,Math.min(1,def.close(v))),near=!on&&c
 return {id:def.id,cat:def.cat,name:def.name,thr:def.thrText,state:on?"on":near?"near":"off",val:def.fmt(v),dist:on?(streak(flags)>1?"已持续 "+streak(flags)+" 天":"已触发"):def.distText(v),close:close,desc:def.desc,hist:episodes(D,flags),src:def.src,day:D[i]};
 }
 var ip=lastIdx(H.price),p=spot||H.price[ip];
-// ---- 底部 ----
 B.push(seriesSignal({id:"mvrv",cat:"估值",name:"MVRV 跌破 1",thrText:"MVRV < 1",arr:H.mvrv,live:H.rp[lastIdx(H.rp)]>0&&spot?spot/H.rp[lastIdx(H.rp)]:null,
 test:function(x){return x<1},close:function(x){return 1-(x-1)/1.5},fmt:function(x){return x.toFixed(2)},distText:function(x){return "现价需跌 "+Math.abs((1/x-1)*100).toFixed(1)+"%"},
 desc:"现价低于全网平均持币成本（已实现价格），全网整体浮亏。历史上集中出现在熊市末段。与 NUPL < 0、MVRV-Z < 0 等价，因此只计一次。",src:H.src.realized||"--"}));
@@ -1813,7 +1760,6 @@ if(!f||!(p>0)){B.push({id:"bedrock",cat:"底价",name:"触及共识底价",thr:"
 var lv=+f.levels.p95,on=p<=lv,gap=(lv/p-1)*100;
 B.push({id:"bedrock",cat:"底价",name:"触及共识底价",thr:"现价 ≤ Bedrock p95",state:on?"on":gap>-10?"near":"off",val:fmtMoney(lv),dist:on?"已触发":"现价需跌 "+Math.abs(gap).toFixed(1)+"%",close:Math.max(0,Math.min(1,1+gap/40)),desc:"现价触及 Bitview 十模型共识底价的 95% 分位。底价模型只保存最新一天，因此不列历史触发。",hist:null,src:"Bitview",day:f.sourceDate||""});
 })();
-// ---- 顶部 ----
 T.push(seriesSignal({id:"z",cat:"估值",name:"MVRV-Z 过热",thrText:"MVRV-Z > 7",arr:H.z,
 test:function(x){return x>7},close:function(x){return x/7},fmt:function(x){return x.toFixed(2)},distText:function(x){return "距 7 还差 "+(7-x).toFixed(2)},
 desc:"市值高于已实现市值的幅度超过历史波动的 7 倍，历史上对应主要周期顶部区域。"+(H.src.supply==="按出块进度估算"?"流通量按出块进度估算，误差约千分之几。":"")+"当前 MVRV "+(lastIdx(H.mvrv)>=0?H.mvrv[lastIdx(H.mvrv)].toFixed(2):"--")+"。",src:(H.src.realized||"--")+" · 本站计算"}));
@@ -1845,7 +1791,6 @@ var ORD={bottom:["估值","成本","底价","长期持有者","矿工"],top:["�
 var sortBy=function(list,ord){return list.map(function(x,i){return[x,i]}).sort(function(a,b){return(ord.indexOf(a[0].cat)-ord.indexOf(b[0].cat))||(a[1]-b[1])}).map(function(x){return x[0]})};
 return {bottom:sortBy(B,ORD.bottom),top:sortBy(T,ORD.top)};
 }
-// 盈利供应占比：读筹码分布模块已缓存的 URPD，没有则单独请求一次
 var urpdCache=null,urpdDay="";
 function profitShare(p){
 if(!(p>0))return null;
@@ -1861,7 +1806,6 @@ async function ensureUrpd(){
 try{var c=JSON.parse(localStorage.getItem("btc_dist_v1")||"null");if(c&&Array.isArray(c.data)&&c.data.length&&Date.now()-(+c.ts||0)<TTL){urpdCache=c.data;urpdDay=c.day||"";return}}catch(e){}
 try{var j=await getJson(URPD,15000);if(j&&Array.isArray(j.buckets)&&j.buckets.length){urpdCache=j.buckets;urpdDay=j.date||""}}catch(e){}
 }
-// ---------- 渲染 ----------
 function esc2(t){return typeof esc==="function"?esc(t):String(t)}
 function renderKind(kind,list){
 var P=kind==="bottom"?"csBottom":"csTop",on=list.filter(function(x){return x.state==="on"}).length,near=list.filter(function(x){return x.state==="near"}).length,na=list.filter(function(x){return x.state==="na"}).length,valid=list.length-na;
@@ -1894,9 +1838,7 @@ if(!state.hist){badge();return}
 var r;try{r=evaluate(state.hist)}catch(e){state.note="计算失败";badge();return}
 renderKind("bottom",r.bottom);renderKind("top",r.top);badge();
 }
-// ---------- 刷新与缓存 ----------
 function saveCache(){
-// 只缓存计算所需的列，数值四舍五入，控制体积
 try{
 var H=state.hist,r=function(a,k){return a.map(function(v){return v==null?null:+v.toPrecision(k)})};
 localStorage.setItem(KEY,JSON.stringify({v:4,ts:state.ts,src:H.src,days:H.days,price:r(H.price,7),rp:r(H.rp,7),sth:r(H.sth,7),tmm:r(H.tmm,7),psil:r(H.psil,5),profit:r(H.profit||[],4),lsopr:r(H.lsopr,5),lcdd:r(H.lcdd,5),z:r(H.z,4),puell:r(H.puell,4),pi:r(H.pi,4),res:r(H.res,6),psilP90:H.psilP90,cddP95:H.cddP95}));
@@ -1937,7 +1879,6 @@ if(typeof lazySection==="function"){lazySection("cycleBottom",init);lazySection(
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// 预测市场：让 % 紧跟在数字后面
 var ctx=null;
 function place(force){if(document.visibilityState==="hidden")return;["spb","spu"].forEach(function(id){
 var i=document.getElementById(id);if(!i||i.offsetParent===null)return;var w=i.parentNode,u=w&&w.querySelector(".prob-unit");if(!u)return;
@@ -1945,7 +1886,6 @@ var v=String(i.value||"");if(!v){u.style.display="none";i._sgPV="";return}
 var iw=i.offsetWidth;if(!force&&i._sgPV===v&&i._sgPW===iw)return;
 i._sgPV=v;i._sgPW=iw;
 var cs=getComputedStyle(i);
-// V26.9.3：用页面里的隐藏文字测宽（字体、字距、等宽数字都与输入框一致），iPhone 上 % 不再压住数字
 if(!ctx){ctx=document.createElement("span");ctx.setAttribute("aria-hidden","true");ctx.style.cssText="position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre";document.body.appendChild(ctx)}
 ["fontFamily","fontSize","fontWeight","fontStyle","letterSpacing","fontVariantNumeric","fontFeatureSettings","fontStretch"].forEach(function(k){ctx.style[k]=cs[k]});
 ctx.textContent=v;
@@ -1960,7 +1900,6 @@ setInterval(function(){if(document.visibilityState==="visible")place(false)},200
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// AHR999 当前值在历史日线样本中的精确分位（只读刻度与定位指针，动态精度防止四舍五入误导）
 var cache={key:"",vals:null,first:0};
 function history(model){
 var raw=typeof DAILY==="undefined"?null:DAILY,last=raw&&raw.length?raw[raw.length-1]:null,key=model+"|"+(raw?raw.length:0)+"|"+(last?last[0]:0);
@@ -1985,7 +1924,6 @@ try{snap=focusAhrSnapshot(S.ahr,model)}catch(e){}
 var h=history(model);
 if(!snap||!(snap.value>0)||!h.vals||h.vals.length<365){box.hidden=true;return}
 var n=h.vals.length,v=snap.value;
-// le: count of days <= v; lt: count of days < v
 var lo=0,hi=n;while(lo<hi){var m=(lo+hi)>>1;if(h.vals[m]<=v)lo=m+1;else hi=m}
 var le=lo;
 var lo2=0,hi2=n;while(lo2<hi2){var m2=(lo2+hi2)>>1;if(h.vals[m2]<v)lo2=m2+1;else hi2=m2}
@@ -2027,7 +1965,6 @@ try{paint()}catch(e){}
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.0.11：长期持有者 NUPL 历史图表。数据：Bitview lth_nupl + price（2011 年起），本机缓存 6 小时。
 var KEY="btc_bitview_lth_nupl_v1",TTL=6*3600*1000,data=null,range=0,loading=false,hover=-1,inited=false;
 function $(id){return document.getElementById(id)}
 function css(n,f){var v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v||f}
@@ -2064,21 +2001,14 @@ var pr=rows.map(function(r){return r[2]}),plo=Math.log10(Math.min.apply(null,pr)
 var X=function(i){return L+i/(rows.length-1)*PW},Y=function(v){return T+(1-(v-lo)/(hi-lo))*PH},YP=function(p){return T+(1-(Math.log10(p)-plo)/(phi-plo))*PH};
 var tert=css("--text-tertiary","#8a8a93"),grid=css("--border-subtle","rgba(0,0,0,.08)");
 ctx.font="11px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.textBaseline="middle";
-// 左轴网格
 var step=(hi-lo)>1.2?.4:.2;ctx.lineWidth=1;
 for(var v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step){var y=Math.round(Y(v))+.5;ctx.strokeStyle=grid;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle=tert;ctx.textAlign="right";ctx.fillText(v.toFixed(1).replace("-","−"),L-6,y)}
-// 分界线：0 盈亏线、0.5 利润丰厚
 [[0,css("--text-secondary","#666"),.55],[.5,css("--market-positive","#0a9d58"),.6],[-.3,css("--market-negative","#dc4b32"),.6]].forEach(function(t){if(t[0]<lo||t[0]>hi)return;var y=Math.round(Y(t[0]))+.5;ctx.globalAlpha=t[2];ctx.strokeStyle=t[1];ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.globalAlpha=1});ctx.setLineDash([]);
-// 右轴价格刻度
 ctx.textAlign="left";var lastY=1e9,fmtP=function(p){return p>=1e3?"$"+(+(p/1e3).toPrecision(3))+"K":"$"+(+p.toPrecision(2))};
 for(var k=Math.floor(plo);k<=Math.ceil(phi);k++){[1,3].forEach(function(m){var p=m*Math.pow(10,k),lp=Math.log10(p);if(lp<plo||lp>phi)return;var y=YP(p);if(Math.abs(lastY-y)<14)return;lastY=y;ctx.fillStyle=tert;ctx.fillText(fmtP(p),w-R+6,y)})}
-// 价格线
 ctx.strokeStyle="rgba(142,142,150,.75)";ctx.lineWidth=1.2;ctx.beginPath();rows.forEach(function(r,i){var x=X(i),y=YP(r[2]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-// NUPL 线
 ctx.strokeStyle="#e8973a";ctx.lineWidth=1.75;ctx.lineJoin="round";ctx.beginPath();rows.forEach(function(r,i){var x=X(i),y=Y(r[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-// 横轴年份
 ctx.fillStyle=tert;ctx.textBaseline="alphabetic";[0,.5,1].forEach(function(f){var i=Math.round(f*(rows.length-1));ctx.textAlign=f===0?"left":f===1?"right":"center";ctx.fillText(range&&range<=365?rows[i][0].slice(0,7):rows[i][0].slice(0,4),X(i),h-6)});
-// 按住查看
 var tip=$("nuplTip");
 if(hover>=0&&hover<rows.length){var r=rows[hover],x=X(hover);ctx.strokeStyle=css("--text-primary","#111");ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+PH);ctx.stroke();ctx.globalAlpha=1;
 ctx.fillStyle="#e8973a";ctx.beginPath();ctx.arc(x,Y(r[1]),3.5,0,Math.PI*2);ctx.fill();
@@ -2098,7 +2028,6 @@ window.addEventListener("themechange",draw);
 }
 function init(){if(inited)return;inited=true;bind();load(false)}
 window.refreshLthNuplChart=function(){return load(true)};
-// 「长期持有者」模块标题栏的「更新」同时更新本图表
 if(typeof window.refreshLthPsil==="function"){var _rp=window.refreshLthPsil;window.refreshLthPsil=function(){var r=_rp.apply(this,arguments);if(arguments[0])load(true);return r}}
 if(typeof lazySection==="function")lazySection("lthNupl",init);else init();
 document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.target.querySelector&&e.target.querySelector("#lthNupl"))setTimeout(draw,60)},true);
@@ -2107,7 +2036,6 @@ document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.tar
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// 首页独立卡片：比特币减半周期、实时区块 3D 等距可视化与轻量化 iOS Bottom Sheet
 var STEP=210000,BLK_CACHE="btc_halving_blocks_v1";
 var KNOWN_STARTS={0:"2009-01-03",1:"2012-11-28",2:"2016-07-09",3:"2020-05-11",4:"2024-04-20"};
 var blocks=[],coreTip=0,pollTimer=0,secTimer=0,animTimer=0;
@@ -2202,7 +2130,6 @@ if(isNaN(d.getTime()))return "";
 return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+
 String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
 }
-// Native inline isometric 3D SVG cubes (unique IDs, identical geometry, calibrated Light/Dark tokens)
 function cubeSvg(kind){
 if(kind==="pending"){
 return '<svg viewBox="0 0 64 68" fill="none" aria-hidden="true">'+
@@ -2241,7 +2168,7 @@ hhSubLabel:en?"Block Subsidy":"区块补贴",
 hhLiveTitle:en?"Live Blocks":"实时区块",
 hhSyncHint:en?"Tap block for details":"点击区块查看详情",
 teTitle:en?"Tribute to AHR999":"致敬 AHR999",
-teSub:en?"Formula · History · Origin of the Name":"指标公式 · 历史轨迹 · 名字由来",
+teSub:en?"Formula · History · Name":"指标公式 · 历史轨迹 · 名字由来",
 hfSourcesBtn:en?"Data Sources":"数据来源",
 hfLogBtn:en?"Changelog":"版本日志",
 hfDiscBtn:en?"Disclaimer":"免责声明"
@@ -2378,7 +2305,6 @@ if(hash&&detailCache[hash])return detailCache[hash];
 if(height&&detailCache["h:"+height])return detailCache["h:"+height];
 return null;
 }
-// ── Shared iOS Bottom Sheet Controller ──
 function openSheet(title,badgeText,badgeOrange,bodyHtml){
 var bd=$("sgSheetBackdrop"),sh=$("sgBottomSheet");
 if(!bd||!sh)return;
@@ -2518,7 +2444,7 @@ return '<div class="sg-sheet-row"><span class="sg-sheet-k" style="color:var(--te
 openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
 }else if(kind==="changelog"){
 var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-var blab=(typeof sgLabel==="function")?sgLabel():"V2.5.6";
+var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.1";
 var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
 var html='<div class="sg-sheet-list">'+
 '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -2537,7 +2463,6 @@ var html='<p class="sg-sheet-p">'+(en
 openSheet(en?"Disclaimer":"免责声明","",false,html);
 }
 }
-// Event delegation for cubes, info buttons, footer links, copy hash, and health panel
 document.addEventListener("click",function(e){
 var t=e.target;
 if(!t||!t.closest)return;
@@ -2588,7 +2513,6 @@ closeSheet();
 document.addEventListener("keydown",function(e){
 if(e.key==="Escape"&&activeSheet.type)closeSheet();
 });
-// Touch swipe-down to dismiss Bottom Sheet
 (function(){
 var drag=$("sgSheetDrag"),sh=$("sgBottomSheet");
 if(!drag||!sh)return;
@@ -2608,7 +2532,6 @@ dragging=false;sh.classList.remove("is-dragging");
 if(dy>64)closeSheet();else sh.style.transform="";
 },{passive:true});
 })();
-// ── Polling (unchanged 30s mempool.space cadence, real-block animation guard) ──
 async function poll(isResume){
 if(document.visibilityState==="hidden")return;
 syncState="syncing";
@@ -2686,8 +2609,6 @@ setTimeout(start,1200);
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.1.3：沉睡 1 年以上的币重新流通量（Revived Supply 1y+）。
-// 数据：Bitview utxos_over_1y_old_transfer_volume_sum_24h（持有 ≥365 天的 UTXO 每日被花费量，BTC）。
 var COHORT={"1y":{series:"utxos_over_1y_old_transfer_volume_sum_24h",days:365,zh:"1 年",en:"1Y"},"6m":{series:"utxos_over_6m_old_transfer_volume_sum_24h",days:182,zh:"6 个月",en:"6M"}};
 var cohort="1y";try{localStorage.setItem("btc_revived_cohort_v1","1y")}catch(e){}
 var KEY0="btc_bitview_revived_v3_",TTL=6*3600*1000;
@@ -2700,7 +2621,6 @@ var raw=await tryFetch(bitviewBulkUrl(["date",name],"2011-01-01"),15000),d=pickS
 if(!Array.isArray(d)||!Array.isArray(v))throw new Error("no "+name);
 var m={},vals=[];for(var i=0;i<Math.min(d.length,v.length);i++){var x=+v[i];if(/^\d{4}-\d{2}-\d{2}$/.test(String(d[i]))&&Number.isFinite(x)&&x>=0){m[d[i]]=x;vals.push(x)}}
 if(vals.length<100)throw new Error("short "+name);
-// 若数值明显是聪（sats），换算成 BTC
 vals.sort(function(a,b){return a-b});var med=vals[vals.length>>1];
 if(med>2e7)for(var k in m)m[k]=m[k]/1e8;
 return m;
@@ -2738,7 +2658,6 @@ if(!force&&c&&Date.now()-c.ts<TTL)return;
 loading=true;
 try{
 var want=cohort,used=COHORT[want].series,rows=null;
-// 1y 档优先秒读同源预计算 ./data/old-coins.json（含 2011 至今价格与 12 档 >=1y 转出量），毫秒级出图
 if(want==="1y"){
 try{
 var ocRows=await loadFromOldCoinsJson(force);
@@ -2776,7 +2695,6 @@ e.innerHTML='<b style="color:'+(m>=0?"var(--market-positive)":"var(--market-nega
 function stats(){
 if(!data||!data.length)return;
 var E=window.BTC_LANG==="en",last=data[data.length-1],n=data.length,s30=0;for(var i=Math.max(0,n-30);i<n;i++)s30+=data[i][1];
-// 30 日合计的历史分位（2012 年起）
 var hist=[],acc=0,w=[];for(var j=0;j<n;j++){w.push(data[j][1]);acc+=data[j][1];if(w.length>30)acc-=w.shift();if(w.length===30&&data[j][0]>="2012-01-01")hist.push(acc)}
 var sorted=hist.slice().sort(function(a,b){return a-b}),lo=0,hi=sorted.length;while(lo<hi){var mid=(lo+hi)>>1;if(sorted[mid]<=s30)lo=mid+1;else hi=mid}
 var pct=sorted.length?Math.round(lo/sorted.length*100):null;
@@ -2786,7 +2704,6 @@ var fw=(pct==null?0:pct)+"%";$("rvFill").style.width=fw;$("rvKnob").style.left=f
 $("rvState").textContent=pct==null?"--":pct>=90?(E?"Old coins moving en masse":"老币大规模移动"):pct>=70?(E?"Old coins moving more than usual":"老币移动偏多"):pct<=30?(E?"Old coins staying put":"老币按兵不动"):(E?"Within the usual range":"处于常见范围");
 $("rvPosNote").textContent=E?"30-day total "+fmt(s30)+" BTC":"近 30 日 "+fmt(s30)+" BTC";
 $("rvDayNote").textContent=E?"Latest day "+fmt(last[1])+" · 7 days "+fmt(last[2])+" BTC":"最近一日 "+fmt(last[1])+" · 7 日 "+fmt(last[2])+" BTC";
-// V26.4.5：信号 = 连续 7 个日历日的合计，升破「此前 4 年」的 95% 分位（每天只用当天之前的数据）· 间隔 ≥30 天
 events=[];var BI=window.BTCInsight,box=$("rvSig");
 if(BI&&BI.rollingEvents){
 var byDay=new Map();data.forEach(function(r){byDay.set(r[0],r)});
@@ -2805,13 +2722,10 @@ var f=$("revivedFresh");if(f){var age=Math.round((Date.now()-Date.parse(last[0]+
 }
 function view(){if(!data)return[];if(!range)return data;var cut=new Date(Date.now()-range*864e5).toISOString().slice(0,10);return data.filter(function(r){return r[0]>=cut})}
 function draw(){
-// V26.1.9：上方是 BTC 价格（像普通行情图），下方是「老币卖出量」柱子（像成交量）。
-// 柱子与价格线按同一标准着色：灰 = 正常，橙 = 偏多（高于历史 80% 分位），红 = 大量（高于 95% 分位）。
 var cv=$("revivedChart"),shell=$("revivedShell"),em=$("revivedEmpty");if(!cv||!shell)return;
 var all=view().filter(function(r){return r[3]>0});if(all.length<14){var c0=cv.getContext("2d");if(c0)c0.clearRect(0,0,cv.width,cv.height);if(em)em.hidden=false;return}if(em)em.hidden=true;
 var w=Math.max(260,shell.clientWidth),h=Math.max(240,shell.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);
 cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-// 按范围合并成周（或两周）柱
 var step=all.length>2600?14:all.length>220?7:1,bk=[];
 for(var i=0;i<all.length;i+=step){var seg=all.slice(i,i+step),sum=0;seg.forEach(function(r){sum+=r[1]});var lastR=seg[seg.length-1];bk.push({day:seg[0][0],end:lastR[0],price:lastR[3],sum:sum,v7:sum*7/seg.length})}
 var s7=data.filter(function(r){return r[0]>="2012-01-01"&&r[2]>0}).map(function(r){return r[2]}).sort(function(a,b){return a-b});
@@ -2824,26 +2738,19 @@ var YP=function(p){return T+(1-(Math.log10(p)-plo)/(phi-plo))*PH};
 var vmax=Math.max.apply(null,bk.map(function(b){return b.v7}))||1,YV=function(v){return VY+VH-Math.min(1,v/vmax)*VH};
 var tert=css("--text-tertiary","#8a8a93"),grid=css("--border-subtle","rgba(0,0,0,.08)"),E=window.BTC_LANG==="en";
 ctx.font="11px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
-// 价格刻度（右侧）
 var lastY=1e9,fp=function(p){return p>=1e3?"$"+(+(p/1e3).toPrecision(3))+"K":"$"+(+p.toPrecision(2))};
 for(var e=Math.floor(plo);e<=Math.ceil(phi);e++)[1,2,5].forEach(function(m){var p=m*Math.pow(10,e),lp=Math.log10(p);if(lp<plo||lp>phi)return;var y=YP(p);if(Math.abs(lastY-y)<22)return;lastY=y;ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,Math.round(y)+.5);ctx.lineTo(L+PW,Math.round(y)+.5);ctx.stroke();ctx.fillStyle=tert;ctx.fillText(fp(p),L+PW+6,y)});
-// 分区标签
 ctx.fillStyle=tert;ctx.font="600 10px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.textBaseline="top";
 ctx.fillText(E?"BTC price":"BTC 价格",L+2,T+1);ctx.fillText(E?"Old coins moved (per week)":"老币重新流通量（每周）",L+2,VY-1);
-// 价格线：按当周老币卖出量着色
 ctx.lineWidth=2;ctx.lineJoin="round";ctx.lineCap="round";
 for(var k=1;k<bk.length;k++){ctx.strokeStyle=LINE[lvl(bk[k].v7)];ctx.beginPath();ctx.moveTo(X(k-1),YP(bk[k-1].price));ctx.lineTo(X(k),YP(bk[k].price));ctx.stroke()}
-// 柱子
 var bw=Math.max(1,Math.min(10,PW/bk.length*.72));
 bk.forEach(function(b,k){ctx.fillStyle=COL[lvl(b.v7)];var y=YV(b.v7);ctx.fillRect(X(k)-bw/2,y,bw,VY+VH-y)});
-// 95% 分位参考线
 var p95LabelY=-1e9;
 if(P95<vmax){var yr=Math.round(YV(P95))+.5;p95LabelY=Math.max(VY+5,Math.min(VY+VH-6,yr));ctx.strokeStyle="#e5533d";ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,yr);ctx.lineTo(L+PW,yr);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#e5533d";ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(E?"95th pct":"95% 分位",L+PW+6,p95LabelY)}
 if(Math.abs(p95LabelY-(VY+5))>=14){ctx.fillStyle=tert;ctx.textBaseline="middle";ctx.font="10px -apple-system,sans-serif";ctx.fillText(fmt(vmax),L+PW+6,VY+5)}
-// 时间轴
 ctx.font="11px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";ctx.textBaseline="alphabetic";ctx.fillStyle=tert;
 [0,.5,1].forEach(function(f){var k=Math.round(f*(bk.length-1)),d=bk[k].end;ctx.textAlign=f===0?"left":f===1?"right":"center";ctx.fillText(range&&range<=182?d.slice(5):range&&range<=365?d.slice(0,7):d.slice(0,4),X(k),h-6)});
-// 按住查看
 var tip=$("revivedTip");
 if(hover>=0&&hover<bk.length){var b=bk[hover],x=X(hover),lv=lvl(b.v7);ctx.strokeStyle=css("--text-primary","#111");ctx.globalAlpha=.3;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,VY+VH);ctx.stroke();ctx.globalAlpha=1;
 ctx.fillStyle=LINE[lv];ctx.beginPath();ctx.arc(x,YP(b.price),4,0,Math.PI*2);ctx.fill();
@@ -2872,7 +2779,6 @@ document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.tar
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.1.6：LTH_PSIL 历史极值。全部按页面已同步的 Bitview 完整历史（2013 年起）计算。
 var HALVINGS=["2016-07-09","2020-05-11","2024-04-20"];
 var en=function(){return window.BTC_LANG==="en"};
 function $(id){return document.getElementById(id)}
@@ -2884,7 +2790,6 @@ var cut=new Date(Date.parse(last.day+"T00:00:00Z")-365*864e5).toISOString().slic
 for(i=0;i<S.length;i++)if(S[i].day>=cut&&(!y1||+S[i].value>+y1.value))y1=S[i];
 var below=0;for(i=0;i<S.length;i++)if(+S[i].value<=+last.value)below++;
 var pct=below/S.length*100;
-// 每个减半周期内的最高值
 var edges=[S[0].day].concat(HALVINGS,["9999-12-31"]),peaks=[];
 for(var e=0;e<edges.length-1;e++){var pk=null;for(i=0;i<S.length;i++){var r=S[i];if(r.day>=edges[e]&&r.day<edges[e+1]&&(!pk||+r.value>+pk.value))pk=r}if(pk&&+pk.value>=5)peaks.push(pk)}
 return{last:last,ath:ath,y1:y1,pct:pct,peaks:peaks};
@@ -2910,10 +2815,8 @@ function overlay(){
 var st=stats(),cv=$("lthPsilChart"),P=typeof lthPsilPlot!=="undefined"?lthPsilPlot:null;if(!st||!cv||!P||!P.rows||P.rows.length<2)return;
 var rows=P.rows,maxPct=Math.max(60,Math.ceil(Math.max.apply(null,rows.map(function(r){return +r.value}))/10)*10);
 var yPct=function(v){return P.y1-v/maxPct*P.ph},dpr=Math.min(2,window.devicePixelRatio||1),ctx=cv.getContext("2d");ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
-// 历史最高虚线（全历史口径，即使当前范围看不到那次峰值也画出）
 var ya=yPct(+st.ath.value);if(ya>=P.y0-2){ctx.strokeStyle="#f7931a";ctx.globalAlpha=.7;ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(P.x0,Math.round(ya)+.5);ctx.lineTo(P.x1,Math.round(ya)+.5);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
 }
-// 各周期峰值圆点
 var idx={};rows.forEach(function(r,i){idx[r.day]=i});
 st.peaks.forEach(function(pk){var i=idx[pk.day];if(i==null)return;var xx=P.x(i),yy=yPct(+pk.value);
 ctx.fillStyle="#fff";ctx.strokeStyle="#f7931a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(xx,yy,4,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -2927,19 +2830,12 @@ try{paint();overlay()}catch(e){}
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.3：顶底区间。门槛 = 过去 48 个月的分位（至少 24 个有效月），每月只用当时已知数据。
-//  5 类指标先在类内平均，再合成综合分（0–100）：
-//   估值利润：MVRV、NUPL、LTH NUPL、Reserve Risk、获利筹码占比、PSIL（取反）
-//   短期情绪：STH NUPL；矿工：Puell；老币行为：1 年以上老币月度重新流通；趋势：Pi Cycle（111 日均线 ÷ 350 日均线×2）
-//  底部区：综合分 ≤ 25。顶部区：Reserve Risk 分位 ≥ 75；若 Pi Cycle 或老币放量也 ≥ 75，记为「强」。
 var KEY="btc_bitview_topbottom_v2",TTL=4*3600*1000,W=48,MIN=24,inited=false,M=null,loading=false;
-// V26.4：GitHub 每天预先下载的月度序列（data/monthly.json）；缺失、超过 48 小时或缺组时回到直接请求 Bitview
 if(!window.monthlyRaw){var _mp=null;window.monthlyRaw=function(ser){
 if(!_mp)_mp=fetch("data/monthly.json?d="+new Date().toISOString().slice(0,10),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
 return _mp.then(function(j){if(!j||j.v!==1||!j.groups)return null;var age=Date.now()-Date.parse(j.generated);if(!(age<48*3600*1000))return null;return j.groups[ser.join(",")]||null})}}
 var SER_A=["date","lth_nupl","lth_supply_in_loss_share","utxos_over_1y_old_transfer_volume_sum_1m","price","nupl","sth_nupl","supply_in_profit_share","reserve_risk"];
 var SER_B=["date","mvrv","puell_multiple","price_sma_111d","price_sma_350d_x2"];
-// V27.5：顶部证据之一「长期持有者连续减持」需要的月度序列
 var SER_C=["date","lth_supply_delta_1m"];
 var FAMS=[["value",["mvrv","mnupl","nupl","rrl","sip","psilInv"],"估值利润","Valuation"],["sth",["snupl"],"短期情绪","Short-term"],["miner",["puell"],"矿工","Miners"],["old",["rev"],"老币行为","Old coins"],["trend",["pi"],"趋势","Trend"]];
 function $(id){return document.getElementById(id)}
@@ -2964,14 +2860,8 @@ FAMS.forEach(function(f){var xs=f[1].map(function(k){return P[k][i]}).filter(fun
 var score=vals.length>=3?vals.reduce(function(a,b){return a+b},0)/vals.length:null;
 if(score==null)return null;
 var rr=P.rrl[i],pi=P.pi[i],rev=P.rev[i];
-// V27.5：顶部区 = 三项证据满足两项
-//   ① Reserve Risk 4 年分位 ≥ 75
-//   ② 长期持有者连续减持：当月净减持，且近 3 个月合计也是净减持
-//   ③ MVRV 背离：价格在近 2 年最高价的 85% 以内，MVRV 却比此前 2 年最高 MVRV 低 15% 以上（且 MVRV > 1.5，处在牛市阶段）
 var eRR=rr!=null&&rr>=75,eLTH=lthDist(i),eDIV=mvrvDiv(i),cnt=(eRR?1:0)+(eLTH?1:0)+(eDIV?1:0);
 var top=cnt>=2,strong=top&&((pi||0)>=75||(rev||0)>=75);
-// V27.8：深度底部——长期持有者亏损供应占比 LTH_PSIL ≥ 42%。2013 年以来只在四次大底出现（2015-01～09、2018-11～2019-03、2022-11～12、2026-06～07），
-// 第一次出现的月份之后最多再跌 0%～14%；出现时一定算底部区
 var psil=M[i]&&M[i].psil,deep=psil!=null&&psil>=42;
 return{score:score,fam:fam,rr:rr,pi:pi,rev:rev,eRR:eRR,eLTH:eLTH,eDIV:eDIV,cnt:cnt,psil:psil,deep:deep,bottom:score<=25.0001||deep,top:top&&!deep,strong:strong,r:M[i]};
 }
@@ -3027,7 +2917,6 @@ loading=false;
 syncRefreshBtns(false);
 }
 }
-// V26.4：底部仪表 = 100 − 综合分（≥ 75 即综合分 ≤ 25，进入底部区）；顶部仪表 = Reserve Risk 4 年分位（≥ 75 进入顶部区）
 function gauge(el,val,on,note,pill,sig){
 if(!el)return;var L=216.77,v=Math.max(0,Math.min(100,val==null?0:val));
 var at=function(p){var a=(135+2.7*p)*Math.PI/180;return [60+46*Math.cos(a),60+46*Math.sin(a)]};
@@ -3063,7 +2952,6 @@ $("tbTop").innerHTML='<div class="tb-top-title">'+(en?"Top zone · 2 of 3":"顶�
 +'<div class="tb-top-row">'+ok(v.eRR)+'<span>'+(en?"Reserve Risk ≥ 75th pct":"Reserve Risk ≥ 75% 分位")+'</span><em>'+(v.rr==null?"--":Math.round(v.rr)+"%")+'</em></div>'
 +'<div class="tb-top-row">'+ok(v.eLTH)+'<span>'+(en?"Long-term holders keep selling":"长期持有者连续减持")+'</span><em>'+(v.r.lth==null?"--":(v.r.lth>=0?"+":"−")+(en?(Math.abs(v.r.lth)/1e3).toFixed(0)+"K":(Math.abs(v.r.lth)/1e4).toFixed(1)+"万"))+'</em></div>'
 +'<div class="tb-top-row">'+ok(v.eDIV)+'<span>'+(en?"MVRV lags new highs":"MVRV 背离")+'</span><em>'+(v.r.mvrv==null?"--":v.r.mvrv.toFixed(2))+'</em></div>';
-// 历史：连续同类月份合并为一段
 var eps=[],cur=null;
 for(var k=0;k<M.length;k++){var e=evalAt(k);var t=e?(e.bottom?"b":e.top?(e.strong?"T":"t"):null):null;
 if(t&&cur&&(cur.t===t||(cur.t!=="b"&&t!=="b"))&&cur.end===k-1){cur.end=k;if(t==="T")cur.t="T"}else if(t){cur={t:t,start:k,end:k};eps.push(cur)}else cur=null}
@@ -3075,7 +2963,6 @@ $("ctHistory").innerHTML=html;
 var f=$("ctFresh");if(f){f.textContent=(en?"Data date · ":"数据日 · ")+v.r.m;f.className="fresh-badge good"}
 if(!loading)syncRefreshBtns(false);
 try{gauges(v,en)}catch(e){}
-// V27.9：底部确认——近 24 个月里 LTH_PSIL 冲上过 42%，之后回落 8 个百分点以上（2015-10、2019-05、2023-01、2026-08 都是这样确认的）
 try{var cf=$("ctConfirm");if(!cf){var dt=$("ctDetail");if(dt){cf=document.createElement("p");cf.id="ctConfirm";cf.className="ct-confirm";dt.insertAdjacentElement("afterend",cf)}}
 if(cf){var pk=-1,pkv=0;for(var q=Math.max(0,i-24);q<=i;q++){var pv=M[q].psil;if(pv!=null&&pv>=42&&pv>=pkv){pk=q;pkv=pv}}
 var cur=M[i].psil,txt="";
@@ -3089,7 +2976,6 @@ var IND={};["mvrv","mnupl","nupl","rrl","sip","psil","snupl","puell","rev","pi"]
 try{risk()}catch(e){}
 try{document.dispatchEvent(new CustomEvent("tb:update"))}catch(e){}
 }
-// V26 Beta 22：牛市后期风控——NUPL 确认进入牛市后期后，月线收盘较本轮最高回撤 20% 时提示一次。
 function risk(){
 var en=E(),nu=M.map(function(r){return r.nupl}),n=M.length,nrs=[];for(var i=0;i<n;i++)nrs.push(rp(nu,i));
 var hi=null,hiI=null,armed=false,evs=[],state=[];
@@ -3140,2169 +3026,13 @@ load(false);
 window.__tbmInit=init;
 window.__tbmRefresh=function(){load(true)};
 if(typeof lazySection==="function")lazySection("cycleThermo",init);else init();
-setTimeout(init,2500);  // 首页「今日结论」需要这份结果
+setTimeout(init,2500);
 document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.target.querySelector&&e.target.querySelector("#cycleThermo"))init()},true);
 })();
 
 ;/*EXT_SEP*/
-// Liquid Glass UI WebGL2 Engine & GlassLens Controller (adapted from github.com/bilalgursen/liquid-glass, MIT)
 (function(){
 "use strict";
-function stepSpring(s        , target        , { omega, zeta }                                 , dt        ) {
-const d = s.x - target
-if (zeta > 0.9995) {
-const b = s.v + omega * d
-const e = Math.exp(-omega * dt)
-s.x = target + (d + b * dt) * e
-s.v = (s.v - omega * b * dt) * e
-} else {
-const wd = omega * Math.sqrt(1 - zeta * zeta)
-const b = (s.v + zeta * omega * d) / wd
-const e = Math.exp(-zeta * omega * dt)
-const cos = Math.cos(wd * dt)
-const sin = Math.sin(wd * dt)
-const x = (d * cos + b * sin) * e
-s.x = target + x
-s.v = e * wd * (b * cos - d * sin) - zeta * omega * x
-}
-const scale = Math.max(1, Math.abs(target))
-const settled = Math.abs(s.x - target) < 5e-4 * scale && Math.abs(s.v) < 0.005 * scale
-if (settled) {
-s.x = target
-s.v = 0
-}
-return !settled
-}
-const GLOW = {
-amount: 3.55,
-stack: 3,
-select: 0.45,
-selectReach: 1.6,
-selectSpread: 1.2,
-selectLeave: 0.5,
-reach: 1.65,
-spread: 3,
-hold: 0.2,
-riseSpeed: 60,
-fadeSpeed: 5.5,
-spreadSpeed: 5,
-cover: 0.9,
-coverUntil: 0.1,
-coverFadeSpeed: 10,
-halo: 0.35,
-}
-const MIRROR = {
-line: 1,
-band: 0.7,
-depth: 0.58,
-fall: 1,
-soft: 1,
-gain: 1.8,
-dim: 0.65,
-under: 0.08,
-underFull: 0.24,
-reach: 0.55,
-reachMin: 24,
-reachMax: 96,
-near: 0.25,
-mid: 0.35,
-far: 0.4,
-bounce: 0.6,
-tint: 1,
-}
-const GLOW_SMALL              = { ...GLOW, reach: 0.7, spread: 0.7, riseSpeed: 24, coverUntil: 0.5 }
-const GLOW_BRIEF = { hold: 0.05, riseSpeed: 90, fadeSpeed: 11, spreadSpeed: 10 }
-const MORPH_GLOW              = { ...GLOW, stack: 3.5, hold: 0.5 }
-const MORPH_GLOW_SMALL              = { ...GLOW_SMALL, stack: MORPH_GLOW.stack, hold: MORPH_GLOW.hold }
-const LIGHT = {
-on: true,
-strength: 0.3,
-strengthDark: 0.16,
-press: 1,
-size: 0.9,
-sizeMin: 36,
-sizeMax: 180,
-rise: 0.24,
-riseBounce: 0.2,
-fade: 0.42,
-}
-const SPRINGS = {
-press: { omega: 16, zeta: 0.6 },
-hoverX: { omega: 17, zeta: 0.42 },
-hoverY: { omega: 12, zeta: 0.34 },
-dropletOut: { omega: 5, zeta: 0.72 },
-dropletIn: { omega: 13, zeta: 0.7 },
-budBody: { omega: 9, zeta: 0.6 },
-budOut: { omega: 10.8, zeta: 0.75 },
-budIn: { omega: 31.46, zeta: 1 },
-slide: { omega: 14, zeta: 0.75 },
-drag: { omega: 40, zeta: 0.999 },
-}
-const PULL = {
-on: true,
-smallUntil: 72,
-smallReach: 4,
-smallReachPerPx: 0.15,
-reach: 3,
-reachPerPx: 0.04,
-reachMax: 10,
-resistance: 0.55,
-follow: 0.18,
-followPerPx: 5e-4,
-release: 0.5,
-releaseBounce: 0.42,
-stretch: 0.5,
-stretchPerSpeed: 7e-5,
-stretchPerDrift: 5e-5,
-smallStretchMax: 0.2,
-stretchMax: 0.12,
-driftIn: 12,
-driftOut: 10,
-}
-const COHESION = {
-on: true,
-reach: 1.2,
-reachMin: 2,
-reachMax: 6,
-light: 0.07,
-lightFade: 1,
-}
-function cohesionSoftness(height        ) {
-if (!COHESION.on) return 0
-return Math.min(Math.max(COHESION.reach * height, COHESION.reachMin), Math.max(COHESION.reachMin, COHESION.reachMax))
-}
-const BUD = {
-wait: 0.117,
-lead: 0.05,
-stagger: 0.02,
-from: 0.5,
-seed: 0.35,
-grown: 0.55,
-grownStep: 0.05,
-overshoot: 0.06,
-softness: 0.26,
-}
-const HANDED_ON = new WeakSet       ()
-const QUICK = {
-stretch: { open: 2.12, close: 1.12 },
-morph: { open: 3.4, close: 2.08 },
-menu: { open: 0.4, close: 0.27 },
-}
-let tempoNow             = 'default'
-const tempoListeners = new Set            ()
-const glassTempo = () => tempoNow
-function setGlassTempo(tempo            ) {
-tempoNow = tempo
-if (typeof document !== 'undefined') {
-if (tempo === 'quick') document.documentElement.dataset.glassTempo = 'quick'
-else delete document.documentElement.dataset.glassTempo
-}
-tempoListeners.forEach((l) => l())
-}
-function onGlassTempo(listener            ) {
-tempoListeners.add(listener)
-return () => void tempoListeners.delete(listener)
-}
-const tempoOf = (own             ) => own ?? tempoNow
-const TEMPO_CSS = `[data-glass-tempo=quick]{--glass-swap-time:.25s;--glass-swap-ease:cubic-bezier(0.23,1,0.32,1);--glass-letter-time:.25s;--glass-letter-ease:cubic-bezier(0.23,1,0.32,1)}
-[data-glass-tempo=default]{--glass-swap-time:.38s;--glass-swap-ease:cubic-bezier(.2,.8,.2,1);--glass-letter-time:.4s;--glass-letter-ease:ease-out}`
-function rubberBand(offset        , limit        , resistance = 0.55) {
-if (!(limit > 0)) return 0
-return Math.sign(offset) * limit * (1 - 1 / ((Math.abs(offset) * resistance) / limit + 1))
-}
-const GOOEY = {
-weight: 6,
-openSpeed: 11,
-openDamping: 1,
-closeSpeed: 26,
-detachAt: 0.1,
-snapSpeed: 5.6,
-neckSoftness: 50,
-neckPull: 11,
-kick: 6,
-recoilSpeed: 4,
-recoilDamping: 1,
-triggerJolt: 0,
-panelJolt: 0,
-triggerSag: 6,
-itemsAt: 0.85,
-itemsGap: 0.06,
-itemsFade: 0.22,
-smallNeckSoftness: 14,
-smallEdgeFade: 1,
-smallEdgeReach: 0.5,
-smallNeck: 0.6,
-smallNeckWide: 1.2,
-}
-const MORPH = {
-openSpeed: 30,
-openDamping: 1,
-crossSpeed: 16,
-crossDamping: 0.58,
-pinch: 0,
-calmSpeed: 12,
-closePace: 1.7,
-labelOut: 0.02,
-contentFade: 0.75,
-labelBlur: 0,
-contentBlur: 5.5,
-zoom: 1,
-gooey: 0,
-softness: 40,
-seed: 1,
-cornersFrom: 0.3,
-weight: 8,
-kick: 8,
-swingSpeed: 17.5,
-swingDamping: 0.6,
-throw: 80,
-openDelay: 0.1,
-drop: 60,
-dropDelay: 0.2,
-dropSpeed: 9,
-dropDamping: 1,
-closeDelay: 0,
-closeSoft: 1,
-closeSpeed: 14,
-closeFade: 0.12,
-closeGlowReach: 1,
-closeKick: 1,
-frostFrom: 0,
-frostTo: 0.05,
-}
-const MENU = {
-open: 0.94,
-openBounce: 0.18,
-close: 0.56,
-closeBounce: 0.1,
-lead: 1.6,
-follow: 1.4,
-round: 0.34,
-roundFrom: 0.35,
-roundUntil: 0.8,
-labelFrom: 0.02,
-labelTo: 0.3,
-labelBlur: 3,
-contentFrom: 0.4,
-contentTo: 0.9,
-closeFade: 0.12,
-contentBlur: 6,
-frostFrom: 0,
-frostTo: 0.3,
-}
-const lerp =(a        , b        , t        ) => a + (b - a) * t
-const clamp = (v        , a = 0, b = 1) => Math.max(a, Math.min(b, v))
-const smooth = (a        , b        , v        ) => {
-const t = clamp((v - a) / (b - a))
-return t * t * (3 - 2 * t)
-}
-const mixRgb = (a     , b     , t        )      => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
-const rgbCss = (c     ) => `rgb(${Math.round(c[0] * 255)} ${Math.round(c[1] * 255)} ${Math.round(c[2] * 255)})`
-const isVisibleColor = (c        ) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
-function surfaceColorOf(el                )         {
-for (let a = el; a; a = a.parentElement) {
-const c = getComputedStyle(a).backgroundColor
-if (isVisibleColor(c)) return c
-}
-return getComputedStyle(document.documentElement).colorScheme.includes('dark') ? 'black' : 'white'
-}
-const DESIGN_HEIGHT = 120
-const DROP_NAMES = ['uDrops[0]', 'uDrops[1]', 'uDrops[2]', 'uDrops[3]']
-const VERTEX = `#version 300 es
-in vec2 a;
-void main() { gl_Position = vec4(a, 0.0, 1.0); }
-`
-const FRAGMENT = `#version 300 es
-precision highp float;
-uniform vec2 uSize, uCenter, uHalf, uLightDir;
-uniform float uUnit, uDevicePx, uRadius, uBevel, uBodyX, uBand, uFieldRadius;
-uniform vec4 uCorners, uFieldCorners;
-uniform vec3 uDrop;
-uniform vec4 uDrops[4];
-uniform float uDropCount;
-uniform vec4 uBlob;
-uniform vec2 uBlobShape, uBlobNeck, uBlobFade;
-uniform float uRim, uCaustic, uInner, uTopRefl, uTopBase, uRimWidth, uFresnel;
-uniform float uShadow, uShadowSoft, uShadowOffset, uShadowFlush;
-uniform float uLightMix, uEdgeClear;
-uniform vec3 uSurface, uColor, uBorder;
-uniform float uBorderWidth, uBorderAlpha;
-uniform vec4 uOutline;
-uniform float uOutlineWidth;
-uniform sampler2D uBack, uFront;
-uniform float uTextured, uRefract, uMag, uDisp, uBlurCenter, uBlurEdge, uBlurShift, uFrost, uFrostBlur, uFrostMix;
-uniform float uFrostEdge, uSaturation, uBendCurve, uEdgeBand;
-uniform vec2 uRadial;
-uniform vec4 uBezel;
-uniform float uBezelShine;
-uniform vec4 uGlow;
-uniform vec2 uGlowHalo;
-uniform float uGlowBlob;
-uniform vec4 uLight;
-uniform vec4 uBlobMat;
-uniform vec4 uBlobLine;
-uniform vec4 uBlobLook;
-uniform sampler2D uFrostPic;
-uniform vec4 uFrostPass;
-uniform float uBackSkip;
-uniform float uCssPx;
-uniform sampler2D uAround;
-uniform vec4 uAroundBox;
-uniform float uAroundScale, uReach;
-uniform vec4 uMirror, uSeen;
-uniform vec2 uBounce;
-uniform float uFall, uSoft;
-uniform vec2 uUnder;
-uniform float uNearCount;
-uniform vec4 uNear[4], uNearShape[4], uNearTint[4], uNearLine[4], uNearLook[4], uNearShade[4], uNearMirror[4], uNearGlow[4], uNearLight[4];
-uniform vec2 uNearPair[4];
-uniform float uNearFade;
-out vec4 outColor;
-vec2 toUv(vec2 d) {
-vec2 q = d * uUnit;
-return clamp(vec2(q.x / uSize.x, 1.0 - q.y / uSize.y), vec2(0.0005), vec2(0.9995));
-}
-vec3 backdrop(vec2 st, float lod) {
-vec4 c = textureLod(uBack, st, max(lod - uBackSkip, 0.0));
-return c.rgb + (1.0 - c.a) * uSurface;
-}
-vec3 around(vec2 d, float spread) {
-vec2 st = clamp((d - uAroundBox.xy) / uAroundBox.zw, vec2(0.002), vec2(0.998));
-vec4 c = textureLod(uAround, vec2(st.x, 1.0 - st.y), log2(max(spread * uAroundScale, 1.0)));
-return c.rgb + (1.0 - c.a) * uSurface;
-}
-vec3 frosted(vec2 p, float sigma) {
-float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
-vec3 sum = vec3(0.0);
-float total = 0.0;
-for (int i = 0; i < 32; i++) {
-float f = float(i) + 0.5;
-float r = sqrt(f / 32.0) * 2.5 * sigma;
-float a = f * 2.39996323;
-float w = exp(-0.5 * r * r / (sigma * sigma));
-sum += backdrop(toUv(p + r * vec2(cos(a), sin(a))), lod) * w;
-total += w;
-}
-return sum / total;
-}
-vec3 bent(vec2 p, vec2 bend, float split, float lod) {
-return vec3(
-backdrop(toUv(p + bend * (1.0 + split)), lod).r,
-backdrop(toUv(p + bend), lod).g,
-backdrop(toUv(p + bend * (1.0 - split)), lod).b);
-}
-float roundRect(vec2 p, vec2 b, float r) {
-vec2 q = abs(p) - b + r;
-return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-}
-float bodyRect(vec2 p, vec4 r) {
-return roundRect(p, uHalf, p.x < 0.0 ? (p.y < 0.0 ? r.x : r.w) : (p.y < 0.0 ? r.y : r.z));
-}
-float melt(float a, float b, float k) {
-float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0);
-return mix(a, b, h) - k * h * (1.0 - h);
-}
-float bodyShape(vec2 p) {
-float body = bodyRect(p - vec2(uBodyX, 0.0), uCorners);
-if (uDrop.y > 0.0) {
-float d = length(p - vec2(uDrop.x, 0.0)) - uDrop.y;
-float k = max(uDrop.z, 1e-3);
-float h = clamp(0.5 + 0.5 * (d - body) / k, 0.0, 1.0);
-body = mix(d, body, h) - k * h * (1.0 - h);
-}
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uDropCount) break;
-body = melt(length(p - uDrops[i].xy) - uDrops[i].z, body, max(uDrops[i].w, 1e-3));
-}
-return body;
-}
-float blobSoft(vec2 p) {
-float k = uBlobShape.y;
-if (uBlobNeck.y > 0.0) {
-float n = (p.x - uBlobNeck.x) / uBlobNeck.y;
-k *= exp(0.2 - sqrt(n * n + 0.04));
-}
-if (uBlobFade.x > 0.0) {
-float back = smoothstep(-uHalf.y, -uHalf.y + 2.0 * uHalf.y * max(uBlobFade.y, 0.01), p.y * sign(uBlob.y));
-k *= mix(1.0, back, uBlobFade.x);
-}
-return max(k, 1e-3);
-}
-float selfShape(vec2 p) {
-float s = bodyShape(p);
-if (uBlobShape.y <= 0.0) return s;
-return melt(roundRect(p - uBlob.xy, uBlob.zw, uBlobShape.x), s, blobSoft(p));
-}
-float nearBox(int i, vec2 p) {
-return roundRect(p - uNear[i].xy, uNear[i].zw, uNearShape[i].x);
-}
-float shape(vec2 p) {
-float s = selfShape(p);
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uNearCount) break;
-s = melt(nearBox(i, p), s, max(uNearShape[i].z, 1e-3));
-}
-return s;
-}
-float caster(vec2 p) {
-return uBlobShape.y > 0.0 && uBlobLine.z > 0.5 ? bodyShape(p) : shape(p);
-}
-float field(vec2 p) {
-float f = bodyRect(p - vec2(uBodyX, 0.0), uFieldCorners);
-if (uBlobShape.y > 0.0) f = melt(roundRect(p - uBlob.xy, uBlob.zw, uBlobShape.x), f, blobSoft(p));
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uNearCount) break;
-f = melt(roundRect(p - uNear[i].xy, uNear[i].zw, uNearShape[i].y), f, max(uNearShape[i].z, 1e-3));
-}
-return f;
-}
-float dim(float k) { return pow(clamp(k, 0.0, 1.0), 1.0 / 2.2); }
-vec3 dim(vec3 k) { return pow(clamp(k, 0.0, 1.0), vec3(1.0 / 2.2)); }
-float height(vec2 p, float bevel) {
-float t = pow(clamp(-shape(p) / bevel, 0.0, 1.0), 1.0 / 1.4);
-return sqrt(1.0 - (1.0 - t) * (1.0 - t));
-}
-float radialRatio(float d) {
-return clamp(1.0 - abs(d) / (min(uHalf.x, uHalf.y) * uEdgeBand / 0.35), 0.0, 1.0);
-}
-vec2 radialBend(vec2 q, float d) {
-vec2 c = q - vec2(uBodyX, 0.0);
-float k = pow(radialRatio(d), uBendCurve) * smoothstep(1.5 * uCssPx, -0.5 * uCssPx, d);
-return -c / max(length(c), 1e-4) * k * uRadial;
-}
-vec3 frostedRadial(vec2 q, float dq, float sigma) {
-float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
-vec3 sum = vec3(0.0);
-float total = 0.0;
-for (int i = 0; i < 32; i++) {
-float f = float(i) + 0.5;
-float r = sqrt(f / 32.0) * 2.5 * sigma;
-float a = f * 2.39996323;
-vec2 t = q + r * vec2(cos(a), sin(a));
-float dt = shape(t);
-float w = exp(-0.5 * r * r / (sigma * sigma)) * step(dt, 0.0);
-sum += backdrop(toUv(uCenter + t + radialBend(t, dt)), lod) * w;
-total += w;
-}
-return total > 1e-4 ? sum / total : backdrop(toUv(uCenter + q + radialBend(q, dq)), lod);
-}
-float frostDeep(float d) {
-if (uFrostPass.x < 1.5) return 0.0;
-float band = 4.0 * uFrostPass.y * uDevicePx;
-return 1.0 - smoothstep(-band, -0.5 * band, d);
-}
-vec3 frostPicture() {
-return texture(uFrostPic, gl_FragCoord.xy * uFrostPass.zw).rgb;
-}
-void main() {
-bool pre = uFrostPass.x > 0.5 && uFrostPass.x < 1.5;
-vec2 fc = pre ? gl_FragCoord.xy * uFrostPass.y : gl_FragCoord.xy;
-float frostReach = pre ? 1.0 + 2.0 * uFrostPass.y * uDevicePx : 1.0;
-vec2 px = vec2(fc.x, uSize.y - fc.y);
-vec2 local = px / uUnit - uCenter;
-float dist = shape(local);
-float side = -1.0;
-float share = 1.0;
-float mine = dist;
-float nearTotal = 1.0;
-float nearT[4] = float[4](0.0, 0.0, 0.0, 0.0);
-float nearD[4] = float[4](0.0, 0.0, 0.0, 0.0);
-float scale = 1.0;
-float bevel = uBevel;
-float refract = uRefract;
-float blurShift = uBlurShift;
-float shadowAmount = uShadow;
-float shadowSoft = uShadowSoft;
-float shadowOffset = uShadowOffset;
-float ny = local.y / uHalf.y;
-float nx = (local.x - uBodyX) / uHalf.x;
-float ly = local.y;
-vec2 lightDir = uLightDir;
-vec3 lineColor = uBorder;
-float lineAlpha = step(1e-4, uBorderWidth) * uBorderAlpha;
-float lineWidth = uBorderWidth;
-vec3 mirrorShape = vec3(uMirror.z, uReach, uSoft);
-float glowNear = 0.0;
-float lightNear = 0.0;
-float ownLight = 1.0;
-if (uNearCount > 0.0) {
-mine = selfShape(local);
-float nearest = 1e9;
-float sumScale = 1.0;
-float sumBevel = uBevel;
-float sumRefract = uRefract;
-vec3 sumShadow = vec3(uShadow, uShadowSoft, uShadowOffset);
-vec3 sumPlace = vec3(ny, nx, ly);
-vec2 sumDir = uLightDir;
-vec3 sumLine = uBorder * lineAlpha;
-float sumAlpha = lineAlpha;
-float sumWidth = uBorderWidth * lineAlpha;
-vec3 sumMirror = mirrorShape;
-float apartAll = 0.0;
-float glowJoined = 0.0;
-float lightJoined = 0.0;
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uNearCount) break;
-float d = nearBox(i, local);
-nearD[i] = d;
-nearest = min(nearest, d);
-float t = clamp(0.5 + (mine - d) / max(uNearShape[i].z, 1e-3), 0.0, 1.0);
-nearT[i] = t;
-float r = t / max(1.0 - t, 1e-4);
-nearTotal += r;
-vec4 n = uNear[i];
-sumScale += r * uNearShade[i].w;
-sumBevel += r * uNearShape[i].w;
-sumRefract += r * uNearLook[i].x;
-sumShadow += r * uNearShade[i].xyz;
-sumPlace += r * vec3((local.y - n.y) / n.w, (local.x - n.x) / n.z, local.y - n.y);
-sumDir += r * vec2(cos(uNearLook[i].w), sin(uNearLook[i].w));
-float a = uNearLine[i].w;
-sumLine += r * a * uNearLine[i].rgb;
-sumAlpha += r * a;
-sumWidth += r * a * uNearLook[i].z;
-sumMirror += r * uNearMirror[i].xyz;
-float join = uNearPair[i].y * exp(-max(d - mine, 0.0) / max(uHalf.y * uNearFade, 0.5));
-float apart = r * (1.0 - join);
-apartAll += apart;
-vec2 gd = (local - uNearGlow[i].xy) / max(uNearGlow[i].z, 1.0);
-float glow = uNearGlow[i].w * exp(-dot(gd, gd));
-float light = uNearLight[i].w * max(1.0 - length(local - uNearLight[i].xy) / max(uNearLight[i].z, 1e-3), 0.0);
-glowNear += apart * glow;
-lightNear += apart * light;
-glowJoined += join * glow;
-lightJoined += join * light;
-}
-side = mine - nearest;
-share = clamp(0.5 - side / (4.0 * uDevicePx), 0.0, 1.0);
-scale = sumScale / nearTotal;
-bevel = sumBevel / nearTotal;
-refract = sumRefract / nearTotal;
-blurShift = uBlurShift + log2(max(scale, 1e-3));
-shadowAmount = sumShadow.x / nearTotal;
-shadowSoft = sumShadow.y / nearTotal;
-shadowOffset = sumShadow.z / nearTotal;
-ny = sumPlace.x / nearTotal;
-nx = sumPlace.y / nearTotal;
-ly = sumPlace.z / nearTotal;
-if (dot(sumDir, sumDir) > 1e-6) lightDir = normalize(sumDir);
-lineAlpha = sumAlpha / nearTotal;
-if (sumAlpha > 1e-4) {
-lineColor = sumLine / sumAlpha;
-lineWidth = sumWidth / sumAlpha;
-}
-mirrorShape = sumMirror / nearTotal;
-glowNear = glowNear / nearTotal + glowJoined;
-lightNear = lightNear / nearTotal + lightJoined;
-ownLight = 1.0 - apartAll / nearTotal;
-}
-float vFade = smoothstep(-0.1, 0.9, ny) * 0.92 + 0.08;
-float outside = mix(smoothstep(-4.0 * scale, 14.0 * scale, dist), 1.0, uShadowFlush);
-float near = 1.0 - smoothstep(-6.0 * scale, shadowSoft, caster(local - vec2(0.0, shadowOffset)));
-float far = 1.0 - smoothstep(-10.0 * scale, shadowSoft * 1.5, caster(local - vec2(0.0, shadowOffset * 1.6)));
-float border = min(min(px.x, px.y), min(uSize.x - px.x, uSize.y - px.y));
-float sh = clamp((near + far) * shadowAmount * vFade * outside, 0.0, 0.85) * smoothstep(0.0, 14.0, border);
-vec4 outsideCol = vec4(0.0, 0.0, 0.0, 1.0 - dim(1.0 - sh));
-float glowAt = 0.0;
-if (uGlow.w > 0.0) {
-vec2 gd = (local - uGlow.xy) / max(uGlow.z, 1.0);
-glowAt = uGlow.w * exp(-dot(gd, gd));
-if (uGlowHalo.x > 0.5) {
-float edgeDist = uGlowHalo.x > 1.5 ? roundRect(local - uBlob.xy, uBlob.zw, uBlobShape.x) : bodyRect(local - vec2(uBodyX, 0.0), uCorners);
-float halo = glowAt * uGlowHalo.y * exp(-max(edgeDist, 0.0) / 28.0) * smoothstep(0.0, 14.0, border);
-float pageL = max(dot(uSurface, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-float pageMax = max(max(uSurface.r, uSurface.g), uSurface.b);
-float cover = clamp((pow(pageL, 1.0 / (1.0 + halo)) / pageL - 1.0) * pageMax / max(1.0 - pageMax, 1e-3), 0.0, 1.0);
-outsideCol = vec4(uSurface / max(pageMax, 1e-3) * cover, cover + outsideCol.a * (1.0 - cover));
-}
-}
-float aa = max(fwidth(dist), 1e-4);
-float mask = 1.0 - smoothstep(-aa, aa, dist);
-float cover = 1.0;
-if (uNearCount > 0.0) {
-outsideCol *= share;
-float fade = 4.0 * uCssPx;
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uNearCount) break;
-float s = mine - nearD[i];
-if (uNearPair[i].x > 0.5) cover *= step(s, fade + 2.0 * uDevicePx);
-else cover *= smoothstep(fade, -fade, s);
-}
-if (cover <= 0.0 && !pre) {
-outColor = outsideCol * (1.0 - mask);
-return;
-}
-}
-if (mask <= 0.0 && !pre) {
-outColor = outsideCol;
-return;
-}
-float lit = 1.0;
-if (uBlobShape.y > 0.0) lit = 1.0 - smoothstep(-2.0, 8.0, bodyRect(local - vec2(uBodyX, 0.0), uCorners));
-float own = (1.0 - lit) * uBlobLine.z;
-float frostCover = mix(uFrost, uBlobMat.x, own);
-float frostBlur = mix(uFrostBlur, uBlobMat.y, own);
-float bendCurve = mix(uBendCurve, uBlobMat.z, own);
-float edgeBand = mix(uEdgeBand, uBlobMat.w, own);
-float e = 1.25 * scale;
-float h = height(local, bevel);
-vec2 grad = vec2(height(local + vec2(e, 0.0), bevel) - h, height(local + vec2(0.0, e), bevel) - h) / e;
-vec3 normal = normalize(vec3(-grad * 42.0 * scale, 1.0));
-float depth = clamp(1.0 - h, 0.0, 1.0);
-float edge = 1.0 - smoothstep(0.0, bevel * edgeBand, -dist);
-vec2 dir = normalize(vec2(shape(local + vec2(e, 0.0)) - dist, shape(local + vec2(0.0, e)) - dist) + 1e-6);
-vec3 glass;
-if (uTextured > 0.5 && uBezel.x > 0.0) {
-float fd = field(local);
-vec2 way = normalize(vec2(field(local + vec2(e, 0.0)) - fd, field(local + vec2(0.0, e)) - fd) + 1e-6);
-float x = clamp(-dist / uBezel.x, 0.0, 1.0);
-float pull = uBezel.y * (1.0 - sqrt((2.0 - x) * x));
-vec2 middle = uCenter + vec2(uBodyX, 0.0);
-vec2 base = middle + (local - vec2(uBodyX, 0.0)) / uBezel.z - way * pull;
-vec2 spread = way * pull * uBezel.w;
-bool split = dot(spread, spread) * uUnit * uUnit >= 0.04;
-if (frostBlur > 0.0 && dist < frostReach) {
-float deep = frostDeep(dist);
-vec3 frost = deep > 0.0 ? frostPicture() : vec3(0.0);
-if (deep < 1.0) {
-vec3 here = split
-? vec3(frosted(base + spread * 0.7778, frostBlur).r, frosted(base, frostBlur).g, frosted(base - spread * 0.7778, frostBlur).b)
-: frosted(base, frostBlur);
-frost = mix(here, frost, deep);
-}
-if (pre) {
-outColor = vec4(frost, 1.0);
-return;
-}
-glass = frost;
-} else if (split) {
-float wide = max(log2(max(length(spread) * uUnit / 3.0, 1.0)), 0.0);
-vec3 a = backdrop(toUv(base + spread), wide);
-vec3 b = backdrop(toUv(base + spread * 0.6667), wide);
-vec3 c = backdrop(toUv(base + spread * 0.3333), wide);
-vec3 d = backdrop(toUv(base), wide);
-vec3 f = backdrop(toUv(base - spread * 0.3333), wide);
-vec3 g = backdrop(toUv(base - spread * 0.6667), wide);
-vec3 k = backdrop(toUv(base - spread), wide);
-glass = vec3(
-(a.r + b.r * 0.6667 + c.r * 0.3333) * 0.5,
-(b.g * 0.3333 + c.g * 0.6667 + d.g + f.g * 0.6667 + g.g * 0.3333) / 3.0,
-(f.b * 0.3333 + g.b * 0.6667 + k.b) * 0.5);
-} else {
-glass = backdrop(toUv(base), 0.0);
-}
-if (uSaturation != 1.0) glass = max(mix(vec3(dot(glass, vec3(0.2126, 0.7152, 0.0722))), glass, uSaturation), 0.0);
-} else if (uTextured > 0.5 && (uRadial.x > 0.0 || uRadial.y > 0.0)) {
-float ratio = radialRatio(dist);
-float sharpLod = max(uBlurShift, 0.0);
-if (uFrostBlur > 0.0 && dist < frostReach) {
-float deep = frostDeep(dist);
-vec3 frost = deep > 0.0 ? frostPicture() : vec3(0.0);
-if (deep < 1.0) frost = mix(frostedRadial(local, dist, uFrostBlur * mix(1.0, uFrostEdge, pow(ratio, 1.3))), frost, deep);
-if (pre) {
-outColor = vec4(frost, 1.0);
-return;
-}
-glass = uFrostMix < 1.0 ? mix(bent(uCenter + local, radialBend(local, dist), uDisp * 0.35, sharpLod), frost, uFrostMix) : frost;
-} else {
-glass = bent(uCenter + local, radialBend(local, dist), uDisp * 0.35, sharpLod);
-}
-if (uSaturation != 1.0) glass = max(mix(vec3(dot(glass, vec3(0.2126, 0.7152, 0.0722))), glass, uSaturation), 0.0);
-} else if (uTextured > 0.5) {
-float bendEdge = edge;
-vec2 bendDir = dir;
-if (uBand > 0.0) {
-float fd = field(local);
-bendDir = normalize(vec2(field(local + vec2(e, 0.0)) - fd, field(local + vec2(0.0, e)) - fd) + 1e-6);
-bendEdge = 1.0 - smoothstep(0.0, uBand, -fd);
-}
-vec2 magnified = local / (uMag * h + 1.0);
-vec2 bend = -bendDir * refract * pow(bendEdge, bendCurve);
-float split = uDisp * 0.35 * (1.0 - own);
-float lod = max(mix(uBlurCenter, uBlurEdge, pow(bendEdge, 1.3)) + blurShift, 0.0);
-vec2 at = uCenter + magnified;
-if (frostBlur > 0.0 && dist < frostReach) {
-float deep = frostDeep(dist);
-vec3 frost = deep > 0.0 ? frostPicture() : vec3(0.0);
-if (deep < 1.0) frost = mix(frosted(at + bend, frostBlur * mix(1.0, uFrostEdge, pow(bendEdge, 1.3))), frost, deep);
-if (pre) {
-outColor = vec4(frost, 1.0);
-return;
-}
-glass = uFrostMix < 1.0 ? mix(bent(at, bend, split, lod), frost, uFrostMix) : frost;
-} else {
-glass = bent(at, bend, split, lod);
-}
-float vivid = mix(uSaturation, uBlobLook.w, own);
-if (vivid != 1.0) glass = max(mix(vec3(dot(glass, vec3(0.2126, 0.7152, 0.0722))), glass, vivid), 0.0);
-} else {
-glass = mix(uSurface, uColor, 1.0 - edge * uEdgeClear);
-}
-if (pre) {
-outColor = vec4(0.0);
-return;
-}
-float top = ((1.0 - smoothstep(-0.05, 0.75, ny)) * (1.0 - nx * 0.12) * uTopRefl * 0.6 + uTopBase) * lit;
-vec3 topDim = dim(1.0 - vec3(1.0, 1.0, 0.72) * top);
-glass *= topDim;
-vec3 seenThrough = glass;
-glass = mix(glass, mix(uColor, uBlobLook.rgb, own), frostCover * step(0.5, uTextured));
-float mirrorShare = 1.0;
-if (uNearCount > 0.0) {
-vec3 sumLook = glass;
-float sumW = 1.0;
-float sumMirrors = 1.0;
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uNearCount) break;
-bool clearNear = uNearLook[i].y > 0.5;
-float t = clearNear == (uTextured > 0.5) ? nearT[i] : (clearNear ? 0.0 : min(1.0, 2.0 * nearT[i]));
-float w = t / max(1.0 - t, 1e-4);
-vec3 look = clearNear ? mix(seenThrough, uNearTint[i].rgb, uNearTint[i].a) : mix(uSurface, uNearTint[i].rgb, 1.0 - edge * uEdgeClear) * topDim;
-sumLook += w * look;
-sumW += w;
-sumMirrors += w * uNearMirror[i].w;
-}
-glass = sumLook / sumW;
-mirrorShare = sumMirrors / sumW;
-for (int i = 0; i < 4; i++) {
-if (float(i) >= uNearCount) break;
-mirrorShare *= 1.0 - 4.0 * nearT[i] * (1.0 - nearT[i]);
-}
-}
-float up = clamp(-dir.y, 0.0, 1.0);
-float right = clamp(dir.x, 0.0, 1.0);
-float left = clamp(-dir.x, 0.0, 1.0);
-float down = clamp(dir.y, 0.0, 1.0);
-float inner = uInner * lit;
-float innerBand = smoothstep(bevel * -0.19, bevel * -0.024, dist);
-glass *= dim(1.0 - innerBand * (up + left * 0.6 + right * 0.3 + down * 0.15) * inner * 2.2);
-float deepBand = smoothstep(bevel * -0.73, bevel * -0.13, dist);
-glass *= dim(1.0 - deepBand * left * inner * 2.0);
-float hx = (dist + bevel * 0.45) / (bevel * 0.26);
-float ring = exp(-hx * hx);
-glass *= dim(1.0 - ring * (right * 0.9 + up * 0.5 + left * 0.4 + down * 0.3) * inner * 1.5);
-float fresnel = pow(clamp(1.0 - normal.z, 0.0, 1.0), 6.0);
-float rimW = max(uDevicePx * 1.1, scale) * uRimWidth;
-float rimLine = 1.0 - smoothstep(0.0, rimW * 1.6, abs(dist + rimW * 1.8));
-float fall = exp(-(ly / (30.0 * scale)) * (ly / (30.0 * scale)));
-float studio = right * right * fall * 0.9 + down * down * 0.2 + left * left * 0.55;
-float lightCos = dot(dir, lightDir);
-float facing = clamp(lightCos, 0.0, 1.0);
-float away = clamp(-lightCos, 0.0, 1.0);
-float aimed = facing * facing * 0.9 + away * away * 0.55;
-float lean = uLightMix * 0.4;
-float rimDir = mix(studio, aimed, lean);
-float front = mix(right, facing, lean);
-float back = mix(left, away, lean);
-float into = clamp(-dist / mirrorShape.x, 0.0, 1.0);
-float look = mirrorShape.y * (1.0 - into);
-vec2 rimAt = uCenter + local - dir * dist;
-vec2 across = vec2(-dir.y, dir.x) * mirrorShape.z * 0.7;
-bool mirrors = uMirror.x + uMirror.y > 0.0 && into < 1.0;
-float inside = min(uHalf.x, uHalf.y);
-vec3 seen = vec3(0.0);
-vec3 under = mirrors ? vec3(0.0) : uSurface;
-for (int i = 0; i < 3; i++) {
-float ahead = look * (0.4 + 0.3 * float(i));
-vec2 at = rimAt + dir * ahead;
-seen += (around(at, mirrorShape.z) * 0.4 + around(at + across, mirrorShape.z) * 0.3 + around(at - across, mirrorShape.z) * 0.3) * uSeen[i];
-if (mirrors) {
-vec2 below = rimAt - dir * min(ahead, inside);
-under += (around(below, mirrorShape.z) * 0.4 + around(below + across, mirrorShape.z) * 0.3 + around(below - across, mirrorShape.z) * 0.3) * uSeen[i];
-}
-}
-vec3 lies = abs(under - uSurface);
-under = mix(uSurface, under, smoothstep(uUnder.x, uUnder.y, max(max(lies.r, lies.g), lies.b)));
-float seenMax = max(max(seen.r, seen.g), seen.b);
-vec3 bounce = mix(vec3(1.0), seen / max(seenMax, 1e-3), smoothstep(0.08, 0.5, seenMax) * uBounce.y);
-vec3 rimCol = mix(vec3(1.0), bounce, down * 0.6);
-rimCol = mix(rimCol, bounce * uBounce.x, back * 0.85);
-glass += rimCol * (rimLine * rimDir * uRim + fresnel * front * uFresnel * step(0.001, uRim)) * lit;
-vec3 differs = (seen - under) * uSeen.w;
-float much = max(max(abs(differs.r), abs(differs.g)), abs(differs.b));
-vec3 hue = differs / max(much, 1e-4);
-much = min(much, 1.0);
-float band = pow(1.0 - into, uFall) * uMirror.y * smoothstep(0.0, rimW * 1.8, -dist);
-float mirror = min(lit * max(rimLine * uMirror.x, band), 1.0) * much * mirrorShare;
-glass *= 1.0 - max(-hue, 0.0) * mirror * uMirror.w;
-glass += max(clamp(under + hue, 0.0, 1.0) - glass, 0.0) * mirror;
-float glassL = max(dot(glass, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-float glowHere = glowAt * mix(uGlowBlob, 1.0, lit);
-if (uNearCount > 0.0) glowHere = glowHere * ownLight + glowNear;
-glass *= pow(glassL, 1.0 / (1.0 + glowHere)) / glassL;
-float white = uLight.w > 0.0 ? uLight.w * max(1.0 - length(local - uLight.xy) / max(uLight.z, 1e-3), 0.0) : 0.0;
-if (uNearCount > 0.0) white = white * ownLight + lightNear;
-if (white > 0.0) glass = mix(glass, vec3(1.0), min(white, 1.0));
-glass += vec3(1.0, 0.92, 0.86) * smoothstep(0.72, 0.98, depth) * down * uCaustic * lit;
-glass = mix(glass, lineColor, smoothstep(-lineWidth - aa, -lineWidth + aa, dist) * lineAlpha);
-if (uOutlineWidth > 0.0) glass = mix(glass, uOutline.rgb, smoothstep(-uOutlineWidth - aa, -uOutlineWidth + aa, dist) * uOutline.a);
-if (uBezelShine > 0.0) {
-float toLight = abs(dir.x + dir.y);
-float along = max(-dist, 0.0) / (1.22 * uCssPx * sqrt(max(1.0, toLight)));
-if (along < 1.0) glass = mix(glass, vec3(1.0), uBezelShine * pow(min(1.0, toLight), 1.5) * (1.0 - pow(along, 1.5)));
-}
-glass = mix(glass, vec3(uBlobLine.w), smoothstep(-uBlobLine.x - aa, -uBlobLine.x + aa, dist) * uBlobLine.y * own);
-vec4 col = mix(outsideCol, vec4(clamp(glass, 0.0, 1.0), 1.0), mask * cover);
-vec4 fg = texture(uFront, gl_FragCoord.xy / uSize) * mask * cover * uFrost * step(0.5, uTextured);
-outColor = fg + col * (1.0 - fg.a);
-}
-`
-function createEngine()                     {
-const glCanvas = document.createElement('canvas')
-const gl = (window       ).__SG_DISABLE_WEBGL2 ? null : glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })
-if (!gl) return null
-const compile = (type        , src        ) => {
-const s = gl.createShader(type)
-if (!s) return null
-gl.shaderSource(s, src)
-gl.compileShader(s)
-return s
-}
-const vs = compile(gl.VERTEX_SHADER, VERTEX)
-const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT)
-const program = gl.createProgram()
-if (!vs || !fs || !program) return null
-gl.attachShader(program, vs)
-gl.attachShader(program, fs)
-gl.linkProgram(program)
-if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-for (const s of [vs, fs]) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('[liquid-glass] shader failed to compile', gl.getShaderInfoLog(s))
-return null
-}
-gl.useProgram(program)
-gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-const attr = gl.getAttribLocation(program, 'a')
-gl.enableVertexAttribArray(attr)
-gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0)
-const layer = () => {
-const canvas = document.createElement('canvas')
-return { canvas, ctx: canvas.getContext('2d') }
-}
-const filters = (mipmapped         ) => {
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmapped ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
-}
-const texture = (mipmapped         ) => {
-const tex = gl.createTexture()
-gl.bindTexture(gl.TEXTURE_2D, tex)
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-filters(mipmapped)
-if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D)
-return tex
-}
-const strip = layer()
-const upload = (to         , from                   , mipmapped         , part              )              => {
-const w = from.width
-const h = from.height
-if (!to.tex || to.w !== w || to.h !== h) {
-if (to.tex) gl.deleteTexture(to.tex)
-to.tex = gl.createTexture()
-gl.bindTexture(gl.TEXTURE_2D, to.tex)
-filters(mipmapped)
-gl.texStorage2D(gl.TEXTURE_2D, mipmapped ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, gl.RGBA8, w, h)
-to.w = w
-to.h = h
-part = null
-} else gl.bindTexture(gl.TEXTURE_2D, to.tex)
-if (part && strip.ctx) {
-const sw = Math.min(w, Math.max(strip.canvas.width, part.w))
-const sh = Math.min(h, Math.max(strip.canvas.height, part.h))
-if (strip.canvas.width !== sw || strip.canvas.height !== sh) {
-strip.canvas.width = sw
-strip.canvas.height = sh
-}
-part = { x: Math.min(part.x, w - sw), y: Math.min(part.y, h - sh), w: sw, h: sh }
-const c = strip.ctx
-c.globalCompositeOperation = 'copy'
-c.imageSmoothingEnabled = false
-c.drawImage(from, part.x, part.y, part.w, part.h, 0, 0, part.w, part.h)
-gl.texSubImage2D(gl.TEXTURE_2D, 0, part.x, h - part.y - part.h, gl.RGBA, gl.UNSIGNED_BYTE, strip.canvas)
-} else {
-part = null
-gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, from)
-}
-if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D)
-return part ?? null
-}
-const back = layer()
-const front = layer()
-if (!back.ctx || !front.ctx) return null
-const LAYER_SIZES = 12
-const layersOf = new Map                ()
-let layerUse = 0
-const sized = (w        , h        ) => {
-const l = layer()
-l.canvas.width = w
-l.canvas.height = h
-return l
-}
-const layersFor = (w        , h        , fw        , fh        ) => {
-const key = `${w}x${h}|${fw}x${fh}`
-let l = layersOf.get(key)
-if (!l) {
-if (layersOf.size >= LAYER_SIZES) {
-let oldest = ''
-let least = Infinity
-for (const [k, o] of layersOf) if (o.used < least) [oldest, least] = [k, o.used]
-const gone = layersOf.get(oldest)
-for (const o of gone ? [gone.back, gone.front] : []) if (o) o.canvas.width = o.canvas.height = 0
-layersOf.delete(oldest)
-}
-layersOf.set(key, (l = { back: sized(w, h), front: null, used: 0 }))
-}
-if (fw && !l.front) l.front = sized(fw, fh)
-l.used = ++layerUse
-return l
-}
-const BACK_SKIP = { most: 2 }
-const backSkipOf = (m           , dpr        ) => {
-const r = m.refraction
-if (!r || m.blob?.material || clamp(r.blurMix ?? 1) < 1) return 0
-const soft = Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, m.tune?.frostEdge ?? 1)) * dpr
-return soft > 0 ? clamp(Math.floor(Math.log2(soft * 0.8) - 0.5), 0, BACK_SKIP.most) : 0
-}
-const painted = new Map                    ()
-const around = layer()
-if (!around.ctx) return null
-const pictured             = []
-const mirrored = new Map                     ()
-const AROUND_SCALE = 0.5
-const AROUND_EVERY = 400
-const AROUND_WAIT = 2000
-let busy = false
-let ranLast = false
-const blank = { back: texture(true), front: texture(false) }
-gl.activeTexture(gl.TEXTURE3)
-gl.bindTexture(gl.TEXTURE_2D, blank.front)
-gl.activeTexture(gl.TEXTURE0)
-const REPAINT_EVERY = 120
-gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-gl.uniform1i(gl.getUniformLocation(program, 'uBack'), 0)
-gl.uniform1i(gl.getUniformLocation(program, 'uFront'), 1)
-gl.uniform1i(gl.getUniformLocation(program, 'uAround'), 2)
-const FROST_PASS = { area: 150_000, sigma: 5, texel: 2.5, most: 3 }
-gl.uniform1i(gl.getUniformLocation(program, 'uFrostPic'), 3)
-const frostPassAt = gl.getUniformLocation(program, 'uFrostPass')
-let frostPassHeld = 0
-const frostPic = { tex: null                       , fbo: null                           , w: 0, h: 0, broken: false }
-const frostRoom = (w        , h        ) => {
-if (frostPic.broken) return false
-if (frostPic.tex && frostPic.w >= w && frostPic.h >= h) return true
-const tw = Math.max(frostPic.w, w)
-const th = Math.max(frostPic.h, h)
-if (frostPic.tex) gl.deleteTexture(frostPic.tex)
-frostPic.tex = gl.createTexture()
-gl.activeTexture(gl.TEXTURE3)
-gl.bindTexture(gl.TEXTURE_2D, frostPic.tex)
-filters(false)
-gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, tw, th)
-frostPic.fbo ??= gl.createFramebuffer()
-gl.bindFramebuffer(gl.FRAMEBUFFER, frostPic.fbo)
-gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, frostPic.tex, 0)
-frostPic.broken = gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE
-gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-frostPic.w = tw
-frostPic.h = th
-return !frostPic.broken
-}
-const locations = new Map                                     ()
-const u = (name        ) => {
-if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name))
-return locations.get(name) ?? null
-}
-const sent           = []
-const names           = []
-const sizes           = []
-const set = (name        , a        , b         , c         , d         ) => {
-names.push(name)
-sizes.push(b === undefined ? 1 : c === undefined ? 2 : d === undefined ? 3 : 4)
-sent.push(a, b ?? 0, c ?? 0, d ?? 0)
-}
-const held = new Map                                          ()
-const send = () => {
-for (let i = 0; i < names.length; i++) {
-const at = i * 4
-const a = sent[at]
-const b = sent[at + 1]
-const c = sent[at + 2]
-const d = sent[at + 3]
-let h = held.get(names[i])
-if (h && h[0] === a && h[1] === b && h[2] === c && h[3] === d) continue
-if (!h) held.set(names[i], (h = [a, b, c, d]))
-else [h[0], h[1], h[2], h[3]] = [a, b, c, d]
-const to = u(names[i])
-if (sizes[i] === 1) gl.uniform1f(to, a)
-else if (sizes[i] === 2) gl.uniform2f(to, a, b)
-else if (sizes[i] === 3) gl.uniform3f(to, a, b, c)
-else gl.uniform4f(to, a, b, c, d)
-}
-}
-const shown = new WeakMap                                            ()
-const views = new Set           ()
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-let dead = false
-const probeCanvas = document.createElement('canvas')
-probeCanvas.width = probeCanvas.height = 1
-const probe = probeCanvas.getContext('2d', { willReadFrequently: true })
-const ABSOLUTE = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|black|white|transparent)$/i
-const resolved = new Map              ()
-const resolveColor = (css        )       => {
-if (!probe) return [1, 1, 1, 1]
-const fixed = ABSOLUTE.test(css) && !/currentcolor/i.test(css)
-const known = fixed ? resolved.get(css) : undefined
-if (known) return [known[0], known[1], known[2], known[3]]
-const span = document.createElement('span')
-span.style.color = css
-document.body.appendChild(span)
-const computed = getComputedStyle(span).color
-span.remove()
-probe.clearRect(0, 0, 1, 1)
-probe.fillStyle = computed
-probe.fillRect(0, 0, 1, 1)
-const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data
-if (fixed) {
-if (resolved.size > 400) resolved.clear()
-resolved.set(css, [r / 255, g / 255, b / 255, a / 255])
-}
-return [r / 255, g / 255, b / 255, a / 255]
-}
-const pointer = { x: 0, y: 0, active: false, moved: false, mix: 0 }
-const beam = { x: 0, y: 0, over: null                      , id: -1 }
-const lights = new Map                ()
-let relit = false
-const hostOf = (v           ) => v.canvas.parentElement
-const onBlob = (s     ) => !!s.blob && Math.abs(beam.x - (s.sx - s.bodyX + s.blob.x)) <= s.blob.hx && Math.abs(beam.y - (s.sy + s.blob.y)) <= s.blob.hy
-const under = (v           , s     ) => {
-if ((Math.abs(beam.x - s.sx) > s.hx || Math.abs(beam.y - s.sy) > s.hy) && !onBlob(s)) return false
-if (s.free) return true
-const host = hostOf(v)
-return !!host && beam.over instanceof Node && host.contains(beam.over) && !host.matches(':disabled, [data-disabled], [aria-disabled="true"]')
-}
-const innermost = (v           ) => {
-const host = hostOf(v)
-for (const [other, s] of lights) {
-const inner = hostOf(other)
-if (other !== v && !s.free && other.visible && host && inner && inner !== host && host.contains(inner) && under(other, s)) return false
-}
-return true
-}
-const stepLight = (v           , dt        , still         ) => {
-const s = lights.get(v)
-if (!s) return false
-const held = s.press || s.key
-const target = LIGHT.on && held ? LIGHT.press : 0
-if (still) {
-const changed = s.glow.x !== target
-s.glow.x = target
-s.glow.v = 0
-return changed
-}
-return stepSpring(s.glow, target, held ? { omega: (2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: clamp(1 - LIGHT.riseBounce, 0.05, 1) } : { omega: (2 * Math.PI) / Math.max(LIGHT.fade, 0.01), zeta: 1 }, dt)
-}
-const CHOICES = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-pick])'
-const flashes = new Map                  ()
-const flashTune = (small        , brief = false)              => {
-if (brief) return { ...flashTune(small), ...GLOW_BRIEF }
-if (small <= 0) return GLOW
-if (small >= 1) return GLOW_SMALL
-const mixed = { ...GLOW }
-for (const name of Object.keys(mixed)                         ) mixed[name] = lerp(GLOW[name], GLOW_SMALL[name], small)
-return mixed
-}
-const flash = (v           , x         , y         , choice              , on              , halo = false, brief = false) => {
-const host = hostOf(v)
-if (!host) return null
-let f = flashes.get(v)
-if (!f) flashes.set(v, (f = { glow: { x: 0, v: 0 }, spread: { x: 0, v: 0 }, x: 0, y: 0, hold: 0, level: 0, small: 0, height: 0, by: -1, key: false, choice: false, halo: false, brief: false }))
-const r = host.getBoundingClientRect()
-if (f.glow.x < 0.08) f.spread.x = f.spread.v = 0
-f.x = x === undefined ? 0 : clamp(x - (r.left + r.width / 2), -r.width / 2, r.width / 2)
-f.y = y === undefined ? 0 : clamp(y - (r.top + r.height / 2), -r.height / 2, r.height / 2)
-f.choice = !!choice
-f.halo = halo
-f.brief = brief
-f.height = (choice ?? on ?? host).offsetHeight
-f.small = choice ? 0 : 1 - smooth(2, 2.4, (on ?? host).offsetWidth / Math.max(f.height, 1))
-const tune = flashTune(f.small, f.brief)
-f.level = Math.min(Math.max(f.glow.x, 0) + (choice ? tune.select : 1), tune.stack)
-f.hold = tune.hold
-wake()
-return f
-}
-const stepFlash = (v           , dt        , still         ) => {
-const f = flashes.get(v)
-if (!f) return false
-if (still) {
-const changed = f.glow.x !== 0
-f.glow.x = f.glow.v = f.spread.x = f.spread.v = f.hold = 0
-return changed
-}
-const lit = f.by !== -1 || f.key || f.hold > 0
-const holding = f.hold > 0
-f.hold = Math.max(0, f.hold - dt)
-const tune = flashTune(f.small, f.brief)
-const a = stepSpring(f.glow, lit ? f.level : 0, { omega: lit ? tune.riseSpeed : tune.fadeSpeed, zeta: 1 }, dt)
-const b = stepSpring(f.spread, lit || f.glow.x > 0.004 ? 1 : 0, { omega: tune.spreadSpeed, zeta: 1 }, dt)
-return holding || a || (b && f.glow.x > 0.004)
-}
-const flashOf = (v           )                    => {
-const f = flashes.get(v)
-if (!f || f.glow.x <= 0.004) return undefined
-const tune = flashTune(f.small, f.brief)
-const k = Math.max(0.5, v.grow ?? 1)
-const far = clamp(f.spread.x)
-const reach = f.choice ? tune.selectReach + tune.selectSpread * far : tune.reach + tune.spread * far
-return { x: f.x / k, y: f.y / k, r: f.height * reach, amount: Math.max(0, f.glow.x) * tune.amount, blob: 1, halo: f.halo ? { around: 'body', amount: tune.halo } : undefined }
-}
-const pulls = new Map                   ()
-const pulledOf = (v           ) => {
-let p = pulls.get(v)
-if (!p) pulls.set(v, (p = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, by: null, driftX: 0, driftY: 0, own: null, moved: '', scaled: '' }))
-return p
-}
-const restOf = (host             , p        ) => {
-const r = host.getBoundingClientRect()
-return { x: r.left + r.width / 2 - p.x.x, y: r.top + r.height / 2 - p.y.x }
-}
-const letGo = (v           , p        ) => {
-p.by = null
-v.held = false
-}
-const stepPull = (v           , dt        , still         ) => {
-const p = pulls.get(v)
-if (!p && v.grow === undefined) return false
-const host = hostOf(v)
-if (!host) return false
-const s = p ?? pulledOf(v)
-if (s.by && (v.pull !== true || !PULL.on)) letGo(v, s)
-let sx = 1
-let sy = 1
-let moving = false
-if (still) {
-s.x.x = s.x.v = s.y.x = s.y.v = s.driftX = s.driftY = 0
-} else if (s.by || s.x.x !== 0 || s.y.x !== 0 || s.x.v !== 0 || s.y.v !== 0 || s.driftX !== 0 || s.driftY !== 0) {
-const w = Math.max(host.offsetWidth, 1)
-const h = Math.max(host.offsetHeight, 1)
-const size = Math.max(w, h)
-const small = size <= PULL.smallUntil
-let tx = 0
-let ty = 0
-const by = s.by
-if (by) {
-const at = restOf(host, s)
-const dx = small ? by.nowX - by.x - (at.x - by.cx) : by.nowX - clamp(by.nowX, at.x - w / 2, at.x + w / 2)
-const dy = small ? by.nowY - by.y - (at.y - by.cy) : by.nowY - clamp(by.nowY, at.y - h / 2, at.y + h / 2)
-const limit = small ? PULL.smallReach + PULL.smallReachPerPx * size : Math.min(PULL.reachMax, PULL.reach + PULL.reachPerPx * size)
-tx = rubberBand(dx, limit, PULL.resistance)
-ty = rubberBand(dy, limit, PULL.resistance)
-if (dt > 0) {
-s.driftX += ((at.x - by.lastX) / dt - s.driftX) * Math.min(1, dt * PULL.driftIn)
-s.driftY += ((at.y - by.lastY) / dt - s.driftY) * Math.min(1, dt * PULL.driftIn)
-}
-by.lastX = at.x
-by.lastY = at.y
-} else {
-s.driftX = Math.abs(s.driftX) < 1 ? 0 : s.driftX * Math.exp(-dt * PULL.driftOut)
-s.driftY = Math.abs(s.driftY) < 1 ? 0 : s.driftY * Math.exp(-dt * PULL.driftOut)
-}
-const spring = by ? { omega: (2 * Math.PI) / (PULL.follow + PULL.followPerPx * by.size), zeta: 1 } : { omega: (2 * Math.PI) / PULL.release, zeta: 1 - PULL.releaseBounce }
-const mx = stepSpring(s.x, tx, spring, dt)
-const my = stepSpring(s.y, ty, spring, dt)
-const most = small ? PULL.smallStretchMax : PULL.stretchMax
-const along = (pull        , length        , drift        ) =>
-Math.min(most, (PULL.stretch * Math.abs(pull.x)) / length + PULL.stretchPerSpeed * Math.abs(pull.v) + PULL.stretchPerDrift * Math.abs(drift))
-const kx = along(s.x, w, s.driftX)
-const ky = along(s.y, h, s.driftY)
-sx = (1 + kx) / Math.sqrt(1 + ky)
-sy = (1 + ky) / Math.sqrt(1 + kx)
-moving = !!by || mx || my || s.driftX !== 0 || s.driftY !== 0
-}
-const on = Math.abs(s.x.x) > 0.01 || Math.abs(s.y.x) > 0.01
-const px = `${s.x.x.toFixed(3)}px`
-const py = `${s.y.x.toFixed(3)}px`
-const moved = !on ? '' : s.own ? `calc(${s.own[0]} + ${px}) calc(${s.own[1] ?? '0px'} + ${py})` : `${px} ${py}`
-const grow = v.grow ?? 1
-const even = Math.abs(sx - 1) < 1e-4 && Math.abs(sy - 1) < 1e-4
-const scaled = even ? (grow === 1 ? '' : grow.toFixed(4)) : `${(grow * sx).toFixed(5)} ${(grow * sy).toFixed(5)}`
-if (moved !== s.moved || scaled !== s.scaled) moving = true
-if (moved !== s.moved) host.style.translate = s.moved = moved
-if (scaled !== s.scaled) host.style.scale = s.scaled = scaled
-const at = v.pulled ?? (v.pulled = { x: 0, y: 0, sx: 1, sy: 1 })
-at.x = on ? s.x.x : 0
-at.y = on ? s.y.x : 0
-at.sx = even ? 1 : sx
-at.sy = even ? 1 : sy
-return moving
-}
-const aimOf = (m           ) => {
-const dx = pointer.x - m.screenX
-const dy = pointer.y - m.screenY
-const d = Math.hypot(dx, dy)
-const mix = m.cursorLight ? pointer.mix : 0
-const aim = mix > 0 && d > 0.5 ? (Math.round(Math.atan2(dy, dx) * (360 / Math.PI)) * Math.PI) / 360 : -Math.PI / 2
-return { aim, mix }
-}
-const shineOf = (lit     , m           )                                          => {
-const shine = LIGHT.on && m.pointerLight !== false ? clamp(lit.glow.x) : 0
-if (shine <= 0) return null
-const pageL = 0.2126 * m.surface[0] + 0.7152 * m.surface[1] + 0.0722 * m.surface[2]
-const side = lit.onBlob && lit.blob ? Math.max(lit.blob.hx, lit.blob.hy) : Math.max(m.hx, m.hy)
-const span = clamp(LIGHT.size * 2 * side, LIGHT.sizeMin, Math.max(LIGHT.sizeMin, LIGHT.sizeMax))
-return [lit.x, lit.y, span, shine * clamp(lerp(LIGHT.strengthDark, LIGHT.strength, smooth(0.25, 0.6, pageL)))]
-}
-const NEAR = 4
-const NEAR_NAMES = Array.from({ length: NEAR }, (_, i) =>
-['uNear', 'uNearShape', 'uNearTint', 'uNearLine', 'uNearLook', 'uNearShade', 'uNearMirror', 'uNearGlow', 'uNearLight'].map((name) => `${name}[${i}]`),
-)
-const NEAR_PAIR = Array.from({ length: NEAR }, (_, i) => `uNearPair[${i}]`)
-const NEAR_VALUES = NEAR_NAMES[0].length * 4 + 2
-const mirrorOf = (m           ) => (m.refraction ? m.strength * Math.max(0, m.tune?.mirror ?? 1) * clamp((1 - m.refraction.frost) / 0.4) : 0)
-const mirrorShapeOf = (m           ) => {
-const reached = m.reflection ? clamp(m.reflection.height * MIRROR.reach, MIRROR.reachMin, Math.max(MIRROR.reachMin, MIRROR.reachMax)) : 0
-const deep = Math.max(0.01, MIRROR.depth) * Math.max(1, Math.min(m.hx, m.hy, reached || Infinity))
-return { deep, reach: mirrorOf(m) > 0 && m.reflection ? reached : 0, soft: Math.max(0, MIRROR.soft) * reached }
-}
-const nears = new Map                     ()
-let shownButtons = new Set           ()
-let meltsChanged = false
-const measure = (v           , m                              )              => {
-const host = hostOf(v)
-if (!host || !m || m.width < 2 || m.height < 2) return null
-const g = m.scale && m.scale > 0 ? m.scale : 1
-const radius = Math.max(0, Math.min(m.radius, m.hx - 0.5, m.hy - 0.5))
-const band = m.refraction ? (m.band ?? 0) * m.unit : 0
-return {
-v,
-m,
-host,
-g,
-sx: m.screenX,
-sy: m.screenY,
-x: m.screenX + m.bodyX * g,
-y: m.screenY,
-hx: Math.max(m.hx, 0.5 * m.unit) * g,
-hy: Math.max(m.hy, 0.5 * m.unit) * g,
-r: radius * g,
-fr: Math.min(Math.max(radius, band), Math.max(0, Math.min(m.hx, m.hy) - 0.5)) * g,
-rest: DESIGN_HEIGHT * m.unit * g,
-du: m.unit * g,
-}
-}
-const nearValues = (a      , b      , k        , join        , out          ) => {
-const to = 1 / a.du
-const m = b.m
-const r = m.refraction
-const width = m.border ? Math.max(0, m.borderWidth ?? 1) : 0
-const line = m.border ?? m.color
-out.push((b.x - a.sx) * to, (b.y - a.sy) * to, b.hx * to, b.hy * to)
-out.push(b.r * to, b.fr * to, Math.max(k * to, 1e-3), Math.max(m.bevel, 2) * b.du * to)
-out.push(m.color[0], m.color[1], m.color[2], r ? clamp(r.frost) : 0)
-out.push(line[0], line[1], line[2], width > 0 ? clamp(m.borderAlpha ?? 1) : 0)
-out.push((r?.refract ?? 0) * b.du * to, r ? 1 : 0, width * b.g * to, aimOf(m).aim)
-out.push(m.shadow * m.strength, m.shadowSoftness * b.du * to, m.shadowOffset * b.du * to, b.du * to)
-const shapeB = mirrorShapeOf(m)
-const mine = mirrorOf(a.m)
-out.push(shapeB.deep * b.g * to, shapeB.reach * b.g * to, shapeB.soft * b.g * to, mine > 0 ? mirrorOf(m) / mine : 0)
-const glow = m.glow ?? flashOf(b.v)
-if (glow) out.push((b.sx + glow.x * b.g - a.sx) * to, (b.sy + glow.y * b.g - a.sy) * to, glow.r * b.g * to, Math.max(0, glow.amount))
-else out.push(0, 0, 1, 0)
-const lit = lights.get(b.v)
-const light = lit ? shineOf(lit, m) : null
-if (light) out.push((b.sx + light[0] * b.g - a.sx) * to, (b.sy + light[1] * b.g - a.sy) * to, light[2] * b.g * to, light[3])
-else out.push(0, 0, 1, 0)
-out.push(a.host.compareDocumentPosition(b.host) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0, join)
-}
-const cohere = (lensOf                                  ) => {
-const pool         = []
-const showing = new Set           ()
-for (const v of views) {
-if (v.button !== true || !v.visible) continue
-showing.add(v)
-let m = lensOf.get(v)
-if (m === undefined) lensOf.set(v, (m = v.lens(false)))
-const at = measure(v, m)
-if (at) pool.push(at)
-}
-shownButtons = showing
-const changed = new Set           ()
-const regrouped = new Set           ()
-const melted = new Set           ()
-for (const a of pool) {
-const found                                                      = []
-for (const b of pool) {
-if (b === a || a.host.contains(b.host) || b.host.contains(a.host)) continue
-const soft = cohesionSoftness(Math.min(a.rest, b.rest))
-if (soft <= 0) continue
-const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)
-const k = soft * (1 - smooth(0.5, 1, gap / soft))
-if (k > 0.05) found.push({ b, gap, k, join: (1 - smooth(soft / 4, soft / 2, gap)) * clamp(COHESION.light) })
-}
-found.sort((p, q) => p.gap - q.gap)
-const values           = []
-const hosts            = []
-for (const { b, k, join } of found.slice(0, NEAR)) {
-nearValues(a, b, k, join, values)
-hosts.push(b.host)
-}
-const was = nears.get(a.v)
-if ((was?.length ?? 0) !== values.length || values.some((x, i) => x !== was [i])) changed.add(a.v)
-if (values.length) {
-nears.set(a.v, values)
-melted.add(a.v)
-} else nears.delete(a.v)
-const before = a.v.near ?? []
-if (before.length !== hosts.length || hosts.some((h) => !before.includes(h))) {
-a.v.near = hosts.length ? hosts : undefined
-regrouped.add(a.v)
-}
-}
-for (const v of [...nears.keys()]) {
-if (melted.has(v)) continue
-nears.delete(v)
-changed.add(v)
-}
-return { changed, regrouped }
-}
-const PART = { grain: 32, most: 0.85 }
-const partOf = (v           , m           , dpr        , devW        , devH        , skip        )              => {
-const r = m.refraction
-if (!r?.part || skip || (r.blur ?? 0) > 0 || (r.radial ?? 0) > 0 || (r.bezel && r.bezel.depth > 0) || r.magnify <= -1) return null
-if (m.blob || (m.droplet && m.droplet.r > 0) || m.droplets?.length) return null
-if (v.button === true && COHESION.on && nears.get(v)?.length) return null
-const unit = m.unit
-const s = r.magnify >= 0 ? 1 : 1 / (1 + r.magnify)
-const hx = Math.max(m.hx, unit / 2) + 2
-const hy = Math.max(m.hy, unit / 2) + 2
-const push = Math.abs(r.refract) * (1 + 0.35 * Math.abs(r.dispersion)) * unit
-const lod = Math.max(r.blurCenter, r.blurEdge) + Math.log2(Math.max((unit * dpr) / 2.27, 1e-3))
-const reach = 2 ** (Math.ceil(Math.max(lod, 0)) + 2) + 4
-const span = (lo        , hi        , size        ) => {
-const from = Math.max(0, Math.floor(clamp(lo * dpr, 0, size) - reach))
-const to = Math.min(size, Math.ceil(clamp(hi * dpr, 0, size) + reach))
-const length = Math.min(size, Math.ceil((to - from) / PART.grain) * PART.grain)
-return [Math.max(0, Math.min(from, size - length)), length]
-}
-const [x, w] = span(m.cx + Math.min(0, s * (m.bodyX - hx)) - push, m.cx + Math.max(0, s * (m.bodyX + hx)) + push, devW)
-const [y, h] = span(m.cy - s * hy - push, m.cy + s * hy + push, devH)
-return w * h < PART.most * devW * devH ? { x, y, w, h } : null
-}
-const holds = (held             , part             ) =>
-!held || (!!part && held.x <= part.x && held.y <= part.y && held.x + held.w >= part.x + part.w && held.y + held.h >= part.y + part.h)
-const SHOWN = { pad: 3, most: 0.85 }
-const shownOf = (m           , dpr        , devW        , devH        , melted        , halo         )               => {
-if (melted || halo || m.blob || (m.droplet && m.droplet.r > 0) || m.droplets?.length) return null
-const unit = m.unit
-const hx = Math.max(m.hx / unit, 0.5)
-const hy = Math.max(m.hy / unit, 0.5)
-let side = hx
-let up = hy
-let down = hy
-if (m.shadow * m.strength > 0) {
-const soft = m.shadowSoftness
-const off = m.shadowOffset
-if (!(soft > 0) || !Number.isFinite(off)) return null
-side = hx + 1.5 * soft
-up = hy + Math.max(0, soft - off, 1.5 * soft - 1.6 * off)
-down = hy + Math.max(0, soft + off, 1.5 * soft + 1.6 * off)
-}
-const k = unit * dpr
-const cx = (m.cx + m.bodyX) / unit
-const cy = m.cy / unit
-const x0 = Math.max(0, Math.floor((cx - side) * k) - SHOWN.pad)
-const x1 = Math.min(devW, Math.ceil((cx + side) * k) + SHOWN.pad)
-const y0 = Math.max(0, Math.floor((cy - up) * k) - SHOWN.pad)
-const y1 = Math.min(devH, Math.ceil((cy + down) * k) + SHOWN.pad)
-if (!(x1 > x0 && y1 > y0)) return null
-return (x1 - x0) * (y1 - y0) < SHOWN.most * devW * devH ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null
-}
-const draw = (v           , refresh         , repaint         , read                   ) => {
-const m = read !== undefined ? read : v.lens(refresh)
-let on = shown.get(v)
-if (!on) shown.set(v, (on = { sent: [], box: '' }))
-if (!m || m.width < 2 || m.height < 2) {
-v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
-on.sent.length = 0
-return
-}
-const box = `${m.left}|${m.top}|${m.width}|${m.height}`
-if (box !== on.box) {
-on.box = box
-const st = v.canvas.style
-st.left = `${m.left}px`
-st.top = `${m.top}px`
-st.width = `${m.width}px`
-st.height = `${m.height}px`
-}
-const dpr = Math.min(window.devicePixelRatio || 1, 2)
-const devW = Math.max(2, Math.round(m.width * dpr))
-const devH = Math.max(2, Math.round(m.height * dpr))
-if (v.canvas.width !== devW || v.canvas.height !== devH) {
-v.canvas.width = devW
-v.canvas.height = devH
-on.sent.length = 0
-}
-const unit = m.unit
-const r = m.refraction
-let fresh = true
-let p
-let layers
-const fronted = !!r && r.paint.length > 1
-const skip = backSkipOf(m, dpr)
-const part = r?.part ? partOf(v, m, dpr, devW, devH, skip) : null
-if (r) {
-p = painted.get(v)
-if (!p) painted.set(v, (p = { back: { tex: null, w: 0, h: 0 }, front: { tex: null, w: 0, h: 0 }, w: 0, h: 0, skip: 0, at: 0, held: null }))
-const now = performance.now()
-const sized = p.w === devW && p.h === devH && p.skip === skip
-const held = holds(p.held, part)
-fresh = !repaint && sized && held && now - p.at < REPAINT_EVERY
-if (!fresh) {
-const bw = skip ? Math.max(2, Math.ceil(devW / 2 ** skip)) : devW
-const bh = skip ? Math.max(2, Math.ceil(devH / 2 ** skip)) : devH
-const l = layersFor(bw, bh, fronted ? devW : 0, fronted ? devH : 0)
-l.back.ctx .setTransform(1, 0, 0, 1, 0, 0)
-l.back.ctx .clearRect(0, 0, bw, bh)
-if (skip) l.back.ctx .setTransform(bw / m.width, 0, 0, bh / m.height, 0, 0)
-else l.back.ctx .setTransform(dpr, 0, 0, dpr, 0, 0)
-if (fronted && l.front) {
-l.front.ctx .setTransform(1, 0, 0, 1, 0, 0)
-l.front.ctx .clearRect(0, 0, devW, devH)
-l.front.ctx .setTransform(dpr, 0, 0, dpr, 0, 0)
-}
-fresh = r.paint(l.back.ctx , (l.front ?? front).ctx ) === false && sized && held
-if (!fresh) {
-layers = l
-p.w = devW
-p.h = devH
-p.skip = skip
-p.at = now
-}
-}
-}
-sent.length = names.length = sizes.length = 0
-const clear = r ? clamp((1 - r.frost) / 0.4) : 0
-const mirror = m.strength * Math.max(0, m.tune?.mirror ?? 1) * clear
-const f = mirror > 1e-3 ? m.reflection : undefined
-if (refresh && m.reflection && !f) {
-const idle = mirrored.get(v)
-if (idle) idle.due = true
-}
-let picture
-if (f) {
-let a = mirrored.get(v)
-if (!a) mirrored.set(v, (a = { pic: { tex: null, w: 0, h: 0 }, w: 0, h: 0, at: 0, left: 0, top: 0, reach: 0, due: true, timer: 0, busy: false }))
-const taken = a
-const reach = clamp(f.height * MIRROR.reach, MIRROR.reachMin, Math.max(MIRROR.reachMin, MIRROR.reachMax))
-const aw = Math.max(2, Math.ceil((m.width + 2 * reach) * AROUND_SCALE))
-const ah = Math.max(2, Math.ceil((m.height + 2 * reach) * AROUND_SCALE))
-const now = performance.now()
-if (refresh || (f.live && repaint) || a.w !== aw || a.h !== ah || a.reach !== reach) a.due = true
-if (a.due && a.w && busy && !f.live && now - a.at < AROUND_WAIT) {
-a.busy = true
-} else if (a.due && a.w && now - a.at < AROUND_EVERY) {
-if (!a.timer)
-a.timer = window.setTimeout(
-() => {
-taken.timer = 0
-if (mirrored.get(v) !== taken) return
-v.repaint = true
-wake()
-},
-AROUND_EVERY - (now - a.at),
-)
-} else if (a.due) {
-a.due = false
-if (around.canvas.width !== aw || around.canvas.height !== ah) {
-around.canvas.width = aw
-around.canvas.height = ah
-}
-const c = around.ctx
-c.setTransform(1, 0, 0, 1, 0, 0)
-c.clearRect(0, 0, aw, ah)
-c.setTransform(AROUND_SCALE, 0, 0, AROUND_SCALE, reach * AROUND_SCALE, reach * AROUND_SCALE)
-f.paint(c, reach)
-picture = a
-a.w = aw
-a.h = ah
-a.at = now
-a.left = m.left
-a.top = m.top
-a.reach = reach
-pictured.push(a)
-fresh = false
-}
-set('uAroundBox', (a.left - m.left - a.reach) / unit, (a.top - m.top - a.reach) / unit, a.w / AROUND_SCALE / unit, a.h / AROUND_SCALE / unit)
-set('uAroundScale', AROUND_SCALE * unit)
-set('uReach', reach / unit)
-} else {
-set('uAroundBox', 0, 0, 1, 1)
-set('uAroundScale', 1)
-set('uReach', 0)
-}
-set('uTextured', r ? 1 : 0)
-set('uRefract', r?.refract ?? 0)
-set('uMag', r?.magnify ?? 0)
-set('uDisp', r?.dispersion ?? 0)
-set('uBlurCenter', r?.blurCenter ?? 0)
-set('uBlurEdge', r?.blurEdge ?? 0)
-set('uBlurShift', Math.log2(Math.max((unit * dpr) / 2.27, 1e-3)))
-set('uFrost', r?.frost ?? 0)
-set('uBackSkip', skip)
-set('uFrostBlur', Math.max(0, r?.blur ?? 0) / unit)
-set('uFrostMix', clamp(r?.blurMix ?? 1))
-const radial = Math.max(0, r?.radial ?? 0)
-set('uRadial', (radial * window.innerWidth) / unit, (radial * window.innerHeight) / unit)
-const bezel = r?.bezel && r.bezel.depth > 0 ? r.bezel : undefined
-set('uBezel', bezel ? bezel.depth / unit : 0, bezel ? bezel.bend / unit : 0, bezel ? clamp(bezel.zoom ?? 1, 0.25, 8) : 1, bezel ? Math.max(0, bezel.split ?? 0) : 0)
-set('uBezelShine', bezel ? clamp(bezel.shine ?? 0) : 0)
-set('uCssPx', 1 / unit)
-set('uSize', devW, devH)
-set('uUnit', unit * dpr)
-set('uDevicePx', 1 / (unit * dpr))
-set('uCenter', m.cx / unit, m.cy / unit)
-set('uHalf', Math.max(m.hx / unit, 0.5), Math.max(m.hy / unit, 0.5))
-const radius = Math.max(0, Math.min(m.radius, m.hx - 0.5, m.hy - 0.5) / unit)
-set('uRadius', radius)
-const band = r ? (bezel ? bezel.depth / unit : (m.band ?? 0)) : 0
-set('uBand', band)
-const field = (corner        ) => Math.min(Math.max(corner, band), Math.max(0, (Math.min(m.hx, m.hy) - 0.5) / unit))
-set('uFieldRadius', field(radius))
-const [tl, tr, br, bl] = m.corners ? m.corners.map((corner) => Math.max(0, Math.min(corner, m.hx - 0.5, m.hy - 0.5) / unit)) : [radius, radius, radius, radius]
-set('uCorners', tl, tr, br, bl)
-set('uFieldCorners', field(tl), field(tr), field(br), field(bl))
-set('uBodyX', m.bodyX / unit)
-set('uDrop', (m.droplet?.x ?? 0) / unit, (m.droplet?.r ?? 0) / unit, (m.droplet?.k ?? 0) / unit)
-const drops = m.droplets
-const dropCount = drops ? Math.min(DROP_NAMES.length, drops.length) : 0
-set('uDropCount', dropCount)
-for (let i = 0; i < dropCount; i++) set(DROP_NAMES[i], drops [i].x / unit, drops [i].y / unit, drops [i].r / unit, drops [i].k / unit)
-const blob = m.blob
-set('uBlob', (blob?.x ?? 0) / unit, (blob?.y ?? 0) / unit, (blob?.hx ?? 0) / unit, (blob?.hy ?? 0) / unit)
-set('uBlobShape', (blob?.r ?? 0) / unit, (blob?.k ?? 0) / unit)
-set('uBlobNeck', (blob?.neck?.x ?? 0) / unit, (blob?.neck?.w ?? 0) / unit)
-set('uBlobFade', blob?.fade?.amount ?? 0, blob?.fade?.reach ?? 0.5)
-const mat = blob?.material
-set('uBlobMat', clamp(mat?.frost ?? 0), Math.max(0, mat?.blur ?? 0) / unit, Math.max(0.05, mat?.bendCurve ?? 1.6), 0.35 * Math.max(0.05, mat?.bendDepth ?? 1))
-set('uBlobLine', Math.max(0, mat?.borderWidth ?? 0) / unit, clamp(mat?.borderAlpha ?? 0), mat ? 1 : 0, clamp(mat?.borderShade ?? 1))
-const look = mat?.color ?? m.color
-set('uBlobLook', look[0], look[1], look[2], Math.max(0, mat?.saturation ?? m.tune?.saturation ?? 1))
-set('uBevel', Math.max(m.bevel, 2))
-const k = m.tune ?? {}
-set('uRim', 0.55 * m.strength * (k.rim ?? 1))
-set('uCaustic', 0.08 * m.strength * (k.caustic ?? 1))
-set('uInner', 0.1 * m.strength * (k.inner ?? 1))
-set('uTopRefl', 0.3 * m.strength * (k.reflection ?? 1))
-set('uTopBase', 0.02 * m.strength * (k.reflection ?? 1))
-set('uRimWidth', Math.max(0.05, k.rimWidth ?? 1))
-set('uFresnel', 0.02 * (k.fresnel ?? 1))
-const reached = m.reflection ? clamp(m.reflection.height * MIRROR.reach, MIRROR.reachMin, Math.max(MIRROR.reachMin, MIRROR.reachMax)) : 0
-const deep = (Math.max(0.01, MIRROR.depth) * Math.max(1, Math.min(m.hx, m.hy, reached || Infinity))) / unit
-set('uMirror', clamp(MIRROR.line) * mirror, MIRROR.band * mirror, deep, clamp(MIRROR.dim))
-set('uSoft', (Math.max(0, MIRROR.soft) * reached) / unit)
-const shares = Math.max(MIRROR.near + MIRROR.mid + MIRROR.far, 1e-3)
-set('uSeen', MIRROR.near / shares, MIRROR.mid / shares, MIRROR.far / shares, Math.max(0, MIRROR.gain))
-set('uBounce', Math.max(0, MIRROR.bounce), clamp(MIRROR.tint) * clear)
-set('uFall', Math.max(0.05, MIRROR.fall))
-set('uUnder', Math.max(0, MIRROR.under), Math.max(MIRROR.under + 1e-3, MIRROR.underFull))
-set('uBendCurve', Math.max(0.05, k.bendCurve ?? 1.6))
-set('uEdgeBand', 0.35 * Math.max(0.05, k.bendDepth ?? 1))
-set('uSaturation', Math.max(0, k.saturation ?? 1))
-set('uFrostEdge', Math.max(0.05, k.frostEdge ?? 1))
-set('uShadow', m.shadow * m.strength)
-set('uShadowSoft', m.shadowSoftness)
-set('uShadowOffset', m.shadowOffset)
-set('uShadowFlush', m.shadowFlush ? 1 : 0)
-set('uSurface', ...m.surface)
-set('uColor', ...m.color)
-set('uEdgeClear', m.edgeClear)
-set('uBorder', ...(m.border ?? m.color))
-const outlined = m.outline && m.outline.alpha > 0 ? Math.max(0, m.outline.width) : 0
-set('uBorderWidth', m.border ? (Math.max(0, m.borderWidth ?? 1) + outlined) / unit : 0)
-set('uOutline', ...(m.outline?.color ?? m.color), outlined ? clamp(m.outline .alpha) : 0)
-set('uOutlineWidth', outlined / unit)
-set('uBorderAlpha', clamp(m.borderAlpha ?? 1))
-const { aim, mix: lightMix } = aimOf(m)
-set('uLightDir', Math.cos(aim), Math.sin(aim))
-set('uLightMix', lightMix)
-const glow = m.glow ?? flashOf(v)
-set('uGlow', (glow?.x ?? 0) / unit, (glow?.y ?? 0) / unit, (glow?.r ?? 0) / unit, Math.max(0, glow?.amount ?? 0))
-set('uGlowHalo', glow?.halo ? (glow.halo.around === 'blob' && blob ? 2 : 1) : 0, clamp(glow?.halo?.amount ?? 0))
-set('uGlowBlob', clamp(glow?.blob ?? 1))
-let lit = lights.get(v)
-const shared = m.lightOf && m.lightOf !== v ? lights.get(m.lightOf) : undefined
-if (shared) {
-lit = { ...shared, x: shared.x + shared.sx - shared.bodyX - m.screenX, y: shared.y + shared.sy - m.screenY }
-} else if (LIGHT.on && m.pointerLight !== false) {
-if (!lit) {
-const host = hostOf(v)
-lit = { glow: { x: 0, v: 0 }, x: 0, y: 0, press: false, key: false, free: !!host && getComputedStyle(host).pointerEvents === 'none', sx: 0, sy: 0, hx: 0, hy: 0, bodyX: 0, blob: null, onBlob: false }
-lights.set(v, lit)
-}
-lit.sx = m.screenX + m.bodyX
-lit.sy = m.screenY
-lit.hx = m.hx
-lit.hy = m.hy
-lit.bodyX = m.bodyX
-lit.blob = blob ? { x: blob.x, y: blob.y, hx: blob.hx, hy: blob.hy } : null
-const press = lit.press || (beam.id !== -1 && under(v, lit) && innermost(v))
-if (press !== lit.press) {
-relit = true
-if (press) {
-lit.x = beam.x - m.screenX
-lit.y = beam.y - m.screenY
-lit.onBlob = onBlob(lit) && (Math.abs(beam.x - lit.sx) > lit.hx || Math.abs(beam.y - lit.sy) > lit.hy)
-}
-}
-lit.press = press
-}
-const light = lit ? shineOf(lit, m) : null
-if (light) set('uLight', light[0] / unit, light[1] / unit, light[2] / unit, light[3])
-else set('uLight', 0, 0, 1, 0)
-const near = v.button === true && COHESION.on ? nears.get(v) : undefined
-const count = near ? Math.min(NEAR, near.length / NEAR_VALUES) : 0
-set('uNearCount', count)
-if (count) set('uNearFade', Math.max(0.01, COHESION.lightFade))
-for (let i = 0; i < count; i++) {
-const names = NEAR_NAMES[i]
-for (let j = 0; j < names.length; j++) {
-const at = i * NEAR_VALUES + j * 4
-set(names[j], near [at], near [at + 1], near [at + 2], near [at + 3])
-}
-set(NEAR_PAIR[i], near [i * NEAR_VALUES + NEAR_VALUES - 2], near [i * NEAR_VALUES + NEAR_VALUES - 1])
-}
-if (fresh && on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])) return
-on.sent = sent.slice()
-if (glCanvas.width < devW || glCanvas.height < devH) {
-glCanvas.width = Math.max(glCanvas.width, devW)
-glCanvas.height = Math.max(glCanvas.height, devH)
-}
-gl.viewport(0, 0, devW, devH)
-gl.activeTexture(gl.TEXTURE0)
-if (p && layers) p.held = upload(p.back, layers.back.canvas, true, part)
-else gl.bindTexture(gl.TEXTURE_2D, p?.back.tex ?? blank.back)
-gl.activeTexture(gl.TEXTURE1)
-if (p && layers?.front && fronted) upload(p.front, layers.front.canvas, false)
-else gl.bindTexture(gl.TEXTURE_2D, (fronted && p?.front.tex) || blank.front)
-gl.activeTexture(gl.TEXTURE2)
-if (picture) upload(picture.pic, around.canvas, true)
-else gl.bindTexture(gl.TEXTURE_2D, (f && mirrored.get(v)?.pic.tex) || blank.back)
-send()
-const sigma = r && !blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
-const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
-const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
-const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
-if (texel >= 2 && frostRoom(fw, fh)) {
-const sx = 1 / (texel * frostPic.w)
-const sy = 1 / (texel * frostPic.h)
-gl.activeTexture(gl.TEXTURE3)
-gl.bindTexture(gl.TEXTURE_2D, blank.front)
-gl.bindFramebuffer(gl.FRAMEBUFFER, frostPic.fbo)
-gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0])
-gl.viewport(0, 0, fw, fh)
-gl.uniform4f(frostPassAt, 1, texel, sx, sy)
-gl.drawArrays(gl.TRIANGLES, 0, 3)
-gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-gl.viewport(0, 0, devW, devH)
-gl.bindTexture(gl.TEXTURE_2D, frostPic.tex)
-gl.uniform4f(frostPassAt, 2, texel, sx, sy)
-frostPassHeld = 2
-} else if (frostPassHeld) {
-gl.uniform4f(frostPassAt, 0, 1, 0, 0)
-frostPassHeld = 0
-}
-const only = shownOf(m, dpr, devW, devH, count, !!glow?.halo)
-if (only) {
-gl.enable(gl.SCISSOR_TEST)
-gl.scissor(only.x, devH - only.y - only.h, only.w, only.h)
-}
-gl.drawArrays(gl.TRIANGLES, 0, 3)
-v.ctx.clearRect(0, 0, devW, devH)
-if (only) {
-gl.disable(gl.SCISSOR_TEST)
-v.ctx.drawImage(glCanvas, only.x, glCanvas.height - devH + only.y, only.w, only.h, only.x, only.y, only.w, only.h)
-} else v.ctx.drawImage(glCanvas, 0, glCanvas.height - devH, devW, devH, 0, 0, devW, devH)
-v.drawn?.()
-}
-const drivers = new Set                         ()
-const stepDrivers = (dt        ) => {
-let moving = false
-for (const step of [...drivers]) {
-if (step(dt)) moving = true
-else drivers.delete(step)
-}
-return moving
-}
-let coasting = false
-let coastedAt = 0
-const coast = (now        ) => {
-const dt = coastedAt ? Math.min((now - coastedAt) / 1000, 1 / 30) : 1 / 60
-coastedAt = now
-coasting = stepDrivers(dt)
-if (coasting) requestAnimationFrame(coast)
-else coastedAt = 0
-}
-const startCoast = () => {
-if (coasting || !drivers.size) return
-coasting = true
-requestAnimationFrame(coast)
-}
-let raf = 0
-let last = 0
-const frame = (now        ) => {
-raf = 0
-if (dead) return
-const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
-last = now
-const still = reduced.matches
-const target = pointer.active && !still ? 1 : 0
-const before = pointer.mix
-pointer.mix += (target - pointer.mix) * Math.min(1, dt * 6)
-if (Math.abs(pointer.mix - target) < 0.002) pointer.mix = target
-const relight = pointer.moved || pointer.mix !== before
-pointer.moved = false
-let running = pointer.mix !== target
-busy = ranLast || running
-if (stepDrivers(dt)) running = busy = true
-const melting = COHESION.on
-if (!melting && nears.size) {
-for (const v of nears.keys()) {
-v.near = undefined
-v.dirty = true
-}
-nears.clear()
-}
-const due                                                         = []
-let regroup = meltsChanged
-meltsChanged = false
-for (const v of views) {
-const stepped = v.step(dt, still)
-const pulled = stepPull(v, dt, still)
-const moving = stepped || pulled
-const lit = stepLight(v, dt, still)
-const flashing = stepFlash(v, dt, still)
-const glowing = lit || flashing
-if (moving || glowing) running = busy = true
-const melts = melting && v.button === true
-if (melts && v.visible !== shownButtons.has(v)) regroup = true
-if (!v.visible) continue
-const again = v.repaint === true
-if (moving || glowing || v.dirty || again || relight) {
-const refresh = v.dirty
-v.dirty = false
-v.repaint = false
-if (melts) due.push({ v, refresh, repaint: moving || refresh || again })
-else draw(v, refresh, moving || refresh || again)
-}
-}
-if (melting && (due.length || regroup)) {
-const lensOf = new Map                             ()
-for (const d of due) lensOf.set(d.v, d.v.lens(d.refresh))
-const { changed, regrouped } = cohere(lensOf)
-for (const d of due) draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v))
-for (const v of changed) if (v.visible && !due.some((d) => d.v === v)) draw(v, false, regrouped.has(v), lensOf.get(v))
-}
-if (relit) running = true
-relit = false
-if (running) for (const a of pictured) a.busy = true
-pictured.length = 0
-ranLast = running
-if (running) wake()
-else {
-if (!raf) last = 0
-let again = false
-for (const [v, a] of mirrored) {
-if (!a.busy) continue
-a.busy = false
-a.due = true
-a.at = 0
-v.repaint = true
-again = true
-}
-if (again) wake()
-}
-}
-const wake = () => {
-if (!raf && !dead) raf = requestAnimationFrame(frame)
-}
-const anyActive = () => { for (const v of views) if (v.visible && (v       ).live !== false) return true; return false }
-const inAnyHost = (t                    ) => { if (!(t instanceof Node)) return false; for (const v of views) { const h = hostOf(v); if (h && h.contains(t)) return true } return false }
-const invalidateAll = () => {
-for (const v of views) v.dirty = true
-if (anyActive()) wake()
-}
-window.addEventListener(
-'pointermove',
-(e) => {
-if (e.pointerType !== 'mouse') return
-pointer.x = e.clientX
-pointer.y = e.clientY
-pointer.active = true
-pointer.moved = true
-if (anyActive()) wake()
-},
-{ passive: true },
-)
-document.documentElement.addEventListener('pointerleave', () => {
-pointer.active = false
-pointer.moved = true
-if (anyActive()) wake()
-})
-window.addEventListener(
-'pointerdown',
-(e) => {
-if (!PULL.on || e.button !== 0 || reduced.matches || !(e.target instanceof Node) || HANDED_ON.has(e)) return
-let held                   = null
-let heldHost                     = null
-for (const v of views) {
-const host = hostOf(v)
-if (v.pull !== true || !host || !host.contains(e.target) || host.matches(':disabled, [data-disabled], [aria-disabled="true"]')) continue
-if (pulls.get(v)?.by) return
-if (!heldHost || heldHost.contains(host)) {
-held = v
-heldHost = host
-}
-}
-if (!held || !heldHost) return
-const p = pulledOf(held)
-if (!p.moved) {
-const own = getComputedStyle(heldHost).translate
-p.own = !own || own === 'none' ? null : own.split(' ')
-}
-const at = restOf(heldHost, p)
-p.by = { id: e.pointerId, x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY, cx: at.x, cy: at.y, lastX: at.x, lastY: at.y, size: Math.max(heldHost.offsetWidth, heldHost.offsetHeight) }
-p.driftX = p.driftY = 0
-held.held = true
-wake()
-},
-{ passive: true, capture: true },
-)
-window.addEventListener(
-'pointermove',
-(e) => {
-for (const p of pulls.values()) {
-if (p.by?.id !== e.pointerId) continue
-p.by.nowX = e.clientX
-p.by.nowY = e.clientY
-wake()
-}
-},
-{ passive: true, capture: true },
-)
-const unhold = (e              ) => {
-for (const [v, p] of pulls) {
-if (p.by?.id !== e.pointerId) continue
-letGo(v, p)
-wake()
-}
-}
-window.addEventListener('pointerup', unhold, { passive: true, capture: true })
-window.addEventListener('pointercancel', unhold, { passive: true, capture: true })
-const lightMoved = () => {
-pointer.moved = true
-wake()
-}
-window.addEventListener(
-'pointermove',
-(e) => {
-if (!LIGHT.on || e.pointerId !== beam.id) return
-beam.x = e.clientX
-beam.y = e.clientY
-beam.over = e.target
-lightMoved()
-},
-{ passive: true, capture: true },
-)
-window.addEventListener(
-'pointerdown',
-(e) => {
-if (!LIGHT.on || e.button !== 0 || HANDED_ON.has(e) || (!anyActive() && !inAnyHost(e.target))) return
-beam.x = e.clientX
-beam.y = e.clientY
-beam.over = e.target
-beam.id = e.pointerId
-lightMoved()
-},
-{ passive: true, capture: true },
-)
-const lift = (e              ) => {
-if (e.pointerId !== beam.id) return
-beam.id = -1
-for (const s of lights.values()) s.press = false
-lightMoved()
-}
-window.addEventListener('pointerup', lift, { passive: true, capture: true })
-window.addEventListener('pointercancel', lift, { passive: true, capture: true })
-window.addEventListener(
-'pointerdown',
-(e) => {
-if (e.button !== 0 || HANDED_ON.has(e) || !(e.target instanceof Node)) return
-const choice = e.target instanceof Element ? e.target.closest             (CHOICES) : null
-const chosen = choice && !choice.matches('[data-disabled], [aria-disabled="true"]') ? choice : null
-let hit                   = null
-let hitHost                     = null
-for (const v of views) {
-const host = hostOf(v)
-if (!host || host.matches(':disabled, [data-disabled], [aria-disabled="true"]')) continue
-if (v.button === true ? !(v.pressArea ?? host).contains(e.target) : !chosen || v.choices === false || !v.visible || !host.contains(chosen)) continue
-if (!hitHost || hitHost.contains(host)) {
-hit = v
-hitHost = host
-}
-}
-const f = hit && flash(hit, e.clientX, e.clientY, hit.button === true ? undefined : (chosen ?? undefined))
-if (f) f.by = e.pointerId
-},
-{ passive: true, capture: true },
-)
-const unflash = (e              ) => {
-for (const f of flashes.values()) {
-if (f.by !== e.pointerId) continue
-f.by = -1
-wake()
-}
-}
-window.addEventListener('pointerup', unflash, { passive: true, capture: true })
-window.addEventListener('pointercancel', unflash, { passive: true, capture: true })
-const flashKey = (e               ) => {
-if (e.key !== ' ' && e.key !== 'Enter') return
-const down = e.type === 'keydown'
-if (down && e.repeat) return
-if (!down) {
-for (const f of flashes.values()) f.key = false
-return wake()
-}
-const focused = document.activeElement
-if (!focused) return
-const choice = focused.closest             (CHOICES)
-const chosen = choice && !choice.matches('[data-disabled], [aria-disabled="true"]') ? choice : null
-let surface                   = null
-let surfaceHost                     = null
-for (const v of views) {
-const host = hostOf(v)
-if (!host || host.matches(':disabled, [data-disabled], [aria-disabled="true"]')) continue
-if (v.button === true) {
-if (!focused.contains(v.canvas)) continue
-const f = flash(v)
-if (f) f.key = true
-} else if (chosen && v.choices !== false && v.visible && host.contains(chosen) && (!surfaceHost || surfaceHost.contains(host))) {
-surface = v
-surfaceHost = host
-}
-}
-if (surface && chosen) {
-const r = chosen.getBoundingClientRect()
-const f = flash(surface, r.left + r.width / 2, r.top + r.height / 2, chosen)
-if (f) f.key = true
-}
-wake()
-}
-window.addEventListener('keydown', flashKey, true)
-window.addEventListener('keyup', flashKey, true)
-window.addEventListener(
-'focusout',
-() => {
-let had = false; for (const f of flashes.values()) { if (f.key) had = true; f.key = false } if (had || anyActive()) wake()
-},
-true,
-)
-const key = (e               ) => {
-if (e.key !== ' ' && e.key !== 'Enter') return
-const down = e.type === 'keydown'
-if (down && (!LIGHT.on || e.repeat)) return
-const focused = document.activeElement
-for (const [v, s] of lights) {
-const held = down && !s.free && !!focused && focused.contains(v.canvas)
-if (held && !s.key && !s.press) {
-s.x = s.bodyX
-s.y = 0
-}
-s.key = held
-}
-wake()
-}
-window.addEventListener('keydown', key, true)
-window.addEventListener('keyup', key, true)
-window.addEventListener(
-'focusout',
-() => {
-let had = false; for (const s of lights.values()) { if (s.key) had = true; s.key = false } if (had || anyActive()) wake()
-},
-true,
-)
-new MutationObserver(invalidateAll).observe(document.documentElement, {
-attributes: true,
-attributeFilter: ['class', 'data-theme', 'style'],
-})
-new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
-window.addEventListener('resize', invalidateAll, { passive: true })
-glCanvas.addEventListener('webglcontextlost', () => {
-dead = true
-for (const v of views) {
-v.lost()
-v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
-}
-for (const [v, p] of pulls) {
-const host = hostOf(v)
-v.held = false
-if (host && p.moved) host.style.translate = ''
-if (host && p.scaled) host.style.scale = ''
-}
-pulls.clear()
-startCoast()
-engine = undefined
-})
-return {
-add: (v) => {
-views.add(v)
-meltsChanged = true
-wake()
-},
-remove: (v) => {
-views.delete(v)
-lights.delete(v)
-flashes.delete(v)
-if (v.button === true) {
-meltsChanged = true
-wake()
-}
-nears.delete(v)
-shownButtons.delete(v)
-v.near = undefined
-const pulled = pulls.get(v)
-if (pulled) {
-pulls.delete(v)
-v.held = false
-const host = hostOf(v)
-if (host && pulled.moved) host.style.translate = ''
-if (host && pulled.scaled) host.style.scale = ''
-}
-const a = mirrored.get(v)
-if (a) {
-mirrored.delete(v)
-clearTimeout(a.timer)
-gl.deleteTexture(a.pic.tex)
-}
-const p = painted.get(v)
-if (!p) return
-painted.delete(v)
-gl.deleteTexture(p.back.tex)
-gl.deleteTexture(p.front.tex)
-},
-wake,
-light: (v, how) => {
-if (v.button === true || how?.press) flash(v, undefined, undefined, undefined, how?.on, how?.press === true && v.button !== true, how?.brief)
-else flash(v, undefined, undefined, how?.on ?? hostOf(v) ?? undefined, undefined, false, how?.brief)
-},
-lit: (v) => (flashes.get(v)?.glow.x ?? 0) > 0.004 || (lights.get(v)?.glow.x ?? 0) > 0.004,
-drive: (step) => {
-drivers.add(step)
-if (dead) startCoast()
-else wake()
-return () => void drivers.delete(step)
-},
-resolveColor,
-}
-}
-let engine
-function getGlassEngine()                     {
-if (typeof window === 'undefined') return null
-if (engine === undefined) engine = createEngine()
-return engine
-}
-const OPTION_UNITS = 80;
-const OPTICS = (OPTION_UNITS * 1.35) / 120;
-const TRAVEL_W = 0.10;
-const TRAVEL_H = 0.22;
-const HOLD = 100;
-const GRACE = 80;
-const svgCache = new WeakMap();
-function drawSvg(ctx, el, color, x, y, w, h, redraw) {
-let byColor = svgCache.get(el);
-if (!byColor) { byColor = new Map(); svgCache.set(el, byColor); }
-const sw = parseFloat(getComputedStyle(el).strokeWidth) || 1.75;
-const key = color + '|' + sw;
-let img = byColor.get(key);
-if (!img) {
-const clone = el.cloneNode(true);
-clone.removeAttribute('class');
-clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-clone.setAttribute('width', String(Math.max(1, Math.round(w * 2))));
-clone.setAttribute('height', String(Math.max(1, Math.round(h * 2))));
-clone.setAttribute('stroke-width', String(sw));
-clone.style.color = color;
-img = new Image();
-img.onload = redraw;
-img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
-byColor.set(key, img);
-}
-if (img.complete && img.naturalWidth) { if (ctx) ctx.drawImage(img, x, y, w, h); return true; }
-return false;
-}
-function paintTabOptions(back, front, root, optSelector, selectedColor, trackFillCss, redraw) {
-const o = root.getBoundingClientRect();
-if (o.width < 2 || o.height < 2) return false;
-let allReady = true;
-const rad = Math.min(parseFloat(getComputedStyle(root).borderTopLeftRadius) || 32, o.width / 2, o.height / 2);
-if (trackFillCss) {
-back.beginPath();
-if (back.roundRect) back.roundRect(0, 0, o.width, o.height, rad);
-else back.rect(0, 0, o.width, o.height);
-back.fillStyle = trackFillCss;
-back.fill();
-}
-const opts = root.querySelectorAll(optSelector);
-for (let i = 0; i < opts.length; i++) {
-const btn = opts[i];
-const bst = getComputedStyle(btn);
-if (bst.display === 'none' || bst.visibility === 'hidden') continue;
-const svgs = btn.querySelectorAll('svg');
-for (let j = 0; j < svgs.length; j++) {
-const svg = svgs[j];
-const sst = getComputedStyle(svg);
-if (sst.display === 'none' || sst.visibility === 'hidden') continue;
-const r = svg.getBoundingClientRect();
-if (r.width < 1 || r.height < 1) continue;
-const sx = r.left - o.left, sy = r.top - o.top;
-if (!drawSvg(back, svg, selectedColor, sx, sy, r.width, r.height, redraw)) allReady = false;
-if (!drawSvg(front, svg, selectedColor, sx, sy, r.width, r.height, redraw)) allReady = false;
-}
-const walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
-let n;
-while ((n = walker.nextNode())) {
-const raw = n.textContent ? n.textContent.trim() : '';
-if (!raw) continue;
-const pEl = n.parentElement;
-if (!pEl) continue;
-const pst = getComputedStyle(pEl);
-if (pst.display === 'none' || pst.visibility === 'hidden') continue;
-const range = document.createRange();
-range.selectNodeContents(n);
-const m = range.getBoundingClientRect();
-if (m.width < 1) continue;
-const text = pst.textTransform === 'uppercase' ? raw.toUpperCase() : pst.textTransform === 'lowercase' ? raw.toLowerCase() : raw;
-const font = pst.fontStyle + ' 600 ' + pst.fontSize + ' ' + pst.fontFamily;
-const tx = m.left - o.left;
-for (const ctx of [back, front]) {
-ctx.font = font;
-if ('letterSpacing' in ctx) ctx.letterSpacing = pst.letterSpacing === 'normal' ? '0px' : pst.letterSpacing;
-ctx.textAlign = 'left';
-ctx.textBaseline = 'alphabetic';
-const mt = ctx.measureText(text);
-const asc = mt.fontBoundingBoxAscent || mt.actualBoundingBoxAscent || parseFloat(pst.fontSize) * 0.8;
-const desc = mt.fontBoundingBoxDescent || mt.actualBoundingBoxDescent || parseFloat(pst.fontSize) * 0.2;
-const ty = m.top - o.top + (m.height - asc - desc) / 2 + asc;
-ctx.fillStyle = selectedColor;
-ctx.fillText(text, tx, ty);
-}
-}
-}
-return allReady;
-}
 function mountTabBarGlass() {
 const bar = document.getElementById('tabBar');
 if (!bar) return;
@@ -5323,13 +3053,6 @@ bar.insertBefore(pill, bar.querySelector('.tabbar-glass-bg').nextSibling);
 pill.innerHTML = '<i data-glass-highlight=""></i>';
 }
 const inner = pill.querySelector('i');
-// Remove any stale WebGL canvas overlay so icons/labels never ghost
-const oldCanvas = bar.querySelector('canvas.sg-glass-lens-canvas');
-if (oldCanvas) oldCanvas.remove();
-delete bar.dataset.glassWebgl;
-delete bar.dataset.glassMoving;
-delete bar.dataset.glassTraveling;
-const glassEng = null;
 bar.dataset.glassFallbackMode = 'liquid-css';
 bar.setAttribute('data-glass-host', '');
 const OPT_SEL = '.tab[data-tab]:not(#indicatorTrigger)';
@@ -5377,8 +3100,8 @@ lastLeft = m.left;
 const sync = (animate) => placePill(measureActive(), !!animate);
 window.__syncTabLens = sync;
 window.__sgGlassStats = () => ({
-webgl: !!glassEng,
-fallback: glassEng ? 'hybrid-webgl2' : 'liquid-css',
+webgl: false,
+fallback: 'liquid-css',
 active: pill.classList.contains('press') || bar.classList.contains('is-dragging'),
 live: true,
 movingAttr: false,
@@ -5387,7 +3110,6 @@ frameCount: 0,
 });
 sync(false);
 requestAnimationFrame(() => sync(false));
-// Press swell & smooth horizontal finger scrubbing
 let finger = -1, downX = 0, downY = 0, dragging = false, dragLeft = 0, dragW = 0;
 let suppressClick = false, allowingClick = false, suppressTimer = 0;
 const armSuppressClick = () => {
@@ -5484,12 +3206,8 @@ window.addEventListener('resize', () => sync(false), { passive: true });
 if ('ResizeObserver' in window) {
 try { new ResizeObserver(() => { if (!dragging) sync(false); }).observe(bar); } catch (e) {}
 }
-if ('MutationObserver' in window) {
-try {
-new MutationObserver(() => requestAnimationFrame(() => { if (!dragging) sync(false); }))
-.observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme'] });
-} catch (e) {}
-}
+window.addEventListener('themechange', () => requestAnimationFrame(() => { if (!dragging) sync(false); }));
+window.addEventListener('langchange', () => requestAnimationFrame(() => { if (!dragging) sync(false); }));
 if (document.fonts && document.fonts.ready) {
 document.fonts.ready.then(() => { if (!dragging) sync(false); });
 }
@@ -5568,21 +3286,15 @@ window.addEventListener('resize', () => {
 clearTimeout(resizeTimer);
 resizeTimer = setTimeout(() => syncAll(false), 80);
 }, { passive: true });
-window.addEventListener('tab-navigation', () => requestAnimationFrame(() => syncAll(false)));
-if ('MutationObserver' in window) {
-let moTimer = 0;
-const schedule = () => {
-if (moTimer) return;
-moTimer = setTimeout(() => { moTimer = 0; requestAnimationFrame(() => syncAll(false)); }, 180);
-};
-try {
-new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme', 'data-tab'] });
-} catch (e) {}
-}
+const queueSyncAll = () => requestAnimationFrame(() => syncAll(false));
+window.addEventListener('tab-navigation', queueSyncAll);
+window.addEventListener('themechange', queueSyncAll);
+window.addEventListener('langchange', queueSyncAll);
+document.addEventListener('toggle', (e) => { if (e.target && e.target.open) queueSyncAll(); }, true);
 requestAnimationFrame(() => syncAll(false));
 return syncAll;
 }
-window.SGGlass = { getEngine: getGlassEngine, SPRINGS, stepSpring, mountTabBar: mountTabBarGlass, mountTabs: mountGlassTabs };
+window.SGGlass = { mountTabBar: mountTabBarGlass, mountTabs: mountGlassTabs };
 mountTabBarGlass();
 mountGlassTabs();
 })();
@@ -5590,7 +3302,6 @@ mountGlassTabs();
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// 首页「市场概览」——数据优先、结论优先、解释后置
 var card=null,whyExpanded=false;
 function $(id){return document.getElementById(id)}
 function E(){return window.BTC_LANG==="en"}
@@ -5734,7 +3445,6 @@ setTimeout(function(){var w=window.__warm||{},list=coreObj?["stable"]:["costBand
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.3：分析页数据化解读。每个模块配「历史位置 + 信号之后 BTC 怎么走」，数据为 Bitview 月度序列（2012 年起）。
 var KEY="btc_bitview_analysis_ins_v1",TTL=12*3600*1000,rows=null,loading=false;
 var SER=["date","price","mvrv","sth_nupl","price_sma_200w_ratio"];
 function $(id){return document.getElementById(id)}
@@ -5774,10 +3484,6 @@ document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.open&&/^(t
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.3：信号联动定投回测（我的 → 定投策略对比）。按月线收盘成交，不计手续费。
-//  普通定投：每月 1 份。
-//  信号定投：每月 1 份；底部区当月 2 份；顶部区当月 0.5 份；牛市风控提示当月卖出持仓的 1/3 换成现金；
-//           现金在之后的底部区里分 6 个月投回。
 var start="2018",built=false;
 function $(id){return document.getElementById(id)}
 function E(){return window.BTC_LANG==="en"}
@@ -5790,7 +3496,7 @@ for(var k=s;k<D.rows.length;k++){var p=D.rows[k].price,z=D.zone[k];
 var units=signal&&mode!=="sell"?(z==="b"?2:(z==="t"||z==="T")?0.5:1):1,amt=100*units;inv+=amt;btc+=amt/p;
 if(signal&&mode!=="units"){
 if(risk.has(k)){var sell=btc/3;btc-=sell;cash+=sell*p;step=0}
-var dp=D.deep&&D.deep[k];   // V27.8：深度底部一次投入全部储备金
+var dp=D.deep&&D.deep[k];
 if(z==="b"&&cash>0){if(dp){btc+=cash/p;cash=0;step=0}else{if(!step)step=cash/6;var use=Math.min(cash,step);cash-=use;btc+=use/p}}else if(z!=="b")step=0;
 }}
 var val=btc*last+cash;return{inv:inv,val:val,ret:val/inv-1,btc:btc,cash:cash,per:val/inv*10000};
@@ -5805,7 +3511,6 @@ var sum=d.querySelector("summary");if(sum&&sum.nextSibling)d.insertBefore(w,sum.
 w.addEventListener("click",function(e){var b=e.target.closest("[data-sd]");if(!b)return;start=b.dataset.sd;w.querySelectorAll("[data-sd]").forEach(function(x){var on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-pressed",on?"true":"false")});render()});
 built=true;return w;
 }
-// V26.9.3：AHR999 定投（经典 AHR999，与「定投策略对比」原规则相同：<0.45 → 4 份，0.45–1.2 → 1.5 份，1.2–5 → 0.4 份，>5 → 0 份）
 function ahrMap(){try{if(typeof dcaLabMonths==="undefined"||!dcaLabMonths.length)return null;var m={};dcaLabMonths.forEach(function(r){if(r&&r.m&&isFinite(r.ahrClassic))m[r.m]=r.ahrClassic});return m}catch(e){return null}}
 function mult(){try{var x=window.S&&S.dcaLab&&S.dcaLab.mult;if(Array.isArray(x)&&x.length===4)return x}catch(e){}try{var y=S.dcaLab.mult;if(Array.isArray(y)&&y.length===4)return y}catch(e){}return [4,1.5,.4,0]}
 function simAhr(D,s,A){
@@ -5825,7 +3530,6 @@ var a=sim(D,s,false),b=sim(D,s,true),c=A?simAhr(D,s,A):null;
 a.coin=a.btc/a.inv*10000;b.coin=b.btc/b.inv*10000;if(c)c.coin=c.btc/c.inv*10000;
 var cols=[a,c,b];
 var btc3=function(v){return v.toFixed(3)};
-// 核心双 KPI（动态回测计算，不硬编码）
 var kp=$("sdKpis");
 if(kp){
 var retCls=b.ret>=0?" is-pos":" is-neg";
@@ -5862,7 +3566,6 @@ v.textContent=en?("Backtest start: "+start+" · Past performance does not guaran
 v.style.color="";
 }
 }
-// AHR999 月度历史读到后再画一次
 var tries=0,poll=setInterval(function(){tries++;if(ahrMap()){clearInterval(poll);render()}else if(tries>90)clearInterval(poll)},2000);
 document.addEventListener("tbm:update",render);
 document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.target.dataset&&e.target.dataset.module==="dcalab")render()},true);
@@ -5872,7 +3575,6 @@ var orig=window.setTab;if(typeof orig==="function")window.setTab=function(t){var
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.3.1：状态栏磨砂底。只在内容滚到状态栏下面时出现；颜色取当前页面背景。
 var el=document.createElement("div");el.className="status-scrim";el.setAttribute("aria-hidden","true");document.body.appendChild(el);
 function tint(){var c=getComputedStyle(document.body).backgroundColor||"rgb(242,242,247)",m=c.match(/[\d.]+/g);if(m)el.style.setProperty("--scrim-bg","rgba("+m[0]+","+m[1]+","+m[2]+",.8)")}
 function onScroll(){el.classList.toggle("on",(window.scrollY||document.documentElement.scrollTop)>4)}
@@ -5883,7 +3585,6 @@ new MutationObserver(tint).observe(document.documentElement,{attributes:true,att
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// 距上次访问变化合并至「市场概览」BTC 价格与 AHR999 卡片下方，不再单独占位
 var KEY="btc_last_visit_v2",prev=null,shown=false;
 try{prev=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 function E(){return window.BTC_LANG==="en"}
@@ -5928,7 +3629,6 @@ setTimeout(save,90000);
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.4：指标明细（替代七维估值评分）。与「顶底区间」同一份 Bitview 月度数据、同一种 4 年分位，按 5 类排列。
 var FAMS=[["value","估值利润","Valuation",[["mvrv","MVRV","MVRV"],["mnupl","NUPL","NUPL"],["nupl","LTH NUPL","LTH NUPL"],["rrl","Reserve Risk","Reserve Risk"],["sip","获利筹码","Supply in profit"],["psil","LTH_PSIL","LTH_PSIL"]]],
 ["sth","短期情绪","Short-term",[["snupl","STH NUPL","STH NUPL"]]],["miner","矿工","Miners",[["puell","Puell Multiple","Puell Multiple"]]],
 ["old","老币行为","Old coins",[["rev","老币重新流通","Old coins moved"]]],["trend","趋势","Trend",[["pi","Pi Cycle","Pi Cycle"]]]];
@@ -5948,14 +3648,12 @@ var s=document.getElementById("imSummary");if(s)s.textContent=(en?"Valuation ":"
 }
 document.addEventListener("tb:update",function(){render();try{if(typeof renderCostStructureState==="function")renderCostStructureState()}catch(e){}try{if(typeof calc==="function")calc(false,false)}catch(e){}try{if(typeof trig==="function")trig(false,false)}catch(e){}});
 render();
-// 定投执行：隐藏只适用于旧「回撤价位」规则的下一档距离
 var nd=document.getElementById("costNextDistance");if(nd&&nd.parentElement)nd.parentElement.style.display="none";
 })();
 
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.4.6：链上页分组卡片——顶部小格只陈述数据，按含义上色；模块在卡片内展开
 function $(id){return document.getElementById(id)}
 function E(){return window.BTC_LANG==="en"}
 function raw(id){var e=$(id);var t=e?String(e.textContent||"").trim():"";return /\d/.test(t)?t:""}
@@ -5973,22 +3671,16 @@ var p=pu.p;tile("cg_miners","puell",pu.v==null?"":pu.v.toFixed(2));tile("cg_mine
 tile("cg_miners","state",p==null?"":p<=25?(en?"Stressed":"承压"):p>=75?(en?"High":"偏高"):(en?"Normal":"常规"),p==null?null:p<=25?"good":p>=75?"bad":null)}
 var ch=raw("lthChipsNow");tile("cg_holders","chips",ch);
 }
-// 分组结论需要成本与深度亏损数据：打开链上页时就开始读取（不必等展开模块）
-// V27.1：筹码集中度也在打开链上页时就开始计算（原来要点开「长期持有者」才算，摘要一直是灰色占位条）；
-// 直接打开在链上页（上次停留在链上）时同样预热。
 function warm(){try{initCostBasisPrice()}catch(e){}try{initDeepLoss()}catch(e){}try{if(typeof window.initLthChips==="function")window.initLthChips()}catch(e){}setTimeout(paint,800)}
 var orig=window.setTab;if(typeof orig==="function")window.setTab=function(t){var r=orig.apply(this,arguments);if(t==="chain")warm();return r};
 if(document.documentElement.dataset.tab==="chain")setTimeout(warm,300);
 document.addEventListener("tb:update",paint);setInterval(function(){if(document.visibilityState==="visible")paint()},10000);setTimeout(paint,1500);
-// V26.6.2：分组摘要的数据来源一变就立即刷新（原来最多要等 10 秒，筹码集中度等会先显示骨架条）
 (function(){var q=0,ids=["costBasisSth", "costBasisSthGap", "lossHeroValue", "lthChipsNow"];function kick(){if(!q)q=setTimeout(function(){q=0;paint()},120)}var mo=new MutationObserver(kick);ids.forEach(function(id){var e=document.getElementById(id);if(e)mo.observe(e,{childList:true,characterData:true,subtree:true})})})();
 })();
 
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.4.15：量子准备度。提案状态：data/quantum.json（GitHub 每天读取 BIP 仓库）优先，否则用下方人工核对的里程碑；
-// 链上暴露：Bitview 月度序列（P2PK、P2TR 持币量），缓存 12 小时。
 var CHECKED="2026-12-19";
 var STAGES=["提案","草案","实现","Core 合并","激活信号","主网激活"],STAGES_EN=["Proposal","Draft","Implemented","Core merge","Signaling","Mainnet"];
 var ITEMS=[
@@ -6047,7 +3739,6 @@ return '<details'+(old[n]?' open':'')+'><summary><span class="qx-icon"><svg widt
 }).join("");
 if(focused>=0)list.children[focused].firstElementChild.focus({preventScroll:true});
 var day=status&&status.generated?String(status.generated).slice(0,10):CHECKED;
-// V27.6：核对日期收进折叠里；只有超过 14 天没核对（每周任务没跑）才在标题旁提醒
 var ageD=Math.floor((Date.now()-Date.parse(day+"T00:00:00Z"))/864e5),qc=$("qrChecked");
 qc.hidden=!(ageD>14);qc.className=ageD>14?"qr-stale":"";qc.textContent=(en?"Status ":"状态核对 · ")+(en?ageD+" days old":ageD+" 天前");
 var arch=$("qrArch");
@@ -6128,7 +3819,6 @@ if(document.documentElement.dataset.tab==="chain")start();
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.5 Beta 2：数字占位（--、--%、$-- 等）统一显示为骨架条；文字变化后自动恢复
 var RX=/^(?:[$¥]?\s?--(?:\.--)?\s?(?:%|×|x|BTC|sat\/vB|EH\/s|T)?|--\/--|等待数据|计算中…|Waiting for data|Calculating…)$/;
 var SEL="b,strong,.num,.v,.cc-k b,.tbg2-center b,.fund-value,.hold-val,.m21-sats";
 var raf=0;
@@ -6141,7 +3831,6 @@ document.addEventListener("DOMContentLoaded",queue);setTimeout(queue,800);
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.5.1：同一张折叠卡里，数据日与前一个相同就不再显示
 var raf=0;
 function dedupe(){raf=0;document.querySelectorAll(".module-fold").forEach(function(f){var seen={};f.querySelectorAll(".head-status .fresh-badge").forEach(function(b){var t=(b.textContent||"").trim(),ok=b.classList.contains("good"),hide=ok&&!!seen[t];b.classList.toggle("dup-date",hide);if(ok&&!hide)seen[t]=1})})}
 function queue(){if(!raf)raf=requestAnimationFrame(dedupe)}
@@ -6152,7 +3841,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.5.3：折叠卡第一个模块的数据日，显示在折叠栏副标题后面
 function init(){
 document.querySelectorAll(".module-fold").forEach(function(f){
 var sec=f.querySelector(":scope>.sec");if(!sec)return;
@@ -6172,8 +3860,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.6：测试快照。打开 网址#test-snapshot，点按顶部按钮，导出行情与链上缓存（不含持仓、账本、预算、API Key），
-// 用于截图回归测试，让测试截图显示真实数字。平时不显示任何东西。
 if(location.hash!=="#test-snapshot")return;
 var DENY=/^(btc_exec_|btc_dca_ledger|btc_personal_|btc_backup_receipt|btc_v25_before|btc_bg_api_key|btc_last_visit|btc_health_write|btc_update_meta|btc_active_tab|btc_lang|btc_theme|btc_focus_view|btc_dist_view)/,ALLOW=/^(btc_|bg|bv|bn_|stable)/;
 function build(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&ALLOW.test(k)&&!DENY.test(k))o[k]=localStorage.getItem(k)}return {app:"Sats Garden test snapshot",build:typeof BUILD_ID==="string"?BUILD_ID:"",capturedAt:new Date().toISOString(),storage:o}}
@@ -6189,7 +3875,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V26.7：持币地址分布（Bitview / BRK 地址余额分组：地址数与持币量，按 UTC 日）
 var KEY="btc_addr_dist_v2",TTL=6*3600*1000,API="https://bitview.space/api/series/bulk";
 var BANDS=[
 {k:"under_1k_sats",lo:0,label:"<0.00001"},
@@ -6214,13 +3899,10 @@ under_1k_sats:["1_to_10_sats","10_to_100_sats","100_to_1k_sats"],
 "1k_btc_to_10k_btc":["1k_to_10k_btc"],"10k_btc_to_100k_btc":["10k_to_100k_btc"],
 over_100k_btc:["over_100k_btc"]
 };
-// Keep raw 12-band history and cache intact. The summary uses the same
-// half-open row ranges on mobile, desktop and historical dates.
 const splitAt=BANDS.findIndex(b=>b.lo===0.1);
 const smallId=BANDS.length;
 const views=[{id:smallId,lo:0,label:"<0.1",from:0,to:splitAt},
 ...BANDS.slice(splitAt).map((b,i)=>({...b,id:splitAt+i,from:splitAt+i,to:splitAt+i+1}))];
-// Seven display groups. Raw history and the detailed views retain the two top bands.
 const topId=smallId+1;
 const tiers=views.slice(0,6).concat([{id:topId,lo:1e4,label:"≥10K",from:10,to:BANDS.length}]);
 const desktopGroups=tiers.map(b=>[b.label,b.from,b.to]);
@@ -6311,7 +3993,6 @@ $("hrNote").textContent=s.dc==null?t("缺少前一 UTC 日数据，暂不显示�
 t("所选档位地址数日变化 ","1D change for selected addresses ")+display(s.dc,"count",true)+t(" 个。地址数不等于人数。",". Addresses are not individuals.");
 }
 function personalBand(h){return h>0?views.reduce((a,b)=>h>=b.lo?b.id:a,-1):-1}
-// Keep complete UTC snapshots. All changes are computed in integer satoshis or addresses.
 const $=id=>document.getElementById(id),en=window.BTC_LANG==="en",t=(zh,us)=>en?us:zh;
 const DAY=86400000,SAT=100000000,series=new Map();
 let latest="",day="",days=[],band=-1,metric="count",unit="btc",span=30;
@@ -6624,7 +4305,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V28.4.2：长期持有者币龄销毁（CDD-30 / CDD-90 均线主导，滤除单日归集噪音）
 var KEY="btc_lth_cdd_v1",TTL=6*3600*1000,API="https://bitview.space/api/series/bulk",SPAN=1200;
 var data=null,loading=false,failed=false,range=365,maWin=30,hover=-1;
 function $(id){return document.getElementById(id)}
@@ -6794,9 +4474,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V28.0.2：本月信号定投（与「定投策略对比」里的信号定投同一套规则）
-//   每月预算 = 1 份。底部区 2 份（多出的 1 份从储备金拿，不够就有多少拿多少）；中性 1 份；顶部区 0.5 份（另一半存进储备金）。
-//   牛市后期风控当月：提示卖出现货持仓的 1/3，所得可手动加进储备金。
 function $(id){return document.getElementById(id)}
 function en(){return window.BTC_LANG==="en"}
 function st(){try{return typeof S!=="undefined"?S:null}catch(e){return null}}
@@ -6950,9 +4627,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.4：长期持有者每月持仓变化（Bitview lth_supply_delta_1m，按月：每月最后一天的 30 天净变化；当月为最近 30 天）
 var KEY="btc_lth_monthly_v1",TTL=6*3600*1000,API="https://bitview.space/api/series/bulk";
-// 3 月 / 1 年：按天显示（每天的 30 天净变化）；3 年 / 5 年 / 全部：按月显示
 var data=null,loading=false,failed=false,range=66,hover=-1,map=null,daily=null,dLoading=false,dFailed=false,DKEY="btc_lth_daily_v1";
 function $(id){return document.getElementById(id)}
 function en(){return window.BTC_LANG==="en"}
@@ -6979,7 +4654,6 @@ if(!data){if(empty){empty.hidden=false;empty.textContent=loading?(en()?"Syncing�
 if(empty)empty.hidden=true;
 var n=data.v.length,d2=daily&&daily.m&&daily.m.length?daily.m[daily.m.length-1]:"",useD=d2&&(!data.day||d2>=data.day);kpi("mchgNow",useD?daily.v[daily.v.length-1]:data.v[n-1]);kpi("mchgPrev",data.v[n-2]);
 var y=0;for(var i=Math.max(0,n-12);i<n;i++)y+=data.v[i]||0;
-// 近 12 个月合计 = 12 个完整月的月末 30 天变化之和（约等于一年的净变化）
 kpi("mchgYear",y);draw();
 }
 function draw(){
@@ -6991,7 +4665,6 @@ if(dly&&!src){loadDaily();src=daily;if(!src){var lv=$("mchgLive");if(lv)lv.textC
 var span=dly?-range:range,N=src.v.length,s0=Math.max(0,N-span),v=src.v.slice(s0),p=src.p.slice(s0),m=src.m.slice(s0),cnt=v.length;
 var padL=46,padR=48,padT=10,padB=22,pw=W-padL-padR,ph=H-padT-padB;
 var mx=0;v.forEach(function(x){if(isFinite(x))mx=Math.max(mx,Math.abs(x))});
-// 整齐的刻度：每格 1 / 1.5 / 2 / 2.5 / 3 / 4 / 5 / 6 / 8 × 10ⁿ，上下各两格
 var raw=(mx||1)/2,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,step=[1,1.5,2,2.5,3,4,5,6,8,10].find(function(x){return f<=x})*mag;mx=step*2*1.04;
 var pmin=Infinity,pmax=0;p.forEach(function(x){if(x>0){pmin=Math.min(pmin,x);pmax=Math.max(pmax,x)}});var lmin=Math.log(pmin*.9),lmax=Math.log(pmax*1.1);
 var bw=pw/cnt,X=function(i){return padL+i*bw},Y=function(x){return padT+ph/2-(x/mx)*(ph/2)},YP=function(x){return padT+ph-(Math.log(x)-lmin)/(lmax-lmin)*ph};
@@ -7005,14 +4678,11 @@ for(var i=0;i<cnt;i++){
 if(dly){if(m[i].slice(8,10)!=="01")continue}else if(m[i].slice(5,7)!=="01")continue;
 var xx=X(i)+bw/2;if(xx-last<40)continue;last=xx;
 c.fillText(dly?(en()?MN[+m[i].slice(5,7)-1]:(+m[i].slice(5,7))+"月"):m[i].slice(0,4),xx,H-6)}
-// 柱：增持绿、减持红
 var gap=bw>6?1:bw>3?.5:0;
 for(i=0;i<cnt;i++){var val2=v[i];if(!isFinite(val2)||!val2)continue;var y0=Y(0),y1=Y(val2),col=val2>0?up:dn;
 c.globalAlpha=hover===i?1:.78;c.fillStyle=col;c.fillRect(X(i)+gap/2,Math.min(y0,y1),Math.max(1,bw-gap),Math.abs(y1-y0))}
 c.globalAlpha=1;
-// 零线
 c.strokeStyle=tx3;c.globalAlpha=.6;c.beginPath();c.moveTo(padL,Math.round(Y(0))+.5);c.lineTo(padL+pw,Math.round(Y(0))+.5);c.stroke();c.globalAlpha=1;
-// 价格线
 c.strokeStyle=css("--text-secondary","#555");c.globalAlpha=.7;c.lineWidth=1.4;c.lineJoin="round";c.beginPath();var st=false;
 for(i=0;i<cnt;i++){if(!(p[i]>0))continue;var px=X(i)+bw/2,py=YP(p[i]);if(!st){c.moveTo(px,py);st=true}else c.lineTo(px,py)}c.stroke();c.globalAlpha=1;
 var live=$("mchgLive");
@@ -7101,9 +4771,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// 稳定币流动性（Apple Finance 7 周期：12H / 1天 / 7天 / 30天 / 90天 / 1年 / 3年）
-//   日线：优先本站 data/stablecoins.json，否则 DefiLlama (/stablecoin/1, /stablecoin/2) + Bitview 日线；备用 CoinGecko 365D
-//   12H：CoinGecko 近 1 天真实高精度点位（不插值、不拿 24H 除以 2 伪造）；不可用时明确提示
 var KEY="btc_stablex_v2",TTL=6*3600*1000,K12="btc_stablex_12h_v2",T12=5*60*1000,SPAN=1200;
 var WINS=[
 {id:"12h",zh:"12H",en:"12H",days:0,th:0.0015,lblZh:"近 12 小时净供应量变化",lblEn:"12H Net Supply Change"},
@@ -7137,7 +4804,6 @@ function readJSON(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){ret
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function hm(t){var d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function winCfg(id){return WINS.find(function(x){return x.id===id})||WINS[3]}
-// --- Pure calculation helpers (also exposed via window.__sgStableX for unit tests) ---
 function sampleIndices(totalLen,maxBars){
 if(totalLen<=maxBars){var all=[];for(var i=0;i<totalLen;i++)all.push(i);return all}
 var out=[0],step=(totalLen-1)/(maxBars-1);
@@ -7160,7 +4826,6 @@ var p0=data.p&&data.p[startIdx]>0?data.p[startIdx]:0;
 var p1=data.p&&data.p[endIdx]>0?data.p[endIdx]:0;
 var dSup=s1-s0,supPct=dSup/s0,btcPct=(p0>0&&p1>0)?(p1-p0)/p0:NaN;
 var status=supPct>=cfg.th?"up":(supPct<=-cfg.th?"dn":"flat");
-// Real points from startIdx..endIdx, downsampled strictly on real observations (zero interpolation)
 var rawLen=endIdx-startIdx+1;
 var maxBars=winId==="1d"?2:(winId==="7d"?8:(winId==="30d"?31:(winId==="90d"?32:(winId==="1y"?53:56))));
 var relIdxs=sampleIndices(rawLen,maxBars);
@@ -7235,7 +4900,6 @@ msg:q[0]+" "+b$(q[1],true)+" ("+data.days[n]+")"
 }
 return alerts;
 }
-// --- Data fetchers ---
 function llama(id){
 return get("https://stablecoins.llama.fi/stablecoin/"+id,30000).then(function(r){
 var arr=Array.isArray(r)?r:(r&&Array.isArray(r.tokens)?r.tokens:null);
@@ -7288,7 +4952,6 @@ async function loadDaily(force){
 var c=readJSON(KEY);
 if(c&&c.data&&Array.isArray(c.data.days)&&c.data.days.length>60&&Array.isArray(c.data.u)&&Array.isArray(c.data.c)){
 D=c.data;
-// Earlier direct downloads could carry prices forward. Refresh those first.
 if(!D.observedBTC&&D.src!=="pre"){D=Object.assign({},D,{p:[]});c.ts=0}
 if(!force&&Date.now()-c.ts<TTL){render();return}
 }
@@ -7316,7 +4979,6 @@ var u=days.map(function(x){return pair[0][x]});
 var cc=days.map(function(x){return pair[1][x]});
 var t=days.map(function(x,i){return u[i]+cc[i]});
 var pp2=days.map(function(x){return pm[x]||0});
-// Preserve missing BTC quotes so the comparison never invents a flat day.
 D={observedBTC:true,src:src,days:days,u:u,c:cc,t:t,p:pp2};
 try{localStorage.setItem(KEY,JSON.stringify({ts:Date.now(),data:D}))}catch(e){}
 }catch(e){
@@ -7358,7 +5020,6 @@ var pv=bPts.length?nearest(bPts,ts,15*60*1000):0;
 aligned.push({t:ts,u:uPts[k][1],c:cv,p:pv});
 }
 if(aligned.length<3)throw new Error("align12 few");
-// Sanity check against extreme CoinGecko glitches (>5% 12h jump)
 var u0=aligned[0].u,u1=aligned[aligned.length-1].u,c0=aligned[0].c,c1=aligned[aligned.length-1].c;
 if(Math.abs(u1-u0)>u1*0.05||Math.abs(c1-c0)>c1*0.05)throw new Error("glitch12");
 H={ts:Date.now(),pts:aligned};
@@ -7370,7 +5031,6 @@ loading12=false;
 render();
 }
 }
-// --- Chart drawing (low-saturation red/green bars + Bitcoin gold line + dual axes) ---
 function drawChart(res){
 var cv=$("stxCanvas");if(!cv||!res||!res.ok||!res.pts||res.pts.length<2)return;
 var box=cv.parentElement,W=box.clientWidth,Hh=box.clientHeight;if(!W||!Hh)return;
@@ -7385,7 +5045,6 @@ if(pts[i].cum<minV)minV=pts[i].cum;
 if(pts[i].cum>maxV)maxV=pts[i].cum;
 if(pts[i].p>0){pmin=Math.min(pmin,pts[i].p);pmax=Math.max(pmax,pts[i].p)}
 }
-// Clean symmetric or data-fitted Y ticks including 0
 var spanV=Math.max(maxV-minV,1e6);
 var rawStep=spanV/4,mag=Math.pow(10,Math.floor(Math.log10(rawStep))),f=rawStep/mag;
 var step=([1,1.5,2,2.5,3,4,5,6,8,10].find(function(x){return f<=x})||10)*mag;
@@ -7410,7 +5069,6 @@ var zeroCol=dark?"rgba(255,255,255,.20)":"rgba(15,23,42,.18)";
 var barUp=dark?"rgba(68,178,128,.74)":"rgba(46,139,99,.68)";
 var barDn=dark?"rgba(224,114,114,.74)":"rgba(201,91,91,.68)";
 var gold="#d89b2b";
-// Horizontal grid + Left Y ticks
 c.font="10px "+FONT;c.fillStyle=tx3;c.textAlign="right";c.textBaseline="middle";
 var gStart=Math.ceil(yBot/step),gEnd=Math.floor(yTop/step);
 var drawnTicks=[];
@@ -7430,7 +5088,6 @@ c.beginPath();c.moveTo(padL,yy);c.lineTo(padL+pw,yy);c.stroke();
 c.restore();
 c.fillStyle=tx3;c.fillText(ax(tv),padL-6,yy);
 });
-// Bars (cumulative net supply change from period start)
 var y0=Y(0);
 for(var q=0;q<cnt;q++){
 var v=pts[q].cum;if(!isFinite(v)||Math.abs(v)<1)continue;
@@ -7445,7 +5102,6 @@ c.fillRect(x,top,bw,Math.max(1,h));
 }
 }
 c.globalAlpha=1;
-// Gold BTC price line
 if(hasP){
 c.strokeStyle=gold;c.lineWidth=1.8;c.lineJoin="round";c.lineCap="round";
 c.beginPath();var started=false;
@@ -7456,7 +5112,6 @@ if(!started){c.moveTo(px,py);started=true}else c.lineTo(px,py);
 }
 c.stroke();
 }
-// X-axis labels adapted by period
 c.font="10px "+FONT;c.fillStyle=tx3;c.textBaseline="alphabetic";
 var fmtX=function(lbl){
 if(win==="12h")return lbl;
@@ -7472,7 +5127,6 @@ if(pos===0)xx=Math.max(padL,xx-bw/2);
 if(pos===xIdxs.length-1)xx=Math.min(padL+pw,xx+bw/2);
 c.fillText(fmtX(pts[xi].label),xx,Hh-4);
 });
-// Crosshair on hover
 if(hover>=0&&hover<cnt){
 var hx=Xc(hover),hp=pts[hover];
 c.save();c.strokeStyle=dark?"rgba(255,255,255,.28)":"rgba(15,23,42,.24)";c.lineWidth=1;c.setLineDash([3,3]);
@@ -7493,9 +5147,220 @@ lv.textContent="";
 }
 chartMap={padL:padL,slotW:slotW,cnt:cnt,res:res};
 }
-// Comparison is a second presentation of the same daily series used by StableX.
 var sc={classic:false,days:30,coin:"t",day:"",expanded:false,model:null};
-function scWindow(d,n,now){
+function dayGesture(el,pick){
+let start=null;
+el.onpointerdown=e=>{
+if(e.isPrimary===false||e.button!==0)return;
+start={x:e.clientX,y:e.clientY,id:e.pointerId,drag:e.pointerType==="mouse"};
+if(el.setPointerCapture)el.setPointerCapture(e.pointerId);
+if(start.drag)pick(e);
+};
+el.onpointermove=e=>{
+if(!start||e.pointerId!==start.id)return;
+const dx=Math.abs(e.clientX-start.x),dy=Math.abs(e.clientY-start.y);
+if(!start.drag){
+if(Math.max(dx,dy)<7)return;
+if(dy>=dx){start=null;return}
+start.drag=true;
+}
+pick(e);
+};
+el.onpointerup=e=>{
+if(!start||e.pointerId!==start.id)return;
+if(start.drag||Math.abs(e.clientY-start.y)<7)pick(e);
+start=null;
+};
+el.onpointercancel=el.onlostpointercapture=()=>{start=null};
+}
+function scPerDay(d,n,now){
+const data=scDates(d,now);if(!data)return null;
+const {rows,step,end,cut}=data,start=end-step*n,days=[],values=[];
+const diff=(a,b)=>{const u=a&&b?b.u-a.u:null,c=a&&b?b.c-a.c:null;
+return {u,c,t:u===null?null:u+c,btc:a&&a.p&&b&&b.p?b.p/a.p-1:null,cap:b||null}};
+for(let i=1;i<=n;i++){
+const ts=start+i*step;
+days.push(new Date(ts).toISOString().slice(0,10));
+values.push(diff(rows.get(ts-step),rows.get(ts)));
+}
+return {days,values,totals:diff(rows.get(start),rows.get(end)),stale:cut-end>step*2};
+}
+function dailyCard(box,state,m,cfg){
+const E=en(),T=(zh,eng)=>E?eng:zh,stable=cfg.stable,n=m.days.length,key=state.key;
+const unit=T("万美元","USD M"),div=E?1e6:1e4;
+const tones=v=>v>0?"dc-pos":v<0?"dc-neg":"dc-even";
+const coins=cfg.names,period=n+T(stable?" 日":" 个交易日",stable?"D":" sessions");
+const daily=T(stable?"单日变化":"单日净流量",stable?"Daily change":"Net flow");
+const partial=r=>!stable&&(!Number.isFinite(r.i)||!Number.isFinite(r.f)||r.provisional);
+const cumulative=T(period+(key==="t"&&m.values.some(partial)?"暂计":"累计"),period+(key==="t"&&m.values.some(partial)?" est.":" total"));
+const vals=m.values.map(r=>r[key]),total=m.totals[key],first=m.days[0],end=m.days[n-1];
+const signed=(v,compact=false)=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return "0";
+const amount=Math.abs(v)/div;
+let digits=compact?(amount>=100?0:amount>=10?1:2):(E&&amount>=1000?1:2);
+const amountText=amount<.01?"&lt;0.01":amount.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:!compact});
+return (v<0?"−":"+")+amountText;
+};
+let index=m.days.indexOf(state.selected);if(index<0)index=n-1;
+const row=(k)=>'<button type="button" class="dc-line dc-grid" data-dc-row="'+k+'" aria-pressed="'+(key===k)+'"><span class="dc-brand">'+cfg.icon(k)+'<span><b>'+coins[k]+'</b><small data-dc-sub="'+k+'"></small></span></span><strong data-dc-change="'+k+'"></strong><strong class="'+tones(m.totals[k])+'">'+signed(m.totals[k])+'</strong></button>';
+const terms=stable?T("按完整 UTC 日统计。单日变化为当日市值减去前一日市值，合计只含 USDT 与 USDC。市值变化不代表买卖 BTC 的资金。BTC 涨跌按对应日期计算。数据来源为本站日线与 DefiLlama，CoinGecko 备用源用流通量近似美元市值。","Completed UTC dates. Each bar compares USDT and USDC cap to the prior UTC day. These changes are not BTC flows. BTC returns use matched dates. Site data and DefiLlama, with CoinGecko supply as fallback."):
+T("按美东已披露交易日统计。单日净流量直接使用当日净申购或净赎回金额，累计为所选交易日之和。其他 ETF 为总额减去 IBIT 和 FBTC。","Reported US sessions. Each bar is the session’s net flow. The period total sums those flows. Others = total less IBIT and FBTC.");
+const shortDate=d=>d.slice(5).replace("-","/");
+const range=first.slice(0,4)===end.slice(0,4)?first.replace(/-/g,"/")+" – "+shortDate(end):first.replace(/-/g,"/")+" – "+end.replace(/-/g,"/");
+const detailKeys=Object.keys(coins).filter(k=>k!=="t");
+const warning=[cfg.warning,m.values.some(partial)?T("* 部分基金未披露，净额暂计。缺报项显示为 —。","* Partial data. Totals are preliminary. Missing values shown as —."):""].filter(Boolean).join(" ")||(vals.some(v=>v==null)?T("缺少数据的日期显示 —，不按零计算。","Missing values show —, never zero."):"");
+const btn=(attr,id,name,active,disabled)=>'<button type="button" data-dc-'+attr+'="'+id+'" aria-pressed="'+active+'" '+(disabled?"disabled":"")+'>'+name+'</button>';
+const columns=stable?["u","c","t"]:["i","f","o","t"];
+const perUnit=T("万美元","USD M");
+const perAmount=v=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return "0";
+const a=Math.abs(v)/(E?1e6:1e4);
+return (v>0?"+":"−")+(a<.01?"&lt;0.01":a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
+};
+const batch=stable?7:5;
+function fillBook(){
+const page=Math.min(Math.floor((n-1-index)/batch),Math.ceil(n/batch)-1);
+const body=q(".dc-sheet"),a=n-1-page*batch,b=Math.max(0,a-batch+1);
+if(body.dataset.page!==String(page)){
+let html="";
+for(let j=a;j>=b;j--){
+const r=m.values[j];
+html+='<button type="button" class="dc-record" data-dc-index="'+j+'" aria-label="'+m.days[j]+' '+columns.map(k=>coins[k]+' '+perAmount(r[k])).join(', ')+' '+perUnit+'"><span>'+shortDate(m.days[j])+(partial(r)?'<sup>*</sup>':'')+'</span>'+columns.map(k=>'<span class="'+tones(r[k])+'">'+perAmount(r[k])+'</span>').join("")+'</button>';
+}
+body.innerHTML=html;body.dataset.page=page;
+q("[data-dc-pages]").textContent=(page+1)+" / "+Math.ceil(n/batch);
+q("[data-dc-older]").disabled=b===0;
+q("[data-dc-newer]").disabled=page===0;
+}
+body.querySelectorAll("button").forEach(r=>r.setAttribute("aria-pressed",String(+r.dataset.dcIndex===index)));
+}
+function exportDaily(){
+const names=stable?["Date (UTC)","USDT delta USD","USDC delta USD","Combined delta USD","USDT cap USD","USDC cap USD","BTC daily %"]:["Date (ET)","IBIT USD","FBTC USD","Other ETFs USD","Net flow USD","Status"];
+const lines=m.days.map((day,j)=>{
+const r=m.values[j],vs=columns.map(k=>r[k]);
+if(stable)vs.push(r.cap?.u,r.cap?.c,Number.isFinite(r.btc)?+(r.btc*100).toFixed(6):null);
+return [day,...vs.map(x=>Number.isFinite(x)?x:""),...(stable?[]:[partial(r)?"Preliminary":"Reported"])].join(",");
+});
+const link=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+[names.join(","),...lines].join("\r\n")],{type:"text/csv;charset=utf-8"}));
+link.href=url;link.download="SatsGarden_"+(stable?"Stablecoins":"ETF")+"_"+first+"_"+end+".csv";
+root.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+const book='<div class="dc-book '+(stable?"":"dc-funds")+'"><div class="dc-row dc-tabbar"><div><button type="button" data-dc-mode="days" aria-pressed="'+!state.summary+'">'+T("每日数据","Daily")+'</button><button type="button" data-dc-mode="summary" aria-pressed="'+!!state.summary+'">'+T("分项汇总","Summary")+'</button></div><button type="button" data-dc-export aria-label="'+T("导出区间每日数据 CSV（美元）","Download daily CSV (USD)")+'"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg> CSV</button></div>'+
+'<div class="dc-ledger" '+(state.summary?'hidden':'')+'><div class="dc-record dc-field"><span>'+perUnit+'</span>'+columns.map(k=>'<span>'+coins[k]+'</span>').join("")+'</div><div class="dc-sheet"></div>'+
+'<div class="dc-row dc-turn" '+(n<=batch?'hidden':'')+'><button type="button" data-dc-newer>‹ '+T("较新","Newer")+'</button><span data-dc-pages></span><button type="button" data-dc-older>'+T("更早","Older")+' ›</button></div></div>';
+box.innerHTML='<div class="dc" translate="no"><div class="dc-row dc-head"><h4>'+cfg.title+'</h4><div class="dc-ranges" role="group" aria-label="'+T("区间","Period")+'">'+cfg.ranges.map(r=>btn("n",r,r+T(" 日","D"),r===n,r>cfg.available)).join("")+'</div></div>'+
+(warning?'<div class="dc-warn" role="status">'+warning+'</div>':'')+
+'<div class="dc-row dc-stats"><div><span data-dc-label></span><b data-dc-value></b></div><div><span>'+cumulative+'</span><b class="'+tones(total)+'">'+signed(total)+(total==null?'':'<small>'+unit+'</small>')+'</b></div></div>'+
+'<div class="dc-layout"><div class="dc-plotbox"><div class="dc-row dc-picks"><div class="dc-assets" role="group" aria-label="'+T("筛选","Filter")+'">'+Object.keys(coins).map(k=>btn("key",k,coins[k],k===key,false)).join("")+'</div><span>'+unit+'</span></div>'+
+'<div class="dc-chart" tabindex="0" role="slider" aria-label="'+coins[key]+' · '+daily+'" aria-valuemin="1" aria-valuemax="'+n+'"></div>'+
+'<div class="dc-row dc-axis"><span>'+range+(stable?' UTC':T(' 美东',' ET'))+'</span><div><button type="button" data-dc-step="-1" aria-label="'+T("上一日","Previous")+'">‹</button><button type="button" data-dc-latest>'+T("最新","Latest")+'</button><button type="button" data-dc-step="1" aria-label="'+T("下一日","Next")+'">›</button></div></div></div>'+
+book+'<div class="dc-details" '+(!state.summary?'hidden':'')+'><div class="dc-grid dc-col"><span>'+T(stable?"币种":"基金",stable?"Asset":"Fund")+' · '+unit+'</span><span data-dc-day></span><span>'+cumulative+'</span></div>'+
+detailKeys.map(row).join("")+
+(stable?'<div class="dc-grid dc-btc"><span>BTC '+T("涨跌幅","return")+'</span><b data-dc-ret></b><b class="'+tones(m.totals.btc)+'">'+pct(m.totals.btc)+'</b></div>':'')+
+'</div></div></div>'+(cfg.alerts||"")+
+'<div class="dc-row dc-foot"><button type="button" data-dc-trend><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16V3m0 13h16M4 12l4-5 4 3 5-7"/></svg>'+T("累计走势","Cumulative")+'</button><button type="button" id="'+(stable?'scClassic':'efClassic')+'">'+T("更多周期","More")+'</button><button type="button" data-dc-info aria-expanded="'+state.help+'">ⓘ '+T("口径","Info")+'</button><button type="button" id="'+(stable?'stxRefBtn':'etfRefBtn')+'" '+(cfg.loading?'disabled':'')+'>'+cfg.refresh+(cfg.loading?T("更新中","Updating"):T("更新","Update"))+'</button></div>'+
+'<div class="dc-about" '+(state.help?'':'hidden')+'>'+terms+' '+T("CSV 金额以美元计。点选或横滑查看单日，右列固定为整个区间。缺失值显示 —。","CSV amounts in USD. Tap or scrub by day. The period column stays fixed. A dash marks missing data.")+'</div>'+
+(stable?'':'<div class="dc-credit"><a target="_blank" rel="noopener" href="https://www.tftc.io/bitcoin-etf-flows">TFTC · The Commoner Bitcoin ETF Tracker</a> (CC BY 4.0) · <a target="_blank" rel="noopener" href="https://farside.co.uk/btc/">Farside</a></div>')+'</div>';
+const root=box.querySelector(".dc"),q=s=>root.querySelector(s),graph=q(".dc-chart");
+let geo=null;
+function chart(){
+const w=graph.clientWidth||325,H=w>540?274:215,show=n<=7;
+const finite=vals.filter(Number.isFinite).map(v=>v/div);
+const lo=Math.min(0,...finite),hi=Math.max(0,...finite);
+const raw=(hi-lo)/4||1,mag=10**Math.floor(Math.log10(raw));
+const step=mag*([1,1.25,1.5,2,2.5,3,4,5,6,8,10,12,15,20].find(v=>Math.ceil(hi/(mag*v))-Math.floor(lo/(mag*v))<=4)||20);
+const high=hi===lo?1:Math.ceil(hi/step),low=hi===lo?-1:Math.floor(lo/step);
+const label=j=>String(+(j*step).toPrecision(5));
+const left=Math.min(58,Math.max(24,6.5*Math.max(...Array.from({length:high-low+1},(_,i)=>label(i+low).length))+8));
+const slot=(w-left-2)/n,bar=Math.min(40,slot*(show ? .59 : .72)),top=show?25:13,bottom=H-(show?25:14);
+const Y=v=>top+(high-v/step)*(bottom-top)/(high-low),zero=Y(0),X=i=>left+slot*(i+.5);
+const txt=(x,y,v,c,sz,anchor="middle",weight=500)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+c+'" font-size="'+sz+'" font-weight="'+weight+'">'+v+'</text>';
+const prefix=stable?"sd":"fd",colors=["var(--dc-up)","var(--dc-dn)"];
+let svg='<svg viewBox="0 0 '+w+' '+(H+31)+'" aria-hidden="true"><defs>'+["#10aa88","#ef6577"].map((c,i)=>'<linearGradient id="'+prefix+i+'" x1="0" x2="0" y1="'+i+'" y2="'+(1-i)+'"><stop stop-color="'+c+'"/><stop offset="1" stop-color="'+(i?"#fb94a3":"#42ccb1")+'"/></linearGradient>').join("")+'</defs>';
+svg+='<rect data-dc-halo y="2" width="'+(show?slot-1:Math.max(4,slot))+'" height="'+(H-4)+'" rx="'+(show?9:2)+'" fill="var(--dc-focus)"/>';
+for(let j=low;j<=high;j++){
+const y=Y(j*step);
+svg+='<path d="M'+left+' '+y+'H'+(w-2)+'" stroke="'+(j?'var(--dc-border)':'var(--dc-axis)')+'" '+(j?'stroke-dasharray="3 4"':'stroke-width="1.35"')+'/>'+txt(left-6,y+3.7,label(j),"var(--dc-muted)",10.5,"end");
+}
+const ticks=Math.min(n,show?n:w<320?4:w<550?5:8);
+const tickSet=new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(n-1)/(ticks-1))));
+vals.forEach((v,i)=>{
+const x=X(i),tint=!v?'var(--dc-muted)':colors[v>0?0:1],h=v?Math.abs(Y(v/div)-zero):0;
+if(v){
+const height=Math.max(.9,h),y=v>0?zero-height:zero,r=Math.min(4,bar*.2,height*.5);
+svg+='<rect data-dc-bar="'+i+'" x="'+(x-bar/2)+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="'+r+'" fill="url(#'+prefix+(v>0?0:1)+')"/>';
+}else if(!show){svg+='<circle cx="'+x+'" cy="'+zero+'" r="'+Math.min(2,slot*.4)+'" fill="'+(v==null?'var(--dc-bg)':'var(--dc-muted)')+'" stroke="var(--dc-muted)"/>'}
+if(show){
+const val=signed(v,true),size=Math.max(8,Math.min(12,(slot-1)/(Math.max(4,val.replace("&lt;","<").length)*.56)));
+svg+=txt(x,(v==null?zero:Y(v/div))+(v<0?15:-8),val,tint,size,"middle",650);
+}
+if(tickSet.has(i)){
+const narrow=show&&slot<39;
+const xx=narrow?x:Math.max(left+13,Math.min(w-18,x)),fs=show?11.5:11;
+svg+='<g data-dc-tick="'+i+'"><rect x="'+(xx-Math.min(22,slot*.49))+'" y="'+(H+2)+'" width="'+Math.min(44,slot*.98)+'" height="24" rx="7" fill="var(--dc-focus)"/>'+txt(xx,H+18,narrow?m.days[i].slice(-2):shortDate(m.days[i]),"var(--dc-muted)",fs)+'</g>';
+}
+});
+graph.innerHTML=svg+'</svg>';geo={left,slot,X};select(index);
+}
+function select(i){
+index=i;fillBook();state.selected=i===n-1?"":m.days[i];
+const r=m.values[i],value=r[key],day=shortDate(m.days[i]);
+q("[data-dc-label]").textContent=day+" · "+(key==="t"?daily+(partial(r)?T(" · 暂计"," · est."):""):coins[key]+T(" 单日"," net"));
+const hero=q("[data-dc-value]");hero.className=tones(value);hero.innerHTML=signed(value)+(value==null?"":"<small>"+unit+"</small>");
+q("[data-dc-day]").textContent=day+T(" 单日"," net");
+for(const k of detailKeys){
+const node=q('[data-dc-change="'+k+'"]');
+node.className=tones(r[k]);node.innerHTML=signed(r[k]);
+q('[data-dc-sub="'+k+'"]').innerHTML=stable?(r.cap?T("市值 ","Cap ")+(r.cap[k]/(E?1e6:1e8)).toLocaleString("en-US",{maximumFractionDigits:2})+T(" 亿"," M"):"—"):cfg.sub[k];
+}
+if(stable){q("[data-dc-ret]").textContent=pct(r.btc);q("[data-dc-ret]").className=tones(r.btc)}
+q("[data-dc-halo]").setAttribute("x",geo.X(i)-Math.max(4,geo.slot)/2);
+graph.querySelectorAll("[data-dc-tick]").forEach(g=>g.classList.toggle("dc-current",+g.dataset.dcTick===i));
+graph.querySelectorAll("[data-dc-bar]").forEach(g=>g.classList.toggle("dc-current",+g.dataset.dcBar===i));
+q("[data-dc-latest]").disabled=i===n-1;
+q('[data-dc-step="-1"]').disabled=i===0;q('[data-dc-step="1"]').disabled=i===n-1;
+graph.setAttribute("aria-valuenow",i+1);graph.setAttribute("aria-valuetext",m.days[i]+" "+coins[key]+" "+hero.textContent);
+}
+root.onclick=e=>{
+const b=e.target.closest("button");if(!b||b.disabled)return;
+if(b.id)return;
+e.stopPropagation();
+const d=b.dataset;
+if(d.dcMode){
+state.summary=d.dcMode==="summary";
+q(".dc-ledger").hidden=state.summary;q(".dc-details").hidden=!state.summary;
+root.querySelectorAll("[data-dc-mode]").forEach(el=>el.setAttribute("aria-pressed",String(el===b)));
+return;
+}
+if(b.hasAttribute("data-dc-export")){exportDaily();return}
+if(d.dcIndex!==undefined){select(Number(d.dcIndex));return}
+if(b.hasAttribute("data-dc-older")){select(n-1-(+q(".dc-sheet").dataset.page+1)*batch);return}
+if(b.hasAttribute("data-dc-newer")){select(n-1-(+q(".dc-sheet").dataset.page-1)*batch);return}
+if(d.dcStep){select(Math.max(0,Math.min(n-1,index+Number(d.dcStep))));return}
+if(b.hasAttribute("data-dc-latest")){select(n-1);return}
+if(b.hasAttribute("data-dc-info")){state.help=!state.help;b.setAttribute("aria-expanded",String(state.help));q(".dc-about").hidden=!state.help;return}
+if(b.hasAttribute("data-dc-trend")){cfg.trend();if(box.getBoundingClientRect().top<60)box.scrollIntoView({block:"start"});return}
+const next=d.dcRow||d.dcKey;
+if(next)state.key=d.dcRow&&next===key?"t":next;
+else if(d.dcN){state.n=+d.dcN;state.selected=""}else return;
+cfg.paint();const match=box.querySelector('[data-dc-'+(next?(d.dcRow?'row':'key'):'n')+'="'+(next||state.n)+'"]');if(match)match.focus({preventScroll:true});
+};
+dayGesture(graph,e=>{
+const r=graph.getBoundingClientRect();if(!r.width||!geo)return;
+const i=Math.min(n-1,Math.max(0,Math.floor((e.clientX-r.left-geo.left)/geo.slot)));
+if(index!==i)select(i);
+});
+graph.onkeydown=e=>{
+const i={Home:0,End:n-1,ArrowLeft:index-1,ArrowRight:index+1,ArrowDown:index-1,ArrowUp:index+1}[e.key];
+if(Number.isInteger(i)){e.preventDefault();select(Math.max(0,Math.min(n-1,i)))}
+};
+state.redraw=()=>{if(root.isConnected)chart()};chart();
+}
+window.__sgDailyFlow={paint:dailyCard,gesture:dayGesture};
+const sd={n:7,key:"t",selected:"",help:false,trend:false};
+function scDates(d,now){
 if(!d||!Array.isArray(d.days)||!d.u||!d.c)return null;
 const step=86400000,cut=Math.floor(now/step)*step,rows=new Map();
 let end=-Infinity;
@@ -7507,6 +5372,11 @@ rows.set(ts,{date,u,c,p:p>0&&Number.isFinite(p)?p:null});
 end=Math.max(end,ts);
 }
 if(!Number.isFinite(end))return null;
+return {step,cut,rows,end};
+}
+function scWindow(d,n,now){
+const data=scDates(d,now);if(!data)return null;
+const {step,cut,rows,end}=data;
 const start=end-n*step,first=rows.get(start);
 if(!first)return {short:true,last:rows.get(end).date};
 let gaps=0;
@@ -7581,11 +5451,12 @@ return svg;
 }
 function scSelect(idx){
 const m=sc.model;if(!m||m.short||!m.geo||!$("scMarker"))return;
+if(idx<=0)idx=m.pts.findIndex((v,i)=>i>0&&v);
 const r=m.pts[idx];if(!r)return;
 const g=m.geo,X=g.x(idx),k=sc.coin,amount=r[k],code=k==="u"?"USDT":k==="c"?"USDC":scText("两币合计","Combined");
 sc.day=idx===m.pts.length-1?"":r.date;
 const unit=scText("亿美元","USD M");
-$("scTitle").textContent=code+" · "+idx+scText(" 日变化","D change");
+$("scTitle").textContent=code+" · "+idx+scText(" 日累计","D total");
 $("scAmount").className="sc-main "+scTone(amount);
 $("scAmount").innerHTML=scNum(amount,true)+"<small>"+unit+"</small>";
 $("scBTC").textContent=pct(r.btc);
@@ -7621,7 +5492,7 @@ let body="";
 if(m&&!m.short){
 body='<div class="sc-hero sc-row"><div><div class="sc-muted" id="scTitle"></div><div class="sc-main" id="scAmount"></div></div><div><div class="sc-muted">'+t("同期 BTC","BTC return")+'</div><b id="scBTC"></b></div></div>'+
 '<div class="sc-body"><div><div class="sc-legend" role="group" aria-label="'+t("币种筛选","Asset")+'">'+coins+'</div>'+
-'<div id="scGraph" class="sc-graph" role="slider" aria-label="'+t("按日期查看累计市值变化","Cumulative change by date")+'" aria-valuemin="0" aria-valuemax="'+sc.days+'" tabindex="0">'+scChart(m)+'</div>'+
+'<div id="scGraph" class="sc-graph" role="slider" aria-label="'+t("按日期查看累计市值变化","Cumulative change by date")+'" aria-valuemin="1" aria-valuemax="'+sc.days+'" tabindex="0">'+scChart(m)+'</div>'+
 '<div class="sc-row sc-date"><span id="scDate"></span><button type="button" id="scEnd">'+t("回到期末","Latest")+'</button></div></div>'+
 '<div class="sc-detail">'+line("u","USDT")+line("c","USDC")+'<div id="scHint" class="sc-hint"></div></div></div>'+
 (m.gaps?'<div class="sc-warning">'+t("缺少 "+m.gaps+" 天的共同数据，图中保留断点。",m.gaps+" missing days shown as gaps.")+'</div>':"");
@@ -7643,8 +5514,7 @@ const r=g.getBoundingClientRect(),geo=m.geo;if(!r.width)return;
 const i=Math.round(((e.clientX-r.left)*geo.W/r.width-geo.L)*sc.days/(geo.R-geo.L));
 scSelect(Math.min(sc.days,Math.max(i,0)));
 }
-g.onpointerdown=function(e){if(!e.isPrimary||e.button!==0)return;g.setPointerCapture(e.pointerId);pick(e)};
-g.onpointermove=function(e){if(g.hasPointerCapture(e.pointerId))pick(e)};
+dayGesture(g,pick);
 g.onkeydown=function(e){
 const s=e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:e.key==="ArrowRight"||e.key==="ArrowUp"?1:0;
 if(s){let i=scIndex(m)+s;while(i>=0&&i<m.pts.length&&!m.pts[i])i+=s;scSelect(i)}
@@ -7686,7 +5556,20 @@ var alertHtml=alerts.length?alerts.map(function(a){
 var col=a.dir==="up"?"#2e8b63":"#c95b5b";
 return '<div class="stx-alert" style="--c:'+col+'"><b>'+a.tag+'</b><span>'+a.msg+'</span></div>';
 }).join(""):"";
-if(!sc.classic){scPaint(box,alertHtml,refreshIcon);return}
+if(!sc.classic){
+const dm=sd.trend?null:scPerDay(D,sd.n,Date.now());
+if(dm&&box.querySelector){
+chartMap=null;sc.model=null;
+dailyCard(box,sd,dm,{stable:true,title:scText("稳定币市值","Stablecoin caps"),names:{t:scText("合计","Total"),u:"USDT",c:"USDC"},
+icon:scIcon,ranges:[7,30,180],available:Infinity,alerts:alertHtml,refresh:refreshIcon,loading:loading||loading12,
+warning:staleMsg||(dm.stale?scText("日线已滞后","Delayed data"):""),paint:render,
+trend:()=>{sd.trend=true;sc.days=sd.n;sc.coin=sd.key;sc.day="";render()}});
+}else{
+scPaint(box,alertHtml,refreshIcon);
+if(sd.trend)box.insertAdjacentHTML("afterbegin",'<button class="dc-back" id="sdBack" type="button">‹ '+scText("返回单日柱状图","Daily bars")+'</button>');
+}
+return
+}
 var heroVal="—",heroCls="",pillCls="flat",pillTxt=E?"Unavailable":"暂无数据",supPctTxt="—",supPctCls="",btcPctTxt="—",btcPctCls="";
 if(res.ok){
 heroVal=b$(res.dSup,true);
@@ -7725,7 +5608,7 @@ chartHtml='<div class="stx-unavail"><span>'+unMsg+'</span>'+((!loading&&!loading
 var capVal=res.ok?b$(res.cap):((D&&D.days&&D.days.length)?b$(sel==="u"?D.u[D.u.length-1]:(sel==="c"?D.c[D.c.length-1]:D.u[D.u.length-1]+D.c[D.c.length-1])):"—");
 var capLbl=sel==="u"?(E?"USDT Market Cap":"USDT 总市值"):(sel==="c"?(E?"USDC Market Cap":"USDC 总市值"):(E?"Stablecoin Market Cap":"稳定币总市值"));
 var footHtml='<div class="stx-foot-bar"><span>'+capLbl+'</span><b>'+capVal+'</b></div>';
-box.innerHTML='<div class="sc-back">'+scAction("scReturn",'<path d="m10 5-7 7 7 7M4 12h16"/>',E?"Back to comparison":"返回双线对比")+'</div>'+headHtml+coinRow+winRow+alertHtml+heroHtml+chartHtml+footHtml;
+box.innerHTML='<div class="sc-back">'+scAction("scReturn",'<path d="m10 5-7 7 7 7M4 12h16"/>',E?"Back to overview":"返回概览")+'</div>'+headHtml+coinRow+winRow+alertHtml+heroHtml+chartHtml+footHtml;
 if(res.ok)drawChart(res);
 }
 function init(){
@@ -7734,11 +5617,12 @@ box.addEventListener("click",function(e){
 const button=e.target.closest&&e.target.closest("button");
 if(button){
 const id=button.id;
+if(id==="sdBack"){sd.trend=false;sd.key=sc.coin;sd.n=sc.days;sd.selected="";render();return}
 if(id==="scInfo"){sc.expanded=!sc.expanded;button.setAttribute("aria-expanded",String(sc.expanded));$("scInfoPanel").hidden=!sc.expanded;return}
 if(id==="scEnd"){scSelect(sc.days);return}
 if(id==="scClassic"||id==="scReturn"){
 sc.classic=id==="scClassic";
-if(sc.classic){sel=sc.coin;win=sc.days===180?"30d":sc.days+"d";hover=-1}
+if(sc.classic){sel=sd.trend?sc.coin:sd.key;win=(sd.trend?sc.days:sd.n)===7?"7d":"30d";hover=-1}
 render();
 if(box.getBoundingClientRect().top<0)box.scrollIntoView({block:"start"});
 return
@@ -7788,10 +5672,10 @@ io.observe(box.closest("details")||box);
 setInterval(function(){if(started&&document.visibilityState==="visible")load12(false)},5*60*1000);
 document.addEventListener("visibilitychange",function(){if(started&&document.visibilityState==="visible")load12(false)});
 var rt=0;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(chartMap)drawChart(chartMap.res)},150)},{passive:true});
-if("ResizeObserver" in window){var lastW=0;new ResizeObserver(function(){var w=box.clientWidth;if(w&&w!==lastW){lastW=w;if(chartMap)drawChart(chartMap.res);else if(!sc.classic&&sc.model&&!sc.model.short&&$("scGraph")){$("scGraph").innerHTML=scChart(sc.model);scSelect(scIndex(sc.model))}}}).observe(box)}
+if("ResizeObserver" in window){var lastW=0;new ResizeObserver(function(){var w=box.clientWidth;if(w&&w!==lastW){lastW=w;if(chartMap)drawChart(chartMap.res);else if(!sc.classic&&!sd.trend&&sd.redraw)requestAnimationFrame(sd.redraw);else if(!sc.classic&&sc.model&&!sc.model.short&&$("scGraph")){$("scGraph").innerHTML=scChart(sc.model);scSelect(scIndex(sc.model))}}}).observe(box)}
 window.addEventListener("themechange",function(){render()});
 window.addEventListener("langchange",function(){render()});
-window.__sgStableX={scWindow:scWindow,WINS:WINS,computeDailyWindow:computeDailyWindow,compute12hWindow:compute12hWindow,detectAnomalies:detectAnomalies,sampleIndices:sampleIndices};
+window.__sgStableX={scPerDay:scPerDay,scWindow:scWindow,WINS:WINS,computeDailyWindow:computeDailyWindow,compute12hWindow:compute12hWindow,detectAnomalies:detectAnomalies,sampleIndices:sampleIndices};
 render();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
@@ -7812,7 +5696,6 @@ function fmtB(v,sign){if(!isFinite(v))return "--";var a=Math.abs(v),s=v<0?"−":
 function fmtPct(v,dec){if(!isFinite(v))return "--";var d=dec==null?2:dec;return (v>0?"+":(v<0?"−":""))+Math.abs(v*100).toFixed(d)+"%"}
 function fmtCorr(v){return isFinite(v)?(v>=0?"+":"−")+Math.abs(v).toFixed(3):"--"}
 function fmtSls(v){return isFinite(v)?fmtSignedUsd(v,0)+" / $1B":"N/A"}
-// --- Pure deterministic calculation engine (exposed via window.__sgSLS) ---
 function pearson(xs,ys){
 var n=Math.min(xs.length,ys.length);if(n<5)return NaN;
 var mx=0,my=0,i;for(i=0;i<n;i++){mx+=xs[i];my+=ys[i]}mx/=n;my/=n;
@@ -7929,7 +5812,6 @@ if(isFinite(rx)&&isFinite(ry)){xs.push(rx);ys.push(ry)}
 }
 leads[lag]=pearson(xs,ys);
 });
-// Strict causal out-of-sample (OOS) expanding-window validation (j + horizon <= i)
 var horizon=7,minTrain=365;
 var sumX=0,sumY=0,sumXX=0,sumXY=0,cntTr=0,nextJ=win;
 var sseM=0,sseB=0,dirM=0,dirB=0,oosN=0;
@@ -7985,7 +5867,6 @@ return {valid:true,outOfRange:true,price:simPrice,pct:pct,message:"超出线性�
 }
 return {valid:true,outOfRange:false,price:simPrice,pct:pct,message:"",warning:warn};
 }
-// --- Data fetching, site BTC reuse, VPS precompute sync, Safari CORS-safe ---
 function readCache(){try{var c=JSON.parse(localStorage.getItem(LS_KEY)||"null");return (c&&c.data&&Array.isArray(c.data.days)&&Array.isArray(c.data.u)&&Array.isArray(c.data.c)&&c.data.days.length>=60)?c:null}catch(e){return null}}
 function writeCache(data,ts){try{localStorage.setItem(LS_KEY,JSON.stringify({ts:ts||Date.now(),data:data}))}catch(e){}}
 function getJson(url,ms){return typeof tryFetch==="function"?tryFetch(url,ms||20000):fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
@@ -8264,7 +6145,6 @@ var lat=st7.latest,mmdd=lat.day.slice(5);
 var scopeLbl=state.scope==="usdt_usdc"?"USDT + USDC 合计市值":(state.scope==="usdt"?"USDT 流通市值":(state.scope==="usdc"?"USDC 流通市值":"全球稳定币总市值"));
 if(sub)sub.innerHTML=scopeLbl+" · "+(state.stale?'<span class="sls-stale-dot">滞后 · '+mmdd+'</span>':mmdd);
 $("slsCapVal").textContent=fmtB(lat.sc,false);
-// Core Sensitivity Multiplier (7D primary; fallback display note if 7D N/A)
 var sens=classifySensitivity(lat.mult,st7.multThresholds);
 var sv=$("slsSensVal"),sb=$("slsSensBadge"),ptr=$("slsPointer");
 if(lat.mult===null||!isFinite(lat.mult)){
@@ -8278,7 +6158,6 @@ sb.textContent=sens.label;
 sb.className="sls-badge "+sens.cls;
 if(ptr)ptr.style.left=sens.posPct.toFixed(1)+"%";
 }
-// Fixed 3-period comparison table (7D / 30D / 180D)
 var cmpRows=[["7天",st7&&st7.latest],["30天",st30&&st30.latest],["6个月",st180&&st180.latest]];
 var tbody=$("slsCmpBody");
 if(tbody){
@@ -8289,7 +6168,6 @@ var scCls=r.dSc>=0?"sls-pos":"sls-neg",btcCls=r.btcPct>=0?"sls-pos":"sls-neg";
 return "<tr><td>"+lbl+"</td><td><span class='sls-cell-main "+scCls+"'>"+fmtB(r.dSc,true)+"</span><span class='sls-cell-sub'>"+fmtPct(r.scPct,2)+"</span></td><td><span class='sls-cell-main "+btcCls+"'>"+fmtPct(r.btcPct,2)+"</span></td></tr>";
 }).join("");
 }
-// USDT / USDC separate breakdown (always visible at a glance)
 var fillSplit=function(scKey,capId,d7Id,d30Id){
 var s7=getStats(scKey,7),s30=getStats(scKey,30);
 var capEl=$(capId),e7=$(d7Id),e30=$(d30Id);
@@ -8304,9 +6182,7 @@ e30.className=s30.latest.dSc>=0?"sls-pos":"sls-neg";
 };
 fillSplit("usdt","slsUsdtCap","slsUsdt7","slsUsdt30");
 fillSplit("usdc","slsUsdcCap","slsUsdc7","slsUsdc30");
-// Auto market interpretation
 $("slsReadText").textContent=buildMarketInterpretation(st7.latest,st30&&st30.latest,st180&&st180.latest,sens);
-// Advanced analysis section
 if(stAdv&&stAdv.latest){
 $("slsRawVal").textContent=fmtSls(stAdv.latest.sls);
 var pctTxt=isFinite(stAdv.curPctRank)?Math.round(stAdv.curPctRank*100)+"% 分位":"N/A";
@@ -8436,15 +6312,14 @@ var LADDER_PCTS=[0.50,0.30,0.20,0.10,0.05,-0.05,-0.10,-0.20,-0.30,-0.50];
 var state={
 spot:0,termCurve:[],hvMap:{},polyMarkets:[],
 sourceKind:"none",sourceLabel:"",updatedTs:0,stale:false,staleMsg:"",
-days:30,customDate:"",targetPrice:null,userEditedTarget:false,loading:false,retryCount:0
+days:30,customDate:"",targetPrice:null,userEditedTarget:false,loading:false,retryCount:0,liveFetched:false
 };
 function $(id){return document.getElementById(id)}
+function en(){return typeof window!=="undefined"&&window.BTC_LANG==="en"}
 function getJson(url,ms){return typeof tryFetch==="function"?tryFetch(url,ms||15000):fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 function fmtUsd(v,dec){if(!isFinite(v))return "--";return "$"+v.toLocaleString("en-US",{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0})}
 function fmtPctSigned(v){if(!isFinite(v))return "--";return (v>0?"+":(v<0?"−":""))+Math.abs(v*100).toFixed(2)+"%"}
 function fmtProb(p){if(!isFinite(p))return "--";var pct=Math.max(0,Math.min(100,p*100));return pct>=99.95?"99.9%":(pct>0&&pct<0.1?"<0.1%":pct.toFixed(1)+"%")}
-// --- Pure Mathematical Core (exposed via window.__sgPriceProb for strict unit testing) ---
-// Standard Normal CDF (Abramowitz & Stegun 7.1.26, max error < 1.5e-7)
 function normCdf(x){
 if(x<-8)return 0;if(x>8)return 1;
 var sign=x<0?-1:1,ax=Math.abs(x)/Math.SQRT2;
@@ -8452,11 +6327,6 @@ var t=1/(1+0.3275911*ax);
 var erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-ax*ax);
 return 0.5*(1+sign*erf);
 }
-// Exact First Passage (One-Touch) Probability under GBM with drift mu = -0.5 * sigma^2
-// Guarantees:
-//   1. Strictly > terminal N(d2) (never substitutes Delta or N(d2))
-//   2. Strictly non-decreasing in total variance V = sigma^2 * T (and thus in T)
-//   3. Strictly non-increasing in |ln(K/S0)| for same direction
 function firstPassageProb(spot,target,days,sigmaAnnual){
 if(!(spot>0)||!(target>0)||!(days>0)||!(sigmaAnnual>0))return NaN;
 if(Math.abs(target-spot)/spot<1e-9)return 1;
@@ -8470,13 +6340,11 @@ p=normCdf(d1)+(spot/target)*normCdf(d2);
 }else{
 var m=Math.log(spot/target);
 var e1=(-m+0.5*varT)/sT,e2=(-m-0.5*varT)/sT;
-// Note: exp(-2*mu*m/sigma^2) = exp(+m) = spot/target; guard overflow via log-space if needed
 var term2=e2<-7?0:(spot/target)*normCdf(e2);
 p=normCdf(e1)+term2;
 }
 return Math.max(0,Math.min(1,p));
 }
-// Build arbitrage-free monotone total-variance term curve from Deribit option summaries
 function buildDeribitTermCurve(summaries,nowMs){
 if(!Array.isArray(summaries)||!summaries.length)return [];
 var now=nowMs||Date.now(),byExp={};
@@ -8497,14 +6365,12 @@ byExp[k].opts.push({strike:+m[4],iv:iv/100,oi:+r.open_interest||0});
 var curve=[];
 Object.keys(byExp).forEach(function(k){
 var g=byExp[k];if(g.opts.length<2)return;
-// Pick ATM IV (average of up to 2 strikes closest to underlying)
 g.opts.sort(function(a,b){return Math.abs(a.strike-g.und)-Math.abs(b.strike-g.und)});
 var atmIv=g.opts.length>=2?(g.opts[0].iv+g.opts[1].iv)/2:g.opts[0].iv;
 var T=g.days/365;
 curve.push({days:g.days,atmIv:atmIv,totalVar:atmIv*atmIv*T,opts:g.opts.slice(0,40)});
 });
 curve.sort(function(a,b){return a.days-b.days});
-// Enforce non-decreasing total variance (eliminates stale calendar arbitrage & guarantees time-monotonicity)
 var maxV=0;
 for(var j=0;j<curve.length;j++){
 if(curve[j].totalVar<maxV){
@@ -8516,17 +6382,14 @@ maxV=curve[j].totalVar;
 }
 return curve;
 }
-// Interpolate annualized IV for any target horizon (days) using monotone total variance V(T)
 function interpolateTermIv(termCurve,days){
 if(!termCurve||!termCurve.length||!(days>0))return NaN;
 var T=days/365;
 if(days<=termCurve[0].days){
-// Scale total variance proportionally below shortest expiry (keeps V(T) strictly increasing from 0)
 return termCurve[0].atmIv;
 }
 var last=termCurve[termCurve.length-1];
 if(days>=last.days){
-// Extrapolate with constant forward variance rate beyond longest expiry
 var vExt=last.totalVar+last.atmIv*last.atmIv*(T-last.days/365);
 return Math.sqrt(vExt/T);
 }
@@ -8540,7 +6403,6 @@ return Math.sqrt(Math.max(1e-8,vInterp)/T);
 }
 return last.atmIv;
 }
-// Historical realized volatility fallback from daily BTC closes (annualized sqrt(365))
 function computeRealizedVol(prices,lookbackDays){
 if(!Array.isArray(prices)||prices.length<15)return NaN;
 var win=Math.min(prices.length-1,Math.max(14,lookbackDays||60));
@@ -8554,13 +6416,11 @@ var mean=rets.reduce(function(a,b){return a+b},0)/rets.length;
 var sq=rets.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/(rets.length-1);
 return Math.sqrt(sq*365);
 }
-// Round dynamic target price cleanly based on magnitude
 function niceTargetPrice(raw){
 if(!(raw>0))return 1;
 var step=raw>=50000?1000:(raw>=10000?500:(raw>=1000?100:10));
 return Math.max(step,Math.round(raw/step)*step);
 }
-// Generate dynamic ±5%, ±10%, ±20%, ±30%, ±50% ladder with guaranteed directional monotonicity
 function buildLadder(spot,days,sigma){
 if(!(spot>0)||!(days>0)||!(sigma>0))return [];
 var rows=LADDER_PCTS.map(function(pct){
@@ -8571,16 +6431,16 @@ return {pct:pct,price:price,dir:pct>0?"up":"dn",prob:prob};
 return rows;
 }
 function getActiveSigma(days){
+var E=en();
 if(state.termCurve&&state.termCurve.length){
 var iv=interpolateTermIv(state.termCurve,days);
-if(isFinite(iv)&&iv>0)return {sigma:iv,kind:"opt",label:"期权模型估算 · Deribit IV"};
+if(isFinite(iv)&&iv>0)return {sigma:iv,kind:"opt",label:E?"Options-implied · Deribit IV":"期权模型估算 · Deribit IV"};
 }
 var hvKey=days<=14?"30":(days<=60?"60":(days<=150?"90":"180"));
 var hv=state.hvMap[hvKey]||state.hvMap["60"]||state.hvMap["90"];
-if(isFinite(hv)&&hv>0)return {sigma:hv,kind:"hv",label:"历史波动率估算（备用）"};
-return {sigma:NaN,kind:"none",label:"数据不足"};
+if(isFinite(hv)&&hv>0)return {sigma:hv,kind:"hv",label:E?"Realized volatility (fallback)":"历史波动率估算（备用）"};
+return {sigma:NaN,kind:"none",label:E?"Insufficient data":"数据不足"};
 }
-// Optional Polymarket matching (ONLY when exact target price within ±2%, same direction & close expiry)
 function matchPolymarket(target,dir,days){
 if(!state.polyMarkets||!state.polyMarkets.length||!(target>0))return null;
 var deadlineMs=Date.now()+days*86400000;
@@ -8593,7 +6453,6 @@ return pm;
 }
 return null;
 }
-// --- Data Fetching, Caching, Retry & Fallback ---
 function readCache(){try{var c=JSON.parse(localStorage.getItem(LS_KEY)||"null");return (c&&c.spot>0)?c:null}catch(e){return null}}
 function writeCache(){
 try{
@@ -8665,7 +6524,8 @@ return out;
 async function refreshData(force){
 if(state.loading)return;
 state.loading=true;
-var tag=$("ppSrcTag");if(tag&&!state.spot)tag.textContent="加载中…";
+var E=en();
+var tag=$("ppSrcTag");if(tag&&!state.spot)tag.textContent=E?"Loading…":"加载中…";
 try{
 var [idxRes,optRes,hvMap,polyRes]=await Promise.all([
 getJson("https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd",12000).catch(function(){return null}),
@@ -8687,9 +6547,10 @@ state.stale=false;state.staleMsg="";
 }else{
 state.termCurve=[];
 state.sourceKind="hv";
-state.stale=false;state.staleMsg="Deribit 期权接口暂不可用，已切换至本站 BTC 历史波动率备用模型。";
+state.stale=false;state.staleMsg=en()?"Deribit options API unavailable; switched to local BTC realized volatility fallback.":"Deribit 期权接口暂不可用，已切换至本站 BTC 历史波动率备用模型。";
 }
 state.updatedTs=Date.now();
+state.liveFetched=true;
 state.retryCount=0;
 if(!state.userEditedTarget||!(state.targetPrice>0)){
 state.targetPrice=niceTargetPrice(state.spot*0.8);
@@ -8700,7 +6561,7 @@ writeCache();
 throw new Error("no live spot or vol");
 }
 }catch(e){
-var c=readCache();
+var c=readCache(),E2=en();
 if(state.spot>0||c){
 if(!state.spot&&c){
 state.spot=c.spot;state.termCurve=c.termCurve||[];state.hvMap=c.hvMap||{};
@@ -8708,10 +6569,10 @@ state.sourceKind=c.sourceKind||"hv";state.updatedTs=c.updatedTs||0;
 if(!state.targetPrice){state.targetPrice=niceTargetPrice(state.spot*0.8);var inp=$("ppTargetInput");if(inp)inp.value=state.targetPrice}
 }
 state.stale=true;
-state.staleMsg="行情或期权接口请求失败，已保留上次有效数据（数据已过期）。";
+state.staleMsg=E2?"Quote or options request failed; showing last valid data (stale).":"行情或期权接口请求失败，已保留上次有效数据（数据已过期）。";
 }else{
 state.stale=true;
-state.staleMsg="暂无法获取实时价格与波动率数据，点按「更新」重试。";
+state.staleMsg=E2?"Unable to fetch live spot and volatility data; tap Update to retry.":"暂无法获取实时价格与波动率数据，点按「更新」重试。";
 }
 }finally{
 state.loading=false;
@@ -8719,7 +6580,7 @@ render();
 }
 }
 function fmtTime(ts){
-if(!ts)return "尚未更新";
+if(!ts)return en()?"Not updated yet":"尚未更新";
 var d=new Date(ts);
 return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
 }
@@ -8727,6 +6588,7 @@ function deadlineStr(days){
 return new Date(Date.now()+days*86400000).toISOString().slice(0,10);
 }
 function render(){
+var E=en();
 var ms2=mainState();
 var spot=state.spot||((ms2&&+ms2.price>0)?+ms2.price:0);
 var staleBar=$("ppStaleBar");
@@ -8738,23 +6600,25 @@ $("ppSpotVal").textContent=spot>0?fmtUsd(spot,2):"--";
 var volInfo=getActiveSigma(state.days);
 var tag=$("ppSrcTag");
 if(tag){
-if(state.stale){tag.textContent="数据已过期";tag.className="pp-src-tag stale"}
-else if(volInfo.kind==="opt"){tag.textContent="期权模型估算";tag.className="pp-src-tag opt"}
-else if(volInfo.kind==="hv"){tag.textContent="历史波动率备用";tag.className="pp-src-tag hv"}
-else{tag.textContent="等待数据";tag.className="pp-src-tag"}
+if(state.stale){tag.textContent=E?"Stale data":"数据已过期";tag.className="pp-src-tag stale"}
+else if(volInfo.kind==="opt"){tag.textContent=E?"Options model":"期权模型估算";tag.className="pp-src-tag opt"}
+else if(volInfo.kind==="hv"){tag.textContent=E?"Realized vol fallback":"历史波动率备用";tag.className="pp-src-tag hv"}
+else{tag.textContent=E?"Waiting for data":"等待数据";tag.className="pp-src-tag"}
 }
 var days=state.days,target=state.targetPrice;
 var dl=deadlineStr(days);
-$("ppLadderSub").textContent="未来 "+Math.round(days)+" 天内触及";
+$("ppLadderSub").textContent=E?("Touch within "+Math.round(days)+" days"):("未来 "+Math.round(days)+" 天内触及");
 var descEl=$("ppResDesc"),probEl=$("ppResProb"),pctEl=$("ppResPct"),fillEl=$("ppResFill"),subEl=$("ppResSub"),polyRow=$("ppPolyRow");
 if(!(spot>0)||!(volInfo.sigma>0)){
-descEl.textContent="等待实时价格与波动率数据…";
+descEl.textContent=E?"Waiting for live price and volatility data…":"等待实时价格与波动率数据…";
+subEl.textContent=E?"First-passage probability (First Passage) · Not option Delta":"首次触及概率（First Passage）· 非期权 Delta";
 probEl.textContent="--";probEl.className="pp-res-prob neu num";
 pctEl.textContent="--";pctEl.className="pp-res-pct num";
 fillEl.style.width="0%";fillEl.className="pp-res-fill neu";
 if(polyRow)polyRow.className="pp-poly-row";
 }else if(!(target>0)||!isFinite(target)){
-descEl.textContent="请输入大于 0 的有效目标价格";
+descEl.textContent=E?"Enter a valid target price greater than 0":"请输入大于 0 的有效目标价格";
+subEl.textContent=E?"First-passage probability (First Passage) · Not option Delta":"首次触及概率（First Passage）· 非期权 Delta";
 probEl.textContent="--";probEl.className="pp-res-prob neu num";
 pctEl.textContent="--";pctEl.className="pp-res-pct num";
 fillEl.style.width="0%";fillEl.className="pp-res-fill neu";
@@ -8762,19 +6626,26 @@ if(polyRow)polyRow.className="pp-poly-row";
 }else{
 var isUp=target>=spot,dir=isUp?"up":"dn",chg=(target-spot)/spot;
 var prob=firstPassageProb(spot,target,days,volInfo.sigma);
+if(E){
+var enAct=Math.abs(chg)<1e-4?"holding spot ":(isUp?"rising to touch ":"dropping to touch ");
+descEl.textContent="Probability of "+enAct+fmtUsd(target,0)+" within "+Math.round(days)+" days";
+}else{
 var actTxt=Math.abs(chg)<1e-4?"维持现价":(isUp?"上涨触及 ":"下跌触及 ");
 descEl.textContent="未来 "+Math.round(days)+" 天内"+actTxt+fmtUsd(target,0)+" 的概率";
+}
 probEl.textContent=fmtProb(prob);
 probEl.className="pp-res-prob num "+(Math.abs(chg)<1e-4?"neu":dir);
 pctEl.textContent=fmtPctSigned(chg);
 pctEl.className="pp-res-pct num "+(Math.abs(chg)<1e-4?"":dir);
 fillEl.style.width=Math.max(2,Math.min(100,prob*100)).toFixed(1)+"%";
 fillEl.className="pp-res-fill "+(Math.abs(chg)<1e-4?"neu":dir);
-subEl.textContent="首次触及概率（First Passage）· "+(volInfo.kind==="opt"?"期权 IV ":"历史波动率 ")+(volInfo.sigma*100).toFixed(1)+"% · 截止 "+dl+" UTC";
+subEl.textContent=E
+?("First-passage probability (First Passage) · "+(volInfo.kind==="opt"?"Implied vol ":"Realized vol ")+(volInfo.sigma*100).toFixed(1)+"% · Through "+dl+" UTC")
+:("首次触及概率（First Passage）· "+(volInfo.kind==="opt"?"期权 IV ":"历史波动率 ")+(volInfo.sigma*100).toFixed(1)+"% · 截止 "+dl+" UTC");
 var pm=matchPolymarket(target,dir,days);
 if(polyRow){
 if(pm){
-$("ppPolyLabel").textContent="Polymarket 同条件市场合约";
+$("ppPolyLabel").textContent=E?"Polymarket matching contract":"Polymarket 同条件市场合约";
 $("ppPolyVal").textContent=fmtProb(pm.prob);
 polyRow.className="pp-poly-row show";
 }else{
@@ -8782,7 +6653,6 @@ polyRow.className="pp-poly-row";
 }
 }
 }
-// Dynamic ladder (±5%, ±10%, ±20%, ±30%, ±50%)
 var ladEl=$("ppLadder");
 if(ladEl&&spot>0&&volInfo.sigma>0){
 var rows=buildLadder(spot,days,volInfo.sigma);
@@ -8797,11 +6667,15 @@ return '<button type="button" class="pp-row'+(isAct?" active":"")+'" data-p="'+r
 '<span class="pp-row-v">'+fmtProb(r.prob)+'</span>'+
 '</button>';
 };
-var spotDiv='<div class="pp-spot-div"><b>'+fmtUsd(spot,0)+'</b><span>当前现价</span></div>';
+var spotDiv='<div class="pp-spot-div"><b>'+fmtUsd(spot,0)+'</b><span>'+(E?"Current spot":"当前现价")+'</span></div>';
 ladEl.innerHTML=upRows.map(renderRow).join("")+spotDiv+dnRows.map(renderRow).join("");
 }
-$("ppFootMeta").textContent=volInfo.label+(volInfo.sigma>0?" · 波动率 "+(volInfo.sigma*100).toFixed(1)+"%":"")+" · 截止 "+dl+" UTC";
-$("ppFootTime").textContent=(state.stale?"已过期 · ":"更新于 ")+fmtTime(state.updatedTs);
+$("ppFootMeta").textContent=E
+?(volInfo.label+(volInfo.sigma>0?" · Vol "+(volInfo.sigma*100).toFixed(1)+"%":"")+" · Through "+dl+" UTC")
+:(volInfo.label+(volInfo.sigma>0?" · 波动率 "+(volInfo.sigma*100).toFixed(1)+"%":"")+" · 截止 "+dl+" UTC");
+$("ppFootTime").textContent=E
+?((state.stale?"Stale · ":(state.updatedTs?"Updated ":""))+fmtTime(state.updatedTs))
+:((state.stale?"已过期 · ":"更新于 ")+fmtTime(state.updatedTs));
 }
 function bind(){
 var refBtn=$("ppRefreshBtn");
@@ -8858,10 +6732,25 @@ if(tgtInp)tgtInp.value=state.targetPrice;
 render();
 }
 });
-// 60-second visibility-guarded auto-refresh
+if(typeof window!=="undefined"&&window.addEventListener){
+window.addEventListener("tab-navigation",maybeAutoRefresh);
+}
+if(document.addEventListener){
+document.addEventListener("visibilitychange",maybeAutoRefresh);
+}
 setInterval(function(){
-if(document.visibilityState==="visible")refreshData(false);
+if(isValueTabVisible())refreshData(false);
 },REFRESH_MS);
+}
+function isValueTabVisible(){
+var de=document.documentElement;
+var tab=(de&&de.dataset&&de.dataset.tab)||"now";
+return tab==="value"&&document.visibilityState!=="hidden";
+}
+function maybeAutoRefresh(){
+if(isValueTabVisible()&&(!state.liveFetched||!state.updatedTs||Date.now()-state.updatedTs>=REFRESH_MS)){
+refreshData(false);
+}
 }
 window.__sgPriceProb={
 normCdf:normCdf,
@@ -8873,8 +6762,29 @@ buildLadder:buildLadder,
 niceTargetPrice:niceTargetPrice,
 refresh:function(){return refreshData(true)}
 };
+function localizeStatic(){
+if(!en())return;
+var card=$("priceProbCard");if(!card)return;
+card.setAttribute("aria-label","Price Probability Analysis");
+var t=card.querySelector(".pp-title");if(t)t.textContent="Price Probability Analysis";
+var rb=$("ppRefreshBtn");if(rb)rb.textContent="Update";
+var sl=card.querySelector(".pp-spot-lbl");if(sl)sl.textContent="BTC Live Spot";
+var ps=$("ppPeriods");
+if(ps){
+ps.setAttribute("aria-label","Forecast horizon");
+var pMap={"7":"7D","30":"30D","90":"90D","180":"180D","365":"1Y","custom":"Custom"};
+ps.querySelectorAll("button[data-days]").forEach(function(b){var k=b.getAttribute("data-days");if(pMap[k])b.textContent=pMap[k]});
+}
+var dr=$("ppDateRow");if(dr){var dl=dr.querySelector("label");if(dl)dl.textContent="Target date (UTC)"}
+var di=$("ppDateInput");if(di)di.setAttribute("aria-label","Custom target date");
+var il=card.querySelector(".pp-input-lbl");if(il)il.textContent="Custom target price (USD)";
+var ti=$("ppTargetInput");if(ti){ti.placeholder="Enter target price";ti.setAttribute("aria-label","Target price")}
+var lt=card.querySelector(".pp-ladder-title");if(lt)lt.textContent="Touch probability ladder";
+var pl=$("ppPolyLabel");if(pl)pl.textContent="Polymarket contract";
+}
 function init(){
 if(!$("priceProbCard"))return;
+localizeStatic();
 var c=readCache();
 if(c){
 state.spot=c.spot;state.termCurve=c.termCurve||[];state.hvMap=c.hvMap||{};
@@ -8884,7 +6794,7 @@ var inp=$("ppTargetInput");if(inp)inp.value=state.targetPrice;
 render();
 }
 bind();
-refreshData(false);
+if(isValueTabVisible())refreshData(false);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
@@ -8892,8 +6802,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V2.0：美国现货比特币 ETF 资金流（复用稳定币流动性 Apple Finance 统一设计体系）
-// 数据：TFTC「The Commoner Bitcoin ETF Tracker」公开文件（CC BY 4.0，需署名），按实际交易日披露，不虚构周末/休市数据。
 var URL_LOCAL="./data/etf-flows.json",URL_ALL="https://www.tftc.io/bitcoin-etf-flows/data.json",KEY="btc_etf_flows_v1",TTL=60*60*1000;
 var RANGES=[
 {d:1,zh:"1天",en:"1D"},
@@ -8929,7 +6837,7 @@ function pct(v){if(v==null||!isFinite(v))return "—";return (v>0?"+":v<0?"−":
 function cls(v){return v>0?"up":v<0?"dn":""}
 function ok(o){return o&&Array.isArray(o.d)&&o.d.length>20&&['t','i','f','p'].every(k=>Array.isArray(o[k])&&o[k].length===o.d.length)&&o.t.every(Number.isFinite)&&o.d.every((d,i)=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!i||o.d[i-1]<d))}
 function pack(j){
-var o={ts:Date.now(),thru:j.updatedThrough||"",d:[],t:[],i:[],f:[],p:[],aum:null};
+var o={ts:Date.now(),thru:j.updatedThrough||"",provisional:[],d:[],t:[],i:[],f:[],p:[],aum:null};
 const unique=new Map();
 for(const x of (j.days||[])){
 if(!x||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Number.isFinite(x.netFlowUsd))continue;
@@ -8939,11 +6847,17 @@ unique.set(x.date,x);
 }
 Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)).forEach(function(x){
 var e=x.perEtfUsd||{},num=function(v){return Number.isFinite(v)?Math.round(v):null};
-o.d.push(x.date);o.t.push(Math.round(x.netFlowUsd));o.i.push(num(e.IBIT));o.f.push(num(e.FBTC));
+o.provisional.push(!!x.provisional);o.d.push(x.date);o.t.push(Math.round(x.netFlowUsd));o.i.push(num(e.IBIT));o.f.push(num(e.FBTC));
 o.p.push(+x.btcCloseUsd||0);
 if(x.totalNetAssetsUsd>0)o.aum=Math.round(x.totalNetAssetsUsd);
 });
 return o;
+}
+function pickReported(a,b){
+if(!a)return b;if(!b)return a;
+if(a.d.at(-1)!==b.d.at(-1))return a.d.at(-1)>b.d.at(-1)?a:b;
+const incomplete=x=>!Number.isFinite(x.i.at(-1))||!Number.isFinite(x.f.at(-1))||x.provisional?.at(-1)===true;
+return incomplete(a)&&!incomplete(b)?b:a;
 }
 function load(force){
 var c=null;try{c=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -8956,35 +6870,39 @@ var getSrc=function(u){
 var p=(!force&&u===URL_LOCAL&&window.__sgV28)?window.__sgV28.json(URL_LOCAL,false,8000):fetch(u,{cache:force?"reload":"no-cache",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
 return p.then(function(j){var o=j&&pack(j);if(!ok(o))throw new Error("shape");return o});
 };
-var pickNewer=function(a,b){
-if(!a)return b;if(!b)return a;
-var da=a.d[a.d.length-1]||"",db=b.d[b.d.length-1]||"";
-return db>da?b:a;
-};
+var pickNewer=pickReported;
+function accept(fresh){
+const previous=pickNewer(ok(c)?c:null,D);
+D=pickNewer(fresh,previous);
+failed=false;staleMsg="";
+if(D!==fresh&&D.d.at(-1)>fresh.d.at(-1)){
+staleMsg=en()?"Latest data retained from cache":"来源更新滞后，已保留较新的缓存";return;
+}
+try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}
+}
 var req=force
 ? Promise.all([getSrc(URL_LOCAL).catch(function(){return null}),getSrc(URL_ALL).catch(function(){return null})]).then(function(res){
 var o=pickNewer(res[0],res[1]);
 if(!o)throw new Error("both_failed");
-D=o;failed=false;staleMsg="";try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+accept(o);
 })
 : getSrc(URL_LOCAL).then(function(o){
-D=o;failed=false;staleMsg="";try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
-if(isLag(o)){
+accept(o);
+if(isLag(o)||o.provisional?.at(-1)||o.i.at(-1)==null||o.f.at(-1)==null){
 render();
 return getSrc(URL_ALL).then(function(up){
 var d0=o.d[o.d.length-1]||"",d1=up.d[up.d.length-1]||"";
-if(d1>d0||(d1===d0&&up.d.length>=o.d.length)){D=up;try{localStorage.setItem(KEY,JSON.stringify(up))}catch(e){}}
+if(d1>=d0)accept(pickNewer(up,o));
 }).catch(function(){});
 }
 },function(){
-return getSrc(URL_ALL).then(function(o){D=o;failed=false;staleMsg="";try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}});
+return getSrc(URL_ALL).then(function(o){accept(o);});
 });
 return req.catch(function(){
 failed=!D;
 if(D&&force)staleMsg=en()?"Update failed, showing cached":"更新失败，显示缓存数据";
 }).then(function(){clearTimeout(tm);loading=false});
 }
-// 按实际交易日聚合：日 / 周（周一起）/ 自然月；绝不虚构周末或休市日
 function bkey(date,g){return g==="m"?date.slice(0,7):g==="w"?"w"+Math.floor((Date.parse(date+"T00:00:00Z")/864e5+3)/7):date}
 function buckets(data,targetKey,g){
 var arr=data[targetKey],out=[],b=null;
@@ -9026,7 +6944,6 @@ function isStaleTradingDay(lastDate,nowMs){
 if(!lastDate)return false;
 var ldMs=Date.parse(lastDate+"T00:00:00Z");
 if(!isFinite(ldMs))return false;
-// Shift to US Eastern (UTC-5) and count Mon-Fri sessions strictly after lastDate
 var etNow=new Date((nowMs||Date.now())-5*3600*1000);
 var todayUtc=Date.UTC(etNow.getUTCFullYear(),etNow.getUTCMonth(),etNow.getUTCDate());
 if(todayUtc<=ldMs)return false;
@@ -9045,7 +6962,6 @@ var status=latestVal==null?"flat":(latestVal>0?"up":(latestVal<0?"dn":"flat"));
 var sub1Val=g==="d"?sumB(cur,5):(m>1?cur[m-2].v:null);
 var sub2Val=sumB(cur,g==="d"?21:(g==="w"?4:3));
 var sk=streak(cur);
-// 区间资金流与同期 BTC 涨跌幅（严格基于真实交易日收盘数据）
 var daily=buckets(data,targetKey,"d");
 var dLen=daily.length;
 var rangeFlow=null,btcPct=null;
@@ -9124,7 +7040,6 @@ var zeroCol=dark?"rgba(255,255,255,.20)":"rgba(15,23,42,.18)";
 var barUp=dark?"rgba(68,178,128,.76)":"rgba(46,139,99,.72)";
 var barDn=dark?"rgba(224,114,114,.76)":"rgba(201,91,91,.72)";
 var gold="#d89b2b";
-// Horizontal grid + Left Y ticks (Flow) + Right Y ticks (BTC Price)
 c.font="10px "+FONT;c.textBaseline="middle";
 [-2,-1,0,1,2].forEach(function(g,idx){
 var yy=Math.round(Y(step*g))+0.5;
@@ -9141,7 +7056,6 @@ c.textAlign="left";c.fillStyle=goldTx;
 c.fillText("$"+Math.round(pv/1e3)+"K",padL+pw+6,yy);
 }
 });
-// Bars (Net ETF flow)
 var y0=Y(0);
 for(var q=0;q<cnt;q++){
 var v=L[q].v;if(v==null||!v)continue;
@@ -9156,7 +7070,6 @@ c.fillRect(x,top,bw,Math.max(1,h));
 }
 }
 c.globalAlpha=1;
-// Gold BTC price line
 if(hasP){
 c.strokeStyle=gold;c.lineWidth=1.8;c.lineJoin="round";c.lineCap="round";
 var ptsP=[];
@@ -9169,7 +7082,6 @@ c.stroke();
 c.beginPath();c.arc(ptsP[0][0],ptsP[0][1],3.5,0,Math.PI*2);c.fillStyle=gold;c.fill();
 }
 }
-// X-axis labels adapted to range
 c.font="10px "+FONT;c.fillStyle=tx3;c.textBaseline="alphabetic";
 var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var spanDays=cnt>1?(Date.parse(L[cnt-1].d)-Date.parse(L[0].d))/864e5:0;
@@ -9194,7 +7106,6 @@ lastX=xx;
 c.fillText(isLong?dd.slice(0,4):(en()?MN[+dd.slice(5,7)-1]:(+dd.slice(5,7))+"月"),xx,Hh-4);
 }
 }
-// Crosshair on hover/touch
 if(hover>=0&&hover<cnt){
 var hx=Xc(hover),hb=L[hover];
 c.save();c.strokeStyle=dark?"rgba(255,255,255,.28)":"rgba(15,23,42,.24)";c.lineWidth=1;c.setLineDash([3,3]);
@@ -9216,8 +7127,18 @@ lv.textContent="";
 }
 map={padL:padL,slotW:slotW,cnt:cnt};
 }
-// ETF session comparison: dollar values stay unrounded until final formatting.
 const ef={n:20,fund:'t',classic:false,info:false,day:'',model:null};
+const ed={n:5,key:"t",selected:"",help:false,trend:false};
+function efPerDay(data,n){
+if(!data||n<1||data.d.length<n)return null;
+const days=data.d.slice(-n),first=data.d.length-n,totals={};
+const values=days.map((_,j)=>{
+const idx=first+j,t=data.t[idx],i=data.i[idx],f=data.f[idx];
+return {t,i,f,provisional:!!data.provisional?.[idx],o:[t,i,f].every(Number.isFinite)?t-i-f:null};
+});
+for(const k of ["t","i","f","o"])totals[k]=values.every(r=>Number.isFinite(r[k]))?values.reduce((sum,r)=>sum+r[k],0):null;
+return {days,values,totals};
+}
 function efSeries(data,n){
 const days=data.d.slice(-n),keys=['t','i','f','o'],by={},first=data.d.length-n;
 if(first<0||n<1)return null;
@@ -9228,7 +7149,6 @@ const i=first+j,t=data.t[i],b=data.i[i],f=data.f[i];
 if(key==='o')return [t,b,f].every(Number.isFinite)?t-b-f:null;
 return data[key][i];
 });
-// A missing disclosure does not represent a zero-flow day.
 by[key]=vals.every(Number.isFinite)?{vals,acc:vals.map(v=>acc+=v),total:acc}:null;
 }
 return {days,by,n};
@@ -9280,8 +7200,8 @@ if(!a)return;
 const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left-a.left)/a.step)));
 if(i!==efIndex())efSelect(i);
 };
-plot.onpointerdown=e=>{if(e.isPrimary!==false){plot.setPointerCapture(e.pointerId);pick(e)}};
-plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))pick(e)};
+if(window.__sgDailyFlow)window.__sgDailyFlow.gesture(plot,pick);
+else plot.onpointerup=pick;
 plot.onkeydown=e=>{
 const i=efIndex(),to={Home:0,End:n-1,ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i+1,ArrowDown:i-1}[e.key];
 if(Number.isInteger(to)){e.preventDefault();efSelect(Math.min(n-1,Math.max(0,to)))}
@@ -9349,11 +7269,12 @@ $('efNote').innerHTML='<span><svg width="16" height="16" viewBox="0 0 20 20" fil
 }
 function efClick(b,box){
 if(!b)return false;
+if(b.id==="edBack"){ed.trend=false;ed.key=ef.fund;ed.n=ef.n;ed.selected="";render();return true}
 if(b.id==='efEnd'){efSelect(ef.n-1);$('efPlot').focus({preventScroll:true});return true}
 if(b.id==='efInfo'){ef.info=!ef.info;b.setAttribute('aria-expanded',String(ef.info));$('efAbout').hidden=!ef.info;return true}
 if(b.id==='efClassic'||b.id==='efBack'){
 ef.classic=b.id==='efClassic';
-if(ef.classic){sel=ef.fund==='o'?'t':ef.fund;hover=-1}
+if(ef.classic){const fund=ed.trend?ef.fund:ed.key;sel=fund==='o'?'t':fund;hover=-1}
 render();if(box.getBoundingClientRect().top<70)box.scrollIntoView({block:'start'});
 return true;
 }
@@ -9369,7 +7290,23 @@ var box=$("etfX");if(!box)return;
 var E=en();
 var spinCls=loading?" spinning":"";
 var refreshIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
-if(D&&!ef.classic){map=null;efPaint(box,refreshIcon);return}
+if(D&&!ef.classic){
+map=null;
+if(D.d.length<ed.n)ed.n=5;
+const dm=efPerDay(D,ed.n);
+if(!ed.trend&&window.__sgDailyFlow&&dm){
+const T=(zh,eng)=>E?eng:zh;
+window.__sgDailyFlow.paint(box,ed,dm,{stable:false,title:T("BTC 现货 ETF","Spot BTC ETFs"),names:{t:T("合计","All"),i:"IBIT",f:"FBTC",o:T("其他","Others")},
+icon:k=>'<span class="dc-icon dc-icon-'+k+'"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">'+efMarks[{i:1,f:2,o:3}[k]]+'</svg></span>',
+sub:{i:T("贝莱德","BlackRock"),f:T("富达","Fidelity"),o:T("其余基金","Other ETFs")},ranges:[5,20,60],available:D.d.length,refresh:refreshIcon,loading,
+warning:staleMsg||(isStaleTradingDay(dm.days.at(-1),Date.now())?T("数据已滞后","Delayed data"):""),
+paint:render,trend:()=>{ed.trend=true;ef.n=ed.n;ef.day="";ef.fund=ed.key;render()}});
+}else{
+efPaint(box,refreshIcon);
+if(ed.trend)box.insertAdjacentHTML("afterbegin",'<button class="dc-back" id="edBack" type="button">‹ '+(E?"Daily bars":"返回单日柱状图")+'</button>');
+}
+return
+}
 var M=D?computeMetrics(D,sel,gran,range):null;
 var asOfStr=M&&M.lastDate
 ?((E?"US Spot Bitcoin ETFs · As of ":"美国现货比特币 ETF · 数据截至 ")+M.lastDate.slice(5))
@@ -9438,14 +7375,14 @@ var footHtml='<div class="etf-foot-grid">'
 +'<div class="etf-foot-item"><small>'+(E?"Total ETF AUM":"ETF 资产总规模")+'</small><b>'+(M.aum?m$(M.aum):"—")+'</b></div>'
 +'</div>'
 +'<div class="etf-src">'+(E?"Source: ":"数据来源：")+'<a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">TFTC (CC BY 4.0)</a> · <a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside Investors</a></div>';
-box.innerHTML='<button type="button" id="efBack">‹ '+(E?'Back to session flows':'返回双图')+'</button>'+headHtml+coinRow+winRow+heroHtml+chartHtml+footHtml;
+box.innerHTML='<button type="button" id="efBack">‹ '+(E?'Back to overview':'返回概览')+'</button>'+headHtml+coinRow+winRow+heroHtml+chartHtml+footHtml;
 draw();
 }
 function triggerRefresh(){
 load(true).then(render).catch(render);
 }
 window.__sgEtfFlow={
-efSeries:efSeries,RANGES:RANGES,pack:pack,buckets:buckets,filterByRange:filterByRange,
+pickReported:pickReported,efPerDay:efPerDay,efSeries:efSeries,RANGES:RANGES,pack:pack,buckets:buckets,filterByRange:filterByRange,
 computeMetrics:computeMetrics,isStaleTradingDay:isStaleTradingDay,streak:streak,m$:m$,ax$:ax$,pct:pct
 };
 function init(){
@@ -9490,7 +7427,7 @@ io.observe(box.closest("details")||box);
 }else go();
 if("ResizeObserver" in window){
 var lastW=0;
-new ResizeObserver(function(){var w=box.clientWidth;if(w&&w!==lastW){lastW=w;if(D){if(ef.classic)draw();else efGraph()}}}).observe(box);
+new ResizeObserver(function(){var w=box.clientWidth;if(w&&w!==lastW){lastW=w;if(D){if(ef.classic)draw();else if(!ed.trend&&ed.redraw)requestAnimationFrame(ed.redraw);else efGraph()}}}).observe(box);
 }
 window.addEventListener("langchange",function(){render()});
 window.addEventListener("themechange",function(){if(D)render()});
@@ -9503,8 +7440,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V2.0：BTC 持仓加权资金费率（OI-Weighted Funding Rate）
-// 数据源：Binance / Bybit / OKX / Hyperliquid 官方免费公开接口（优先读取 VPS/Actions 预计算静态文件，失败保留缓存，绝不虚构数据）。
 var URL_LIVE="./data/funding_rate.json",URL_HIST="./data/funding_rate_history.json";
 var KEY_LIVE="btc_funding_live_v1",KEY_HIST="btc_funding_hist_v1";
 var LIVE_TTL=5*60*1000,HIST_TTL=60*60*1000;
@@ -9531,13 +7466,11 @@ function $(id){return document.getElementById(id)}
 function en(){return window.BTC_LANG==="en"}
 function css(n,f){var v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v||f}
 function isDark(){return document.documentElement.getAttribute("data-theme")==="dark"}
-// 按实际结算周期转换为 8 小时等效资金费率（小数形式，如 0.0001 = 0.01%）
 function normalize8h(rawRate,intervalHours){
 var r=+rawRate,h=+intervalHours;
 if(!isFinite(r)||!isFinite(h)||!(h>0))return null;
 return r*(8/h);
 }
-// 美元未平仓合约名义价值加权：SUM(rate8h * oiUsd) / SUM(oiUsd)
 function computeWeighted(entries){
 var num=0,den=0,act=[];
 (entries||[]).forEach(function(e){
@@ -9550,7 +7483,6 @@ num+=r*oi;den+=oi;act.push(e.exchange);
 if(!(den>0))return {rate8h:null,totalOiUsd:0,active:[]};
 return {rate8h:num/den,totalOiUsd:den,active:act};
 }
-// 市场状态判断（5档规则）
 function classifyRegime(rate8h,E){
 if(rate8h==null||!isFinite(rate8h))return {code:"unknown",cls:"flat",label:E?"Unavailable":"暂无数据"};
 if(rate8h<=-0.0001)return {code:"extreme_bearish",cls:"dn",label:E?"Extreme Bearish":"极度偏空"};
@@ -9559,7 +7491,6 @@ if(rate8h<=0.0001)return {code:"normal",cls:"flat",label:E?"Neutral":"正常"};
 if(rate8h<0.0003)return {code:"bullish",cls:"up",label:E?"Bullish":"偏多"};
 return {code:"overheated",cls:"up",label:E?"Overheated":"多头过热"};
 }
-// 历史分位计算（P1 / P5 / P50 / P95 / P99 与当前分位）
 function pctAt(sorted,q){
 if(!sorted.length)return null;
 if(sorted.length===1)return sorted[0];
@@ -9579,7 +7510,6 @@ p1:pctAt(arr,1),p5:pctAt(arr,5),p50:pctAt(arr,50),p95:pctAt(arr,95),p99:pctAt(ar
 rank:rank,n:arr.length
 };
 }
-// 时间窗口 SMA（严格基于真实历史点，不虚构插值）
 function computeSMA(points,days){
 if(!days||days<=0)return (points||[]).map(function(p){return {t:p.t,r:p.r,raw:p.r,oi:p.oi,n:p.n,ex:p.ex}});
 var winMs=days*86400000,out=[],j=0,sum=0,cnt=0;
@@ -9625,7 +7555,6 @@ var d=new Date(ms),p=function(n){return String(n).padStart(2,"0")};
 return p(d.getUTCMonth()+1)+"-"+p(d.getUTCDate())+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes())+" UTC";
 }
 function rateCls(v){return v==null||!isFinite(v)?"":(v>0?"up":(v<0?"dn":""))}
-// 复用网站现有 BTC 历史价格数据源，避免重复拉取
 function loadBtcPrices(){
 if(btcMap&&Object.keys(btcMap).length>30)return Promise.resolve(btcMap);
 var buildFromArrays=function(days,prices){
@@ -9656,7 +7585,6 @@ return btcMap[dPrev]>0?btcMap[dPrev]:0;
 }
 function readCache(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function writeCache(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-// 轻量直连官方公开 API 兜底（仅在静态预计算文件尚未生成时使用）
 function fetchLiveFallback(){
 var fJson=function(u,opt){return fetch(u,opt).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})};
 var pBin=Promise.all([
@@ -9721,7 +7649,6 @@ coverageChanged:false,exchanges:exMap
 });
 }
 function fetchHistoryFallback(){
-// 仅在 data/funding_rate_history.json 缺失时兜底：优先 Binance（含真实历史 OI），若受地区限制则自动回退 OKX + Hyperliquid 已结算历史（明确标注为单所/未加权兜底，不虚构 OI）
 var tryBinance=function(){
 return Promise.all([
 fetch("https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000").then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
@@ -9820,7 +7747,6 @@ var box=cv.parentElement,W=box.clientWidth,Hh=box.clientHeight;if(!W||!Hh)return
 var dpr=Math.min(3,window.devicePixelRatio||1);
 cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
 var c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
-// 若点数过多（如 3 年 8H 结算 > 3000 点），按等距聚合桶保证移动端清晰渲染
 var L=series;
 if(L.length>180){
 var stepN=Math.ceil(L.length/150),agg=[];
@@ -9866,7 +7792,6 @@ var zeroCol=dark?"rgba(255,255,255,.26)":"rgba(15,23,42,.24)";
 var barUp=dark?"rgba(68,178,128,.76)":"rgba(46,139,99,.72)";
 var barDn=dark?"rgba(224,114,114,.76)":"rgba(201,91,91,.72)";
 var gold="#d89b2b";
-// Horizontal grid + prominent zero axis + dual Y-axes
 c.font="10px "+FONT;c.textBaseline="middle";
 [-2,-1,0,1,2].forEach(function(g,idx){
 var yy=Math.round(Y(step*g))+0.5;
@@ -9883,7 +7808,6 @@ c.textAlign="left";c.fillStyle=goldTx;
 c.fillText("$"+Math.round(pv/1e3)+"K",padL+pw+6,yy);
 }
 });
-// 若窗口内存在单交易所 → 多交易所加权切换边界，绘制轻提示竖线
 for(var q=1;q<cnt;q++){
 if(L[q-1].n===1&&L[q].n>=2){
 var bx=Math.round(Xc(q)-slotW/2)+0.5;
@@ -9892,7 +7816,6 @@ c.beginPath();c.moveTo(bx,padT);c.lineTo(bx,padT+ph);c.stroke();c.restore();
 break;
 }
 }
-// Bars
 var y0=Y(0);
 for(q=0;q<cnt;q++){
 var v=L[q].r;if(v==null||!isFinite(v)||Math.abs(v)<1e-8)continue;
@@ -9907,7 +7830,6 @@ c.fillRect(x,top,bw,Math.max(1,h));
 }
 }
 c.globalAlpha=1;
-// Gold BTC price line
 if(hasP){
 c.strokeStyle=gold;c.lineWidth=1.7;c.lineJoin="round";c.lineCap="round";
 var ptsP=[];
@@ -9920,7 +7842,6 @@ c.stroke();
 c.beginPath();c.arc(ptsP[0][0],ptsP[0][1],3.5,0,Math.PI*2);c.fillStyle=gold;c.fill();
 }
 }
-// X-axis ticks
 c.font="10px "+FONT;c.fillStyle=tx3;c.textBaseline="alphabetic";
 var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var spanMs=cnt>1?(L[cnt-1].t-L[0].t):0;
@@ -9950,7 +7871,6 @@ lastX=xx;
 c.fillText(isLong?iso.slice(0,4):(en()?MN[+iso.slice(5,7)-1]:(+iso.slice(5,7))+"月"),xx,Hh-4);
 }
 }
-// Hover crosshair + gold dot
 if(hover>=0&&hover<cnt){
 var hx=Xc(hover);
 c.save();c.strokeStyle=dark?"rgba(255,255,255,.28)":"rgba(15,23,42,.24)";c.lineWidth=1;c.setLineDash([3,3]);
@@ -10138,7 +8058,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.7：长/短期持有者持仓比率 = lth_supply ÷ sth_supply（Bitview）。1 年 / 3 年按天，全部按月
 var API="https://bitview.space/api/series/bulk",KD="btc_lthsth_d_v1",KM="btc_lthsth_m_v1",TTL=6*3600*1000;
 var Dd=null,Dm=null,range=365,hover=-1,map=null,loadingD=false,loadingM=false,failed=false;
 function $(id){return document.getElementById(id)}
@@ -10234,8 +8153,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.9：Bitview 同步状态（/api/server/sync）——它算到第几个区块、落后几块、最后一次更新时间。
-// 显示在数据健康中心；Bitview 停更或落后时第一时间看得到。每 10 分钟检查一次（页面可见时）。
 function load(){
 var pre=window.__sgV28?window.__sgV28.core():Promise.resolve(null);
 return pre.then(function(cr){
@@ -10258,7 +8175,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.9：持币成本分位带——全网每枚币的成本从低到高排队，第 X% 位置的成本（Bitview cost_basis_by_coin_pXX）
 var API="https://bitview.space/api/series/bulk",KEY="btc_cost_bands_v1",TTL=6*3600*1000,PCT=[5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95];
 var D=null,DAll=null,L=null,range=365,hover=-1,map=null,loading=false,loadingAll=false,failed=false,allFailed=false;
 function $(id){return document.getElementById(id)}
@@ -10282,7 +8198,6 @@ failed=false;try{localStorage.setItem(KEY,JSON.stringify({ts:Date.now(),D:D,L:L}
 return;
 }
 }
-// 全网最便宜的约四分之一的币成本接近 0（早期币），带到图上会把纵轴拉到 $2；所以图上画第 25–75、40–60 分位
 var r=await get(url(["price",nm(25),nm(40),nm(50),nm(60),nm(75)],-1100)),days=r[0].data,s0=+r[0].start||0,col=function(k){var c=r[k],cs=+(c&&c.start)||0,cd=(c&&c.data)||[];return days.map(function(_,i){var idx=s0+i-cs,x=idx>=0&&idx<cd.length?cd[idx]:null;return x==null?null:+x})};
 var d={v:2,d:days,p:col(1),b25:col(2),b40:col(3),b50:col(4),b60:col(5),b75:col(6)};
 var r2=await get(url(PCT.map(nm),-1)),l={day:r2[0].data[r2[0].data.length-1],v:PCT.map(function(_,k){var a=r2[k+1].data;return +a[a.length-1]})};
@@ -10295,7 +8210,6 @@ async function loadAll(force){
 if((DAll&&!force)||loadingAll)return;
 loadingAll=true;allFailed=false;render();
 try{
-// 分两批（每批 3 条序列），确保远低于 Bitview 320,000 单次权重上限
 var res=await Promise.all([
 get(url(["price",nm(25),nm(40)],"2011-01-01")),
 get(url([nm(50),nm(60),nm(75)],"2011-01-01"))
@@ -10318,7 +8232,6 @@ finally{loadingAll=false;render()}
 }
 function spot(){var s=(typeof S!=="undefined"&&S&&S.price>0)?S.price:null;if(s)return s;if(D)for(var i=D.p.length-1;i>=0;i--)if(D.p[i]>0)return D.p[i];return null}
 function pctOf(price){
-// 现价在成本队列里的位置：在相邻两个分位之间按对数插值
 if(!L||!(price>0))return null;var v=L.v,lo=-1;
 for(var k=0;k<v.length;k++){if(v[k]>0&&v[k]<=price)lo=k}
 if(lo<0)return v[0]>price?"<5":null;if(lo===v.length-1)return ">95";
@@ -10370,7 +8283,6 @@ var sec=$("costBands");if(!sec)return;
 sec.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cb-range]");if(!b)return;range=+b.dataset.cbRange;hover=-1;if((range===0||!D||range>D.d.length)&&!DAll)loadAll(false);render()});
 var cv=$("cbCanvas"),pick=function(ev){if(!D||!map)return;var r=cv.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;hover=Math.max(0,Math.min(map.cnt-1,Math.round((x-map.padL)/map.pw*(map.cnt-1))));draw()};
 cv.addEventListener("pointermove",pick);cv.addEventListener("pointerdown",pick);cv.addEventListener("pointerleave",function(){hover=-1;draw()});cv.addEventListener("touchend",function(){hover=-1;draw()},{passive:true});
-// V27.9.1：数据常在折叠还没打开时就读完了（那时图表宽度为 0 画不出来），打开后尺寸变化再画一次
 if("ResizeObserver" in window)new ResizeObserver(function(){if(D)draw()}).observe(cv.parentElement);
 var rb=$("costBandsRefreshBtn");
 if(rb)rb.addEventListener("click",function(){
@@ -10393,7 +8305,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.9：各币龄的持币成本——按持有时间分 6 组：持币量、平均成本（实现市值 ÷ 持币量）、盈利占比；点一组看它的成本分布（URPD）
 var KEY="btc_age_cost_v1",TTL=6*3600*1000,API="https://bitview.space/api/series/bulk";
 var G=[
 {k:"m1",zh:"1 个月内",en:"< 1 month",b:["under_1h","1h_to_1d","1d_to_1w","1w_to_1m"]},
@@ -10435,10 +8346,9 @@ var rows=G.map(function(g){var sp=0,cap=0,pr=0;g.b.forEach(function(b){sp+=s[b]|
 var tot=rows.reduce(function(a,r){return a+r.supply},0);if(!(tot>15e6&&tot<22e6))throw 0;
 D={day:s.day,rows:rows};failed=false;try{localStorage.setItem(KEY,JSON.stringify({ts:Date.now(),D:D}))}catch(e){}
 }catch(e){if(!D)failed=true}
-finally{loading=false;render();if(shown())loadDist(sel)}   // V27.11：模块还没显示（首页后台预读）时不取成本分布，显示出来再取
+finally{loading=false;render();if(shown())loadDist(sel)}
 }
 async function urpd(band){
-// 新版队列名 age_*；旧版 utxos_*_old
 var tries=["age_"+band,"utxos_"+band+"_old"];
 for(var i=0;i<tries.length;i++){try{var j=await get("https://bitview.space/api/urpd/"+tries[i]+"?agg=lin1000");if(j&&j.buckets)return j}catch(e){}}
 throw new Error("urpd "+band);
@@ -10494,7 +8404,7 @@ var sec=$("ageCost");if(!sec)return;
 sec.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-ac]");if(!b)return;sel=b.dataset.ac;hover=-1;render();loadDist(sel)});
 var cv=$("acCanvas"),pick=function(ev){if(!map)return;var r=cv.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left,v=(x-map.padL)/map.pw*map.xmax,best=-1,bd=Infinity;map.pts.forEach(function(p,i){var dd=Math.abs(p[0]+500-v);if(dd<bd){bd=dd;best=i}});hover=best;draw()};
 cv.addEventListener("pointermove",pick);cv.addEventListener("pointerdown",pick);cv.addEventListener("pointerleave",function(){hover=-1;draw()});
-if("ResizeObserver" in window)new ResizeObserver(function(){if(!D)return;if(!dist[sel]&&shown())loadDist(sel);else draw()}).observe(cv.parentElement);   // V27.9.1：折叠打开后补画；V27.11：这时才取成本分布
+if("ResizeObserver" in window)new ResizeObserver(function(){if(!D)return;if(!dist[sel]&&shown())loadDist(sel);else draw()}).observe(cv.parentElement);
 var started=false,go=function(){if(started)return;started=true;load()};(window.__warm=window.__warm||{})[sec.id]=go;
 if("IntersectionObserver" in window){var io=new IntersectionObserver(function(es){if(es.some(function(x){return x.isIntersecting})){io.disconnect();go()}},{rootMargin:"600px 0px"});io.observe(sec.closest("details")||sec)}else go();
 window.addEventListener("resize",window.__sgRaf?window.__sgRaf(function(){if(D)draw()}):function(){if(D)draw()},{passive:true});window.addEventListener("themechange",function(){if(D)render()});
@@ -10507,7 +8417,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.11：周期时钟——减半后第几天；历史顶部窗口（减半后 526–548 天：2017、2021、2025 三轮）与底部窗口（777–924 天）
 var HALVINGS=[["2012-11-28",210000],["2016-07-09",420000],["2020-05-11",630000],["2024-04-20",840000]],NEXT_H=1050000,TOP=[526,548],BOT=[777,924],SPAN=1460;
 function $(id){return document.getElementById(id)}
 function en(){return window.BTC_LANG==="en"}
@@ -10529,6 +8438,7 @@ return c;
 }
 function paint(){
 var c=ensure();if(!c)return;var E=en(),h=HALVINGS[HALVINGS.length-1],now=Date.now(),d=days(h[0],now);
+c.setAttribute("aria-label",E?"Cycle clock":"周期时钟");
 $("ccTitle").textContent=E?"Cycle clock":"周期时钟";
 $("ccDay").textContent=E?"Day "+d+" after the halving":"减半后第 "+d+" 天";
 var st=d<TOP[0]?(E?(TOP[0]-d)+" days to the historical top window":"距历史顶部窗口还有 "+(TOP[0]-d)+" 天")
@@ -10539,7 +8449,6 @@ var st=d<TOP[0]?(E?(TOP[0]-d)+" days to the historical top window":"距历史顶
 $("ccSub").textContent=st;
 $("ccNow").style.left=Math.min(100,d/SPAN*100)+"%";
 [["ccT1","1年","1y"],["ccT2","2年","2y"],["ccT3","3年","3y"],["ccT4","4年","4y"],["ccLt","顶部窗口","Top window"],["ccLb","底部窗口","Bottom window"],["ccLn","今天","Today"]].forEach(function(x){var e=$(x[0]);if(e)e.textContent=E?x[2]:x[1]});
-// 下次减半：有 Bitview 区块高度就按「剩余区块 × 10 分钟」估，否则按 4 年估
 var hgt=window.__bvSync&&window.__bvSync.height>0?window.__bvSync.height:null,eta=hgt?now+(NEXT_H-hgt)*600000:Date.parse(h[0]+"T00:00:00Z")+1461*864e5,left=Math.max(0,Math.round((eta-now)/864e5));
 var etaS=new Date(eta).toISOString().slice(0,7);
 var rows=[[E?"Past tops (2017 / 21 / 25)":"历次顶部（2017 / 21 / 25）",E?"day 526 / 548 / 534":"第 526 / 548 / 534 天"],
@@ -10556,7 +8465,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V28.0.2.3：所有「数据日」标签统一写法——正常只写日期「11-05」，滞后「滞后 · 11-01」，月度数据「11 月」
 function norm(t){
 var m;
 if((m=/^(?:数据日|Data date) · (\d{4})-(\d{2})-(\d{2})$/.exec(t)))return m[2]+"-"+m[3];
@@ -10566,7 +8474,6 @@ if((m=/^(滞后|Stale) · \d{4}-(\d{2})-(\d{2})$/.exec(t)))return m[1]+" · "+m[
 if((m=/^(滞后|Stale) · \d{4}-(\d{2})$/.exec(t)))return m[1]+" · "+(window.BTC_LANG==="en"?["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]:(+m[2])+" 月");
 return null;
 }
-// V28.0.2.4：只在异常时显示——正常的日期标 is-ok（折叠栏里隐藏，模块里变成淡灰小字）；读取中的标 is-wait（打开后前 15 秒不显示）
 var WAIT=/^(等待数据|同步中|链上同步中|检查中|正在读取|Syncing|Waiting for data|Loading)/;
 function fix(el){if(!el||!el.classList||!el.classList.contains("fresh-badge"))return;var t=(el.textContent||"").trim(),n=norm(t);if(n&&n!==t){el.textContent=n;t=n}
 var ok=/^(\d{2}-\d{2}|\d{1,2} 月|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|刚刚|更新 · 刚刚)$/.test(t)||el.classList.contains("good")&&!/滞后|Stale|不可用|Unavailable/.test(t);
@@ -10577,7 +8484,6 @@ function start(){
 document.documentElement.classList.add("sg-quiet");setTimeout(function(){document.documentElement.classList.remove("sg-quiet")},15000);
 sweep();
 if(!("MutationObserver" in window))return setInterval(sweep,3000);
-// V27.4：页面上的变化（比如每秒刷新的价格）攒到下一帧统一处理一次，不再每个变化都检查
 var pending=false;
 new MutationObserver(function(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;sweep()})})
 .observe(document.body,{subtree:true,childList:true,characterData:true});
@@ -10588,8 +8494,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-// V27.7：长期持有者分组成本——各持有时间段的平均成本（实现市值 ÷ 持币量），Bitview 周度数据
-//   ≤10 年 = 全部 − 10 年以上；6 月–10 年 = ≤10 年 − 6 个月以内；6 月–7 年 = 6 月–10 年 − (7–8 年 + 8–10 年)；6 月–5 年 = 6 月–7 年 − (5–6 年 + 6–7 年)
 var KEY="btc_lth_cohort_v1",TTL=12*3600*1000,API="https://bitview.space/api/series/bulk";
 var B=["5y_to_6y","6y_to_7y","7y_to_8y","8y_to_10y","10y_to_12y","12y_to_15y","over_15y"];
 var LINES=[{k:"l10",zh:"≤10 年",en:"≤10y",c:"var(--text-primary)"},{k:"a5",zh:"6 月–5 年",en:"6m–5y",c:"#e8890c"},{k:"a7",zh:"6 月–7 年",en:"6m–7y",c:"#4466ee"},{k:"a10",zh:"6 月–10 年",en:"6m–10y",c:"#12a170"}];
@@ -10697,115 +8601,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 ;/*EXT_SEP*/
 (function(){
-"use strict";
-// V26.1.0 中英文切换。中文为原文；英文通过对照表在页面上逐段替换，数字、价格、日期保持原样。
-var KEY="btc_lang_v1",lang=window.BTC_LANG||"zh";
-function setLang(l){try{localStorage.setItem(KEY,l)}catch(e){}location.reload()}
-window.setSiteLang=setLang;
-function paintToggle(){document.querySelectorAll("[data-lang-btn]").forEach(function(b){var on=b.dataset.langBtn===lang;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")})}
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-lang-btn]");if(b&&b.dataset.langBtn!==lang)setLang(b.dataset.langBtn)});
-paintToggle();
-if(lang!=="en"){document.documentElement.classList.remove("i18n-pending");return}
-// V26.4：对照表单独成文件，只在英文模式下载入
-if(!window.I18N_EN&&window.I18N_SRC){var sc=document.createElement("script");sc.src=window.I18N_SRC;sc.onload=boot;sc.onerror=function(){document.documentElement.classList.remove("i18n-pending")};document.head.appendChild(sc);return}
-boot();
-function boot(){
-var D=window.I18N_EN||{};
-var NUM=/[$¥]?[−\-+]?\d[\d,]*(?:\.\d+)?(?:[KMBT%x×]|bp)?/g,CJK=/[\u4e00-\u9fff\u3000-\u303f\uff01-\uff1f]/;
-var SEP=/(\s·\s|；|，|。|：|！|？|（|）|、)/,SEPMAP={"；":"; ","，":", ","。":". ","：":": ","！":"! ","？":"? ","（":" (","）":") ","、":", "};
-var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-function seg(p,whole){
-var t=p.trim();if(!t||!CJK.test(t))return p;
-if(D[t]!=null)return D[t];
-var nums=t.match(NUM)||[],k=t.replace(NUM,"{#}"),v=D[k];
-if(v==null)return greedy(t)||(whole?null:piece(t))||p;
-return v.replace(/\{ym:(\d+),(\d+)\}/g,function(m,a,b){var y=nums[+a],mo=parseInt(String(nums[+b]||"").replace(/[^\d]/g,""),10);return MON[mo-1]?MON[mo-1]+" "+y:y+"-"+mo})
-.replace(/\{(\d+)\}/g,function(m,i){return nums[+i]!=null?nums[+i]:""});
-}
-// 兜底：把未登记的片段按已知词条从左到右拆开（例如「幂律等待计算」→「Power law Calculating」）
-var PLAIN={},MAXL=0;for(var kk in D){if(kk.indexOf("{#}")<0&&kk.length<=16){PLAIN[kk]=D[kk];if(kk.length>MAXL)MAXL=kk.length}}
-function greedy(t){
-if(t.length>40||NUM.test(t)){NUM.lastIndex=0;return null}NUM.lastIndex=0;
-var i=0,out=[];
-while(i<t.length){var ch=t[i];if(!CJK.test(ch)){var j=i;while(j<t.length&&!CJK.test(t[j]))j++;out.push(t.slice(i,j).trim());i=j;continue}
-var hit=null;for(var L=Math.min(MAXL,t.length-i);L>=1;L--){var sub=t.substr(i,L);if(L===1&&"和与或及的".indexOf(sub)<0)continue;if(PLAIN[sub]!=null){hit=sub;break}}
-if(!hit)return null;out.push(PLAIN[hit]);i+=hit.length}
-return out.filter(Boolean).join(" ");
-}
-// 兜底 2：在数字处切开，逐段翻译后按原顺序拼回（例如「LTH 自身供应中有 0.00% 处于未实现亏损」）
-function piece(t){
-var parts=t.split(/([$¥]?[−\-+]?\d[\d,]*(?:\.\d+)?(?:[KMBT%x×]|bp)?)/);
-if(parts.length<2)return null;
-var out="",any=false;
-for(var i=0;i<parts.length;i++){var x=parts[i];if(!x)continue;
-if(i%2===1||!CJK.test(x)){out+=x;continue}
-var c=x.trim(),w=D[c]!=null?D[c]:greedy(c);if(w==null)return null;any=true;
-var pre=/^\s/.test(x)||(out&&!/\s$/.test(out))?" ":"",post=/\s$/.test(x)||i<parts.length-1?" ":"";
-out+=pre+w+post}
-if(!any)return null;
-return out.replace(/\s+([,.;:!?%)/])/g,"$1").replace(/\s{2,}/g," ").trim();
-}
-function tr(s){
-if(!s||!CJK.test(s))return s;
-var pt=s.trim();if(PUNCT[pt]!=null)return PUNCT[pt];
-var lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],t=s.trim().replace(/\s+/g," ");
-var whole=seg(t,true);if(whole!==t){whole=whole.charAt(0)==="_"?whole.slice(1):cap(whole);if(/^[,.;:]/.test(whole))lead="";if(/[：，；、]$/.test(t)&&!/\s$/.test(whole))whole+=" ";return lead+whole+trail}
-var parts=t.split(SEP),out="";
-var low=false;
-for(var i=0;i<parts.length;i++){var p=parts[i];if(!p)continue;var sp=p.trim();if(SEPMAP[sp]!=null&&p.length<=3){out+=SEPMAP[sp];low=/[，；：、（]/.test(sp);continue}var x=seg(p);if(x.charAt(0)==="_")x=x.slice(1);else if(low)x=lc(x);low=false;out+=x}
-out=out.replace(/\s+([,.;:!?)])/g,"$1").replace(/\(\s+/g,"(").replace(/\s{2,}/g," ").trim();
-if(/[：，；、]$/.test(t))out+=" ";
-return lead+cap(out)+trail;
-}
-var PUNCT={"，":", ","。":". ","；":"; ","：":": ","、":", ","！":"! ","？":"? ","（":" (","）":") ","「":"\"","」":"\"","《":"\"","》":"\""};
-var PROPER=/^(True|Bitview|Bitcoin|Binance|Coinbase|Fear|Puell|Reserve|Pi|Bedrock|Active|Jiushen|Weibo|Alternative|CryptoCompare|Blockchain|DefiLlama|Polymarket|Satoshi|I|OKX|Glassnode|CoinGecko|GitHub|CoinGlass|Service|Sunday|Monday)\b/;
-function lc(x){var m=x.match(/^\s*([A-Z])([a-z])/);if(!m||PROPER.test(x.trim()))return x;return x.replace(/^(\s*)([A-Z])/,function(a,s,c){return s+c.toLowerCase()})}
-function cap(o){if(/^(vs\b|p\d|pp\b|[a-z]\s)/.test(o))return o;if(/^(days|blocks|pts|years|months|hours|min|x)$/.test(o))return o;return o.replace(/(^|[.!?]\s+)([a-z])/g,function(m,a,b){return a+b.toUpperCase()})}
-window.i18nText=tr;
-var seen=new WeakMap(),SKIP=/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/,ATTRS=["aria-label","title","placeholder"];
-function noTr(el){return el&&el.closest&&el.closest('[translate="no"]')}
-function node(n){var pe=n.parentElement;if(noTr(pe))return;var v=n.nodeValue;if(seen.get(n)===v||!CJK.test(v))return;var r=(v.trim()==="更新"&&pe&&((pe.tagName==="BUTTON"&&pe.classList.contains("mini-toggle"))||pe.id==="cycleRefresh"))?"Sync":tr(v);if(r!==v)n.nodeValue=r;seen.set(n,n.nodeValue)}
-function attrs(el){if(!el.getAttribute)return;for(var i=0;i<ATTRS.length;i++){var v=el.getAttribute(ATTRS[i]);if(v&&CJK.test(v)){var r=tr(v);if(r!==v)el.setAttribute(ATTRS[i],r)}}}
-function walk(root){
-if(!root)return;
-if(root.nodeType===3){if(!(root.parentNode&&SKIP.test(root.parentNode.nodeName)))node(root);return}
-if(root.nodeType!==1||SKIP.test(root.nodeName))return;attrs(root);
-var w=document.createTreeWalker(root,5,null),n;
-while(n=w.nextNode()){if(n.nodeType===3){if(!(n.parentNode&&SKIP.test(n.parentNode.nodeName)))node(n)}else attrs(n)}
-}
-document.title=tr(document.title);
-var activeTab=document.documentElement.dataset.tab||"now",hiddenQueue=[];
-Array.prototype.forEach.call(document.body.children,function(ch){
-if(ch.classList&&ch.classList.contains("w")){
-Array.prototype.forEach.call(ch.children,function(sec){
-if(!sec.dataset||!sec.dataset.tab||sec.dataset.tab===activeTab||sec.style.display!=="none")walk(sec);
-else hiddenQueue.push(sec);
-});
-}else{walk(ch)}
-});
-document.documentElement.classList.remove("i18n-pending");
-function drainHidden(){
-var t0=performance.now();
-while(hiddenQueue.length&&performance.now()-t0<14){walk(hiddenQueue.shift())}
-if(hiddenQueue.length)setTimeout(drainHidden,0);
-}
-if(hiddenQueue.length)setTimeout(drainHidden,0);
-window.addEventListener("tab-navigation",function(){
-var cur=document.documentElement.dataset.tab;
-if(!cur||!hiddenQueue.length)return;
-for(var i=hiddenQueue.length-1;i>=0;i--){
-if(hiddenQueue[i].dataset&&hiddenQueue[i].dataset.tab===cur){walk(hiddenQueue.splice(i,1)[0])}
-}
-});
-new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==="characterData")node(m.target);else if(m.type==="attributes")attrs(m.target);else for(var j=0;j<m.addedNodes.length;j++)walk(m.addedNodes[j])}})
-.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
-// V26.4：对照表是按需下载的，比它先画好的图表在此重画一次，图上的文字才会变成英文
-try{window.dispatchEvent(new Event("themechange"));window.dispatchEvent(new Event("resize"))}catch(e){}
-}
-})();
-
-;/*EXT_SEP*/
-(function(){
 if(window.__sgResonanceInit)return;
 window.__sgResonanceInit=true;
 var CACHE_KEY="sg_resonance_v8",CACHE_TTL=5*60*1000;
@@ -10861,7 +8656,6 @@ if(d&&d<today&&isFinite(p)&&p>0){dates.push(d);prices.push(p)}
 }
 return {dates:dates,prices:prices};
 }
-// V28.0.3 / V2.4.3：按需异步加载 CYCLE_SEED + 最近 120 天轻量补齐（约 2 KB），避免阻塞首页首屏
 function fetchPriceSeries(){
 var ready=(typeof CYCLE_SEED!=="undefined")?Promise.resolve(CYCLE_SEED)
 :(typeof window.__loadCycleSeed==="function"?window.__loadCycleSeed().catch(function(){return null}):Promise.resolve(null));
@@ -11023,7 +8817,6 @@ if(prem7==null)prem7=livePrem;
 return {spot:spot,spotAt:spot?Date.now():null,livePrem:livePrem,prem7:prem7};
 });
 }
-// Quantitative 12-Year Backtest Engine (Unified with site's 2026 Refit AHR999: 5.5856, -16.1567)
 function computeIndicatorsAndBacktest(ps,quote){
 if(!ps||!ps.prices||ps.prices.length<400)return null;
 var dates=ps.dates,P=ps.prices,N=P.length;
@@ -11055,7 +8848,6 @@ ahr[k]=(P[k]/dca200)*(P[k]/expVal);
 }
 var piRatio=new Array(N);
 for(var m=0;m<N;m++)piRatio[m]=sma350[m]?(sma111[m]/(2*sma350[m])):null;
-// Backtest from 2014-01-01 to N-91
 var crashEv=[],rallyLeftEv=[],rallyRightEv=[],base30=[],base90=[],base180=[];
 var lastC=-99,lastRL=-99,lastRR=-99;
 function med(a){if(!a.length)return null;var s=a.slice().sort(function(x,y){return x-y}),mi=Math.floor(s.length/2);return s.length%2?s[mi]:(s[mi-1]+s[mi])/2}
@@ -11097,7 +8889,6 @@ recent:evs.slice(-4).reverse()
 }
 var last=N-1;
 var minRsi30=100;for(var w=Math.max(0,last-30);w<=last;w++){if(rsi14[w]!=null&&rsi14[w]<minRsi30)minRsi30=rsi14[w]}
-// Live AHR999 override if live S.price is available so it matches Home hero to the third decimal
 var livePx=quote&&quote.price;
 var liveAhr=ahr[last];
 if(livePx>0&&N>=200){
@@ -11128,7 +8919,6 @@ var blocked=!day?(E?"Daily price history unavailable":"缺少日线数据"):
 !freshDaily(day)?(E?"Daily prices last updated ":"日线数据滞后 · ")+day:
 !quote?(E?"Waiting for a current quote":"等待有效现货报价"):null;
 var wCrash=bt&&bt.crash.rate30,wLeft=bt&&bt.rallyLeft.rate90,wRight=bt&&bt.rallyRight.rate180;
-// === 1. Verified Crash Warning (PiCycle > 0.88 & P < SMA20) ===
 var c1Avail=(nw.pi!=null),c1Hit=(c1Avail&&nw.pi>0.88);
 var c2Avail=(spot!=null&&nw.sma20!=null),c2Hit=(c2Avail&&spot<nw.sma20);
 var cCnt=(c1Hit?1:0)+(c1Hit&&c2Hit?1:0);
@@ -11151,7 +8941,6 @@ bars:[
 {lbl:bt&&bt.crash.rate30!=null?(bt.crash.rate30+"%"):"—",pct:bt&&bt.crash.rate30?bt.crash.rate30:0}
 ]
 };
-// === 2. Verified Rally Ignition (AHR999 Refit < 0.45 + RSI14 < 35 / Reclaim SMA20) ===
 var r1Avail=(nw.ahr!=null),r1Hit=(r1Avail&&nw.ahr<0.45);
 var r2Avail=(nw.rsi14!=null),r2Left=(r2Avail&&nw.rsi14<35),r2Was=(nw.minRsi30!=null&&nw.minRsi30<35);
 var r3Avail=(spot!=null&&nw.sma20!=null),r3Hit=(r3Avail&&spot>nw.sma20);
@@ -11436,7 +9225,6 @@ var cached=JSON.parse(raw);
 if(cached&&cached.meta&&cached.meta.lang===(en()?"en":"zh")&&!cached.meta.blocked&&freshDaily(cached.meta.day)&&currentQuote(cached.meta.cb)&&Date.now()-cached.meta.ts<CACHE_TTL){
 auxLoaded=!!cached.meta.auxLoaded;
 render(cached);
-// Refresh in the background so a cache hit still obtains the price series.
 }
 }
 }catch(e){}
@@ -11505,11 +9293,11 @@ if(hj)hj.addEventListener("click",jumpToResonance);
 if(dj)dj.addEventListener("click",jumpToResonance);
 if(hd)hd.addEventListener("click",jumpToResonance);
 (function initBackup(){
-// V28.0.3：严格按个人数据白名单备份（涵盖持仓、定投账本、真实复盘、状态迁移、老币筛选预设与界面偏好），绝不混入行情大缓存
-var USER_DATA_KEYS=["btc_exec_v7","btc_dca_ledger_v1","BTC_DCA_STATE_V3","btc_personal_review_daily_v1","btc_indicator_history_v3","btc_change_journal_v1","btc_backup_receipt_v1","sg-old-coins-saved-v1","sg_old_coins_presets_v1"];
-var PREF_KEYS=["btc_lang_v1","btc_theme_v1","btc_focus_view_v1","btc_dist_view_v1","btc_fgi_range_v1","btc_ladder_cap_v1","ahr999_page_range"];
+var USER_DATA_KEYS=["btc_exec_v7","btc_dca_ledger_v1","btc_dca_profile","btc_vhe_config_v1","BTC_DCA_STATE_V3","btc_personal_review_daily_v1","btc_indicator_history_v3","btc_change_journal_v1","btc_backup_receipt_v1","sg-old-coins-saved-v1","sg_old_coins_presets_v1"];
+var PREF_KEYS=["btc_lang_v1","btc_theme_v1","btc_active_tab_v1","btc_focus_view_v1","btc_dist_view_v1","btc_fgi_range_v1","btc_ladder_cap_v1","ahr999_page_range"];
 var SAFE_KEY_RE=/^(btc_|sg[-_]|ahr999_|BTC_DCA_)[a-z0-9_-]+$/i;
 var CACHE_DENY_RE=/(cache|live_v\d|daily_v1|monthly|lth_|etf_flows|sg_resonance|addr_dist|cost_bands|age_cost|mining|holder_cohorts|deep_loss|bitview_|stablex|fgi_full|power_history|utxo_floor|dcalab|before_restore|before_import|before_migration)/i;
+var JSON_OBJECT_KEY_RE=/^(btc_exec_v7|btc_dca_ledger_v1|btc_dca_profile|btc_vhe_config_v1|BTC_DCA_STATE_V3|btc_personal_review_daily_v1|btc_indicator_history_v3|btc_status_history_v1|btc_change_journal_v1|btc_backup_receipt_v1|sg-old-coins-saved-v1|sg_old_coins_presets_v1)$/;
 function collectPayload(includeApiKey){
 var data={},userCount=0,total=0;
 try{if(typeof readDcaLedger==="function"&&typeof S!=="undefined"&&S){var lg=readDcaLedger();if(lg)S.dcaLedger=lg}}catch(e){}
@@ -11525,7 +9313,8 @@ if(includeApiKey){
 var ak=localStorage.getItem("btc_bg_api_key_v1");
 if(ak){data.btc_bg_api_key_v1=ak;total++}
 }
-return {app:"SatsGarden",v:"28.4.8",exportedAt:new Date().toISOString(),userCount:userCount,count:total,keys:data};
+var ver=(typeof BUILD_ID==="string"&&BUILD_ID)?BUILD_ID:"2.6.0";
+return {app:"SatsGarden",v:ver,exportedAt:new Date().toISOString(),userCount:userCount,count:total,keys:data};
 }
 function setStatus(msg,isErr){
 var el=$("rsBkStatus");
@@ -11549,19 +9338,26 @@ try{
 var obj=JSON.parse((raw||"").trim());
 if(!obj||typeof obj!=="object")throw new Error("invalid");
 try{localStorage.setItem("btc_v27_before_restore",JSON.stringify(collectPayload(true)))}catch(e){}
-// 兼容 dca.html 导出的个人定投账本备份（{app:"BTC-PERSONAL-DCA", state:...}）
 if(obj.app==="BTC-PERSONAL-DCA"&&obj.state&&typeof obj.state==="object"){
-localStorage.setItem("btc_dca_ledger_v1",JSON.stringify(obj.state));
-try{
-var host=JSON.parse(localStorage.getItem("btc_exec_v7")||"{}")||{};
-host.dcaLedger=obj.state;
+var cleanLedger=typeof dcaLedgerSanitize==="function"?dcaLedgerSanitize(obj.state):obj.state;
+if(!cleanLedger)throw new Error("invalid ledger");
+var host=(typeof loadState==="function"&&loadState())||{};
+host.dcaLedger=cleanLedger;
+if(typeof dcaLedgerHasData==="function"&&!dcaLedgerHasData(cleanLedger)){
+host.log=(Array.isArray(host.log)?host.log:[]).filter(function(x){return x&&x.source!=="dca-ledger"&&!x.dcaLedgerId});
+host.hd=Object.assign({d:0,dc:0,dcCny:0,l:0,lc:0,lcCny:0,costSchema:2,ibit:0,gridLo:0,gridHi:0,goal:300000},host.hd||{},{d:0,dc:0,dcCny:0,costSchema:2});
+host.bud={base:0,pull:0,ext:0};
+}
+if(typeof executionImportPair==="function"){
+executionImportPair(host);
+}else{
+localStorage.setItem("btc_dca_ledger_v1",JSON.stringify(cleanLedger));
 localStorage.setItem("btc_exec_v7",JSON.stringify(host));
-}catch(e){}
+}
 setStatus(E?"Restored personal DCA ledger backup, reloading…":"已恢复个人定投账本备份，正在更新页面…",false);
 setTimeout(function(){location.reload()},600);
 return;
 }
-// 兼容同页「导出完整备份」生成的旧版 BTC-DCA 格式（{app:"BTC-DCA", state:S, ...}）
 if(obj.app==="BTC-DCA"&&obj.state&&typeof obj.state==="object"&&Array.isArray(obj.state.log)){
 if(typeof executionImportPair==="function"){
 executionImportPair(obj.state);
@@ -11576,13 +9372,33 @@ setTimeout(function(){location.reload()},600);
 return;
 }
 var keys=(obj.keys&&typeof obj.keys==="object")?obj.keys:((obj.data&&typeof obj.data==="object")?obj.data:obj);
-var n=0;
+var n=0,parsedExec=null,parsedLedger=null;
 Object.keys(keys).forEach(function(k){
-if(!SAFE_KEY_RE.test(k)||CACHE_DENY_RE.test(k))return;
-if(typeof keys[k]==="string"){localStorage.setItem(k,keys[k]);n++}
+if(!SAFE_KEY_RE.test(k)||CACHE_DENY_RE.test(k)||typeof keys[k]!=="string")return;
+if(JSON_OBJECT_KEY_RE.test(k)){
+var parsed;try{parsed=JSON.parse(keys[k])}catch(_){return}
+if(!parsed||typeof parsed!=="object")return;
+if(k==="btc_exec_v7"){parsedExec=parsed;n++;return}
+if(k==="btc_dca_ledger_v1"){
+parsedLedger=typeof dcaLedgerSanitize==="function"?dcaLedgerSanitize(parsed):parsed;
+if(parsedLedger)n++;
+return;
+}
+}
+localStorage.setItem(k,keys[k]);n++;
 });
 if(!n)throw new Error("empty");
-if(keys.btc_exec_v7&&!keys.btc_dca_ledger_v1){try{var exObj=JSON.parse(keys.btc_exec_v7);if(!exObj||!exObj.dcaLedger)localStorage.removeItem("btc_dca_ledger_v1")}catch(e){}}
+if(parsedExec||parsedLedger){
+var mergedHost=parsedExec||((typeof loadState==="function"&&loadState())||{});
+if(parsedLedger)mergedHost.dcaLedger=parsedLedger;
+if(typeof executionImportPair==="function"){
+executionImportPair(mergedHost);
+}else{
+if(parsedLedger)localStorage.setItem("btc_dca_ledger_v1",JSON.stringify(parsedLedger));
+else if(parsedExec&&!parsedExec.dcaLedger)localStorage.removeItem("btc_dca_ledger_v1");
+localStorage.setItem("btc_exec_v7",JSON.stringify(mergedHost));
+}
+}
 if(keys.btc_status_history_v1&&!keys.btc_indicator_history_v3)localStorage.setItem("btc_indicator_history_v3",keys.btc_status_history_v1);
 setStatus(E?("Restored "+n+" local records, reloading…"):("已恢复 "+n+" 项本机记录，正在更新页面…"),false);
 setTimeout(function(){location.reload()},600);
@@ -11593,7 +9409,10 @@ setStatus(E?"Invalid backup format. Please check the JSON content.":"备份格�
 var expBtn=$("rsBkExport"),cpBtn=$("rsBkCopy"),tgBtn=$("rsBkToggleImport"),apBtn=$("rsBkApply"),fi=$("rsBkFile"),pn=$("rsBkPanel");
 refreshMeta();
 if(expBtn)expBtn.addEventListener("click",function(){
-var p=collectPayload(true),E=en();
+var E=en(),hasKey=false;
+try{hasKey=!!(localStorage.getItem("btc_bg_api_key_v1")||"").trim()}catch(e){}
+var includeKey=hasKey?confirm(E?"Include your local BGeometrics API key in this backup file? (Cancel = export holdings & preferences without the key)":"是否在备份文件中包含本机 BGeometrics API Key？（点「取消」仅导出持仓与偏好，不含密钥）"):false;
+var p=collectPayload(includeKey);
 var blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json;charset=utf-8"});
 var url=URL.createObjectURL(blob),a=document.createElement("a");
 a.href=url;
@@ -11758,14 +9577,12 @@ lastX=xx;
 var lbl=state.range==="30"||state.range==="90"?rows[idx].d.slice(5):rows[idx].d.slice(0,7);
 ctx.fillText(lbl,xx,pad.t+ch+16);
 }
-// BTC Price line
 ctx.beginPath();
 for(var j=0;j<n;j++){
 var xp=xOf(j),yp=yP(rows[j].p);
 if(j===0)ctx.moveTo(xp,yp);else ctx.lineTo(xp,yp);
 }
 ctx.strokeStyle=pxCol;ctx.globalAlpha=0.78;ctx.lineWidth=1.5;ctx.lineJoin="round";ctx.stroke();ctx.globalAlpha=1;
-// Blue Cohort Supply line
 ctx.beginPath();
 for(var k=0;k<n;k++){
 var xv=xOf(k),yv=yV(rows[k].v);
@@ -11845,10 +9662,24 @@ loadAndRender(false);
 });
 });
 if(rb)rb.addEventListener("click",function(){loadAndRender(true)});
-if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||state.loading)return;
 if(!state.rows.length)loadAndRender(false);
-else setTimeout(draw,30);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
+if(fold)fold.addEventListener("toggle",function(){
+if(fold.open){requestAnimationFrame(ensureOpen);
 }
 });
 if(cvs){
@@ -11910,7 +9741,6 @@ if(state.close[d]>0)return state.close[d];
 }
 return NaN;
 }
-// 与 Bitview score.js 完全一致的无前视底部判定与误差计算（每日收盘对比前一日已知线值 line[t-1]）
 function bottomsOf(price,epoch){
 var deepest=[],fall=null;
 function left(f){return price[f.low]/price[f.peak]}
@@ -11949,7 +9779,6 @@ return pack(t,Math.min(lv,price[t-1]));
 var stood=line[fall.low-1];
 return stood===stood?pack(-1,Math.max(0,stood)):null;
 }
-// 全部 168 个底座 / 346 条底价线的中英双语精确命名与分类
 var FIXED_META={
 cvdd:{zh:"CVDD 销毁币日底价",en:"CVDD",cat:"classic"},
 balanced_price:{zh:"均衡价格 (Balanced Price)",en:"Balanced price",cat:"classic"},
@@ -12184,7 +10013,6 @@ if(!arr)continue;
 var ats=[],worst=0,okAll=true;
 for(var j=0;j<state.lows.length;j++){
 var m=missOf(state.close,arr,state.lows[j]);
-// 若只从 2016 拉取已足够覆盖 2017+ 全部底部，仅当有效时更新校验值
 if(m&&Number.isFinite(m.miss)){
 ats.push(m);
 if(m.miss>worst)worst=m.miss;
@@ -12517,7 +10345,6 @@ if(!(minP>0&&maxP>minP)){ctx.restore();return}
 var logMin=Math.log10(minP*0.86),logMax=Math.log10(maxP*1.48);
 function xOf(day){return padL+(day-loD)/Math.max(1,hiD-loD)*cw}
 function yOf(val){return padT+(1-(Math.log10(val)-logMin)/(logMax-logMin))*ch}
-// 1. 绘制熊市回撤阴影带与周期低点竖向虚线
 for(var b=0;b<state.lows.length;b++){
 var fl=state.lows[b];
 if(fl.low<loD||fl.peak>hiD)continue;
@@ -12546,7 +10373,6 @@ ctx.fillText(fmtUsd(bPx)+(fl.open?"*":""),xl+(ctx.textAlign==="right"?-4:ctx.tex
 }
 }
 }
-// 2. 对数网格线与左轴价格标签
 var spanLog=logMax-logMin;
 var mults=spanLog<=1.15?[1,1.5,2,3,4,6,8]:spanLog<=2.2?[1,2,5]:[1,3];
 ctx.font="500 11px -apple-system,BlinkMacSystemFont,sans-serif";
@@ -12569,7 +10395,6 @@ ctx.fillStyle=cSub;
 ctx.fillText(lbl,padL-6,gy);
 }
 }
-// 3. 横轴年份/月份刻度
 ctx.textAlign="center";
 ctx.textBaseline="top";
 ctx.fillStyle=cSub;
@@ -12589,7 +10414,6 @@ var td=Math.round(loD+(hiD-loD)*(ti/tickCnt));
 ctx.fillText(isoOf(td).slice(0,7),xOf(td),padT+ch+7);
 }
 }
-// 4. 绘制曲线（先画底价线，最后叠 BTC 收盘价与焦点线保证清晰度）
 var step=Math.max(1,Math.floor((hiD-loD)/Math.max(320,cw*2)));
 function strokeLine(seriesObj){
 var arr=seriesObj.arr;
@@ -12611,14 +10435,12 @@ if(!pen){ctx.moveTo(x,y);pen=true}else ctx.lineTo(x,y);
 pen=false;
 }
 }
-// 确保最右端一日精确落点
 if(hiD<arr.length&&arr[hiD]>0&&Number.isFinite(arr[hiD])){
 ctx.lineTo(xOf(hiD),yOf(arr[hiD]));
 }
 ctx.stroke();
 ctx.restore();
 }
-// 先画非 BTC 曲线，再画 BTC 收盘价，若选了第 4 条线最后强调
 for(var s1=1;s1<activeSeries.length;s1++){
 if(!activeSeries[s1].dashed)strokeLine(activeSeries[s1]);
 }
@@ -12626,7 +10448,6 @@ strokeLine(activeSeries[0]);
 for(var s2=1;s2<activeSeries.length;s2++){
 if(activeSeries[s2].dashed)strokeLine(activeSeries[s2]);
 }
-// 5. 在各轮底部标注 #1（及已选第 4 条线）的触线点（实心圆）或底日站位点（空心圆）
 for(var mIdx=1;mIdx<activeSeries.length;mIdx++){
 var so=activeSeries[mIdx];
 if(so.rank!==1&&so.rank!==4&&so.rank!==state.focusRank)continue;
@@ -12653,7 +10474,6 @@ ctx.stroke();
 ctx.restore();
 }
 }
-// 6. 悬停十字准星
 if(state.hoverDay>=loD&&state.hoverDay<=hiD){
 var hx=xOf(state.hoverDay);
 ctx.save();
@@ -13071,7 +10891,6 @@ return r.json();
 },function(err){if(timer)clearTimeout(timer);throw err});
 }).then(function(arr){
 if(!Array.isArray(arr)||arr.length<4)throw new Error("bad bitview");
-// 严格按 col.start 对齐索引，避免不同起点序列错位
 var baseStart=typeof arr[0].start==="number"?arr[0].start:0;
 var ds=arr[0].data||[];
 function colVal(col,i){
@@ -13086,7 +10905,6 @@ var out=[];
 for(var i=0;i<ds.length;i++){
 var d=ds[i],p=colVal(arr[1],i),pr=colVal(arr[2],i),ls=colVal(arr[3],i);
 if(typeof d==="string"&&p>0&&pr!=null&&ls!=null){
-// 1w sum ÷ 7 还原为日均已实现利润/亏损（USD）
 out.push({d:d.slice(0,10),p:p,pr:Math.max(0,pr/7),ls:Math.max(0,ls/7)});
 }
 }
@@ -13146,7 +10964,6 @@ rsEl.textContent=last.isBot?(E?"Loss ≥ Profit · Bear Bottom":"亏大于盈 ·
 }
 if($("lplProfV"))$("lplProfV").textContent=fmtUsdShort(last.mp);
 if($("lplLossV"))$("lplLossV").textContent=fmtUsdShort(last.ml);
-// Count distinct bear-bottom zones in view
 var zones=0,inZ=false;
 for(var i=0;i<v.length;i++){
 if(v[i].isBot&&!inZ){zones++;inZ=true}
@@ -13189,7 +11006,6 @@ var cs=getComputedStyle(document.documentElement);
 var gridCol=cs.getPropertyValue("--hairline").trim()||"rgba(127,127,127,.14)";
 var txtCol=cs.getPropertyValue("--text-secondary").trim()||"#848b99";
 var yellow="#eab308",blue="#3b82f6",gray="#848b99";
-// 1. Green shaded vertical bear-bottom bands where LTH Loss >= LTH Profit (unified with Sats Garden bottom green)
 var zStart=-1;
 for(var b=0;b<=n;b++){
 var bot=(b<n&&rows[b].isBot);
@@ -13204,7 +11020,6 @@ ctx.strokeRect(x1+0.5,pad.t+0.5,bw-1,ch-1);
 zStart=-1;
 }
 }
-// 2. Grid + Left (LTH Profit/Loss log USD) & Right (BTC Price log USD) Y-axes
 ctx.font="600 10px -apple-system,BlinkMacSystemFont,sans-serif";
 ctx.strokeStyle=gridCol;ctx.lineWidth=1;
 for(var s=0;s<=4;s++){
@@ -13215,7 +11030,6 @@ ctx.fillText(fmtAxisUsd(Math.pow(10,lvMin+lvSpan*ratio)),pad.l-6,y+3);
 ctx.fillStyle=txtCol;ctx.textAlign="left";
 ctx.fillText(fmtPriceAxis(Math.pow(10,lpMin+lpSpan*ratio)),pad.l+cw+6,y+3);
 }
-// 3. X-axis date ticks (non-overlapping)
 ctx.fillStyle=txtCol;ctx.textAlign="center";
 var lastX=-999,isShort=(S.range==="365");
 for(var xi=0;xi<n;xi++){
@@ -13226,16 +11040,12 @@ if(xx-lastX<42)continue;
 lastX=xx;
 ctx.fillText(isShort?dd.slice(2,7):dd.slice(0,4),xx,pad.t+ch+16);
 }
-// 4. Gray BTC Price curve (Min-Max envelope preserves crash/spike wicks)
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].p>0?rows[i].p:null},yP);
 ctx.strokeStyle=gray;ctx.lineWidth=1.2;ctx.globalAlpha=0.82;ctx.lineJoin="round";ctx.stroke();ctx.globalAlpha=1;
-// 5. Blue LTH Loss SMA curve
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].ml>1?rows[i].ml:null},yV);
 ctx.strokeStyle=blue;ctx.lineWidth=1.8;ctx.lineJoin="round";ctx.stroke();
-// 6. Yellow LTH Profit SMA curve
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].mp>1?rows[i].mp:null},yV);
 ctx.strokeStyle=yellow;ctx.lineWidth=1.85;ctx.lineJoin="round";ctx.stroke();
-// 7. Hover crosshair & dots
 if(S.hover>=0&&rows[S.hover]){
 var hr=rows[S.hover],hx=xOf(S.hover);
 ctx.save();
@@ -13302,10 +11112,24 @@ if(rb)rb.addEventListener("click",function(){refresh(true)});
 var fsb=$("lplFsBtn"),fsc=$("lplFsClose"),stg=$("lplStage"),setFs=window.__sgMakeFs(stg,draw);
 if(fsb)fsb.addEventListener("click",function(){setFs(true)});
 if(fsc)fsc.addEventListener("click",function(){setFs(false)});
-if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||S.loading)return;
 if(!S.raw.length)refresh(false);
-else setTimeout(draw,30);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
+if(fold)fold.addEventListener("toggle",function(){
+if(fold.open){requestAnimationFrame(ensureOpen);
 }else setFs(false);
 });
 SGChart.bindPointer(cvs,48,48,S,draw,updateTip);
@@ -13358,7 +11182,6 @@ for(var m=0;m<ds.length;m++){
 var lv=colVal(arr[2],m);
 if(lv!=null&&lv>maxLs)maxLs=lv;
 }
-// 整列统一判定量纲：Bitview 返回 0~100 百分数，避免 <1%（牛市高点）被误判成 0~1 小数导致假垂直毛刺
 var isPctScale=(maxLs>1.5);
 var out=[];
 for(var i=0;i<ds.length;i++){
@@ -13460,7 +11283,6 @@ var cs=getComputedStyle(document.documentElement);
 var gridCol=cs.getPropertyValue("--hairline").trim()||"rgba(127,127,127,.14)";
 var txtCol=cs.getPropertyValue("--text-secondary").trim()||"#848b99";
 var orange="#f59e0b",gray="#848b99",green="#10b981";
-// 1. Green horizontal bottom band (0.52 ~ 0.58 / <= 0.58) matching Looknode screenshot!
 var y58=yV(0.58),yLow=pad.t+ch;
 if(y58<yLow){
 ctx.fillStyle="rgba(16,185,129,0.12)";
@@ -13472,7 +11294,6 @@ ctx.lineWidth=1.2;
 ctx.beginPath();ctx.moveTo(pad.l,y58);ctx.lineTo(pad.l+cw,y58);ctx.stroke();
 ctx.restore();
 }
-// 2. Grid + Left (0.4 ~ 1.0 orange) & Right (BTC log price gray) Y-axes
 ctx.font="600 10px -apple-system,BlinkMacSystemFont,sans-serif";
 ctx.strokeStyle=gridCol;ctx.lineWidth=1;
 var steps=6;
@@ -13486,7 +11307,6 @@ var pTick=Math.pow(10,lpMin+lpSpan*ratio);
 ctx.fillStyle=txtCol;ctx.textAlign="left";
 ctx.fillText(fmtPriceAxis(pTick),pad.l+cw+6,y+3);
 }
-// 3. X-axis date ticks (non-overlapping)
 ctx.fillStyle=txtCol;ctx.textAlign="center";
 var lastX=-999,isShort=(S.range==="365");
 for(var xi=0;xi<n;xi++){
@@ -13497,13 +11317,10 @@ if(xx-lastX<42)continue;
 lastX=xx;
 ctx.fillText(isShort?dd.slice(2,7):dd.slice(0,4),xx,pad.t+ch+16);
 }
-// 4. Gray BTC Price curve (Min-Max envelope)
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].p>0?rows[i].p:null},yP);
 ctx.strokeStyle=gray;ctx.lineWidth=1.2;ctx.globalAlpha=0.82;ctx.lineJoin="round";ctx.stroke();ctx.globalAlpha=1;
-// 5. Orange LTH Percent In Profit curve (Min-Max envelope)
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].v},yV);
 ctx.strokeStyle=orange;ctx.lineWidth=1.65;ctx.lineJoin="round";ctx.stroke();
-// 6. Hover crosshair & dots
 if(S.hover>=0&&rows[S.hover]){
 var hr=rows[S.hover],hx=xOf(S.hover);
 ctx.save();
@@ -13566,10 +11383,24 @@ if(rb)rb.addEventListener("click",function(){refresh(true)});
 var fsb=$("lppFsBtn"),fsc=$("lppFsClose"),stg=$("lppStage"),setFs=window.__sgMakeFs(stg,draw);
 if(fsb)fsb.addEventListener("click",function(){setFs(true)});
 if(fsc)fsc.addEventListener("click",function(){setFs(false)});
-if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||S.loading)return;
 if(!S.raw.length)refresh(false);
-else setTimeout(draw,30);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
+if(fold)fold.addEventListener("toggle",function(){
+if(fold.open){requestAnimationFrame(ensureOpen);
 }else setFs(false);
 });
 SGChart.bindPointer(cvs,36,46,S,draw,updateTip);
@@ -13707,7 +11538,6 @@ var cs=getComputedStyle(document.documentElement);
 var gridCol=cs.getPropertyValue("--hairline").trim()||"rgba(127,127,127,.14)";
 var txtCol=cs.getPropertyValue("--text-secondary").trim()||"#848b99";
 var orange="#f59e0b",gray="#848b99",green="#10b981",red="#ef4444";
-// 1. Green <= 0.5 miner capitulation bottom band & Red >= 3.5 top band
 var y05=yV(0.5),y35=yV(3.5),y10=yV(1.0);
 if(y05<pad.t+ch){
 ctx.fillStyle="rgba(16,185,129,0.12)";
@@ -13725,7 +11555,6 @@ if(y10>pad.t&&y10<pad.t+ch){
 ctx.save();ctx.setLineDash([2,3]);ctx.strokeStyle="rgba(127,127,127,0.45)";ctx.lineWidth=1;
 ctx.beginPath();ctx.moveTo(pad.l,y10);ctx.lineTo(pad.l+cw,y10);ctx.stroke();ctx.restore();
 }
-// 2. Grid + Left (log Puell) & Right (log BTC Price) Y-axes
 ctx.font="600 10px -apple-system,BlinkMacSystemFont,sans-serif";
 ctx.strokeStyle=gridCol;ctx.lineWidth=1;
 for(var s=0;s<=4;s++){
@@ -13738,7 +11567,6 @@ var pTick=Math.pow(10,lpMin+lpSpan*ratio);
 ctx.fillStyle=txtCol;ctx.textAlign="left";
 ctx.fillText(fmtPriceAxis(pTick),pad.l+cw+6,y+3);
 }
-// 3. X-axis date ticks
 ctx.fillStyle=txtCol;ctx.textAlign="center";
 var lastX=-999,isShort=(S.range==="365");
 for(var xi=0;xi<n;xi++){
@@ -13747,13 +11575,10 @@ if(isShort?(dd.slice(8)!=="01"):(dd.slice(5)!=="01-01"))continue;
 var xx=xOf(xi);if(xx-lastX<42)continue;lastX=xx;
 ctx.fillText(isShort?dd.slice(2,7):dd.slice(0,4),xx,pad.t+ch+16);
 }
-// 4. Gray BTC Price curve (Min-Max envelope)
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].p>0?rows[i].p:null},yP);
 ctx.strokeStyle=gray;ctx.lineWidth=1.2;ctx.globalAlpha=0.82;ctx.lineJoin="round";ctx.stroke();ctx.globalAlpha=1;
-// 5. Orange Puell Multiple curve (Min-Max envelope)
 window.__sgStrokeEnvelope(ctx,n,cw,xOf,function(i){return rows[i].v},yV);
 ctx.strokeStyle=orange;ctx.lineWidth=1.65;ctx.lineJoin="round";ctx.stroke();
-// 6. Hover crosshair & dots
 if(S.hover>=0&&rows[S.hover]){
 var hr=rows[S.hover],hx=xOf(S.hover);
 ctx.save();ctx.strokeStyle="rgba(127,127,127,.48)";ctx.lineWidth=1;
@@ -14138,7 +11963,6 @@ var n=S.view.length;
 function xAt(i){return padL+(n>1?(i/(n-1))*cw:cw*0.5)}
 function yPrice(p){return topY0+topH-((Math.log(Math.max(1,p))-logMin)/(logMax-logMin))*topH}
 function yFlow(v){return botY0+botH*0.5-(v/yMax)*(botH*0.48)}
-// 1. Top panel grid (log price ticks)
 ctx.font="10px -apple-system,BlinkMacSystemFont,sans-serif";
 ctx.textAlign="right";ctx.textBaseline="middle";
 var cands=[500,1000,2000,3000,5000,7000,10000,15000,20000,30000,50000,70000,100000,150000,200000,300000];
@@ -14152,7 +11976,6 @@ ctx.strokeStyle=gridCol;ctx.lineWidth=1;
 ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+cw,y);ctx.stroke();
 ctx.fillStyle=axisCol;ctx.fillText(fmtPriceAxis(tk),padL-6,y);
 });
-// 2. Top panel: BTC Price line colored by 30D net flow (pixel decimation if dense)
 var step=Math.max(1,Math.floor(n/Math.max(260,cw*1.4)));
 ctx.lineWidth=1.8;ctx.lineJoin="round";ctx.lineCap="round";
 for(var i=step;i<n;i+=step){
@@ -14171,9 +11994,7 @@ ctx.moveTo(xAt(n-1-((n-1)%step)),yPrice(p0.p));
 ctx.lineTo(xAt(n-1),yPrice(p1.p));
 ctx.stroke();
 }
-// 3. Bottom panel: 30D change zero-axis area chart
 var y0=yFlow(0);
-// Horizontal grid for +half, 0, -half
 var niceTick=Math.pow(10,Math.floor(Math.log10(yMax*0.65)));
 var tStep=niceTick;
 if(yMax*0.65/niceTick>=5)tStep=niceTick*5;
@@ -14185,7 +12006,6 @@ ctx.strokeStyle=tk===0?zeroCol:gridCol;ctx.lineWidth=1;
 ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+cw,y);ctx.stroke();
 ctx.fillStyle=axisCol;ctx.fillText(fmtAxisK(tk),padL-6,y);
 });
-// Positive (green) & negative (red) clipped area fills
 function fillSide(isPos){
 ctx.save();
 ctx.beginPath();
@@ -14212,7 +12032,6 @@ ctx.restore();
 }
 fillSide(true);
 fillSide(false);
-// Latest value badge on right end of bottom panel
 var last=S.view[n-1],lx=xAt(n-1),ly=yFlow(last.v);
 ctx.beginPath();ctx.arc(lx,ly,3,0,Math.PI*2);
 ctx.fillStyle=last.v>=0?"#059669":"#dc2626";ctx.fill();
@@ -14228,7 +12047,6 @@ ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,16,5):ctx.rect(bx,by,tw,16)
 ctx.fillStyle=last.v>=0?(dark?"#34d399":"#065f46"):(dark?"#f87171":"#b91c1c");
 ctx.textAlign="center";ctx.textBaseline="middle";
 ctx.fillText(tag,bx+tw/2,by+8.5);
-// 4. Shared X-axis date ticks
 ctx.font="10px -apple-system,BlinkMacSystemFont,sans-serif";
 ctx.fillStyle=axisCol;ctx.textAlign="center";ctx.textBaseline="top";
 var xCount=W<420?4:6;
@@ -14241,7 +12059,6 @@ if(k===0)xx=Math.max(xx,padL+20);
 if(k===xCount-1)xx=Math.min(xx,padL+cw-20);
 ctx.fillText(lbl,xx,botY0+botH+6);
 }
-// 5. Crosshair on hover
 if(S.hover>=0&&S.hover<n){
 var hr=S.view[S.hover],hx=xAt(S.hover);
 ctx.save();
@@ -14316,10 +12133,24 @@ buildView();updateMeta();draw();updateTip(-1);
 });
 });
 if(rb)rb.addEventListener("click",function(){refresh(true)});
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||S.loading)return;
+if(!(S.src==="illiquid"?S.illiqRows:S.bvRows).length)refresh(false);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
 if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
-if(!S.bvRows.length)refresh(false);
-else setTimeout(draw,30);
+if(fold.open){requestAnimationFrame(ensureOpen);
 }else{
 setFs(false);
 }
@@ -14524,7 +12355,6 @@ var m=normalizeBuckets(j);
 if(!m)throw new Error("empty");
 state.data=m;
 try{
-// Compact cache: store only price/supply arrays + close + date (~14 KB)
 var slim={date:m.date,close:m.close,supply:m.total,buckets:{price:m.buckets.map(function(x){return x.lo}),supply:m.buckets.map(function(x){return +x.s.toFixed(4)})}};
 localStorage.setItem(CACHE_KEY,JSON.stringify({ts:Date.now(),raw:slim}));
 }catch(e){}
