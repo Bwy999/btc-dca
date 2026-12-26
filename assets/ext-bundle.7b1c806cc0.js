@@ -1319,9 +1319,9 @@ if(line>0){
 lineEl.textContent="$"+Math.round(line).toLocaleString("en-US");
 }else lineEl.textContent="--";
 if(line>0&&p>0){
-var v=(line/p-1)*100;
-if(gapK)gapK.textContent=en?"Move to deep value":"距深度低估线";
-gapEl.textContent=(v>=0?"+":"−")+Math.abs(v).toFixed(1)+"%";
+var v=(1-p/line)*100;
+if(gapK)gapK.textContent=v>=0?(en?"Below line":"现价低于该线"):(en?"Above line":"现价高于该线");
+gapEl.textContent=Math.abs(v).toFixed(1)+"%";
 gapEl.style.color=v>=0?"var(--market-positive)":"var(--text-primary)";
 }else{gapEl.textContent="--";gapEl.style.color=""}
 }
@@ -1341,7 +1341,7 @@ introDone=true;
 if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
 var hero=el("today"),cur=el("ahrCur"),lad=el("homeLadder");
 hero.classList.add("intro");if(lad)lad.classList.add("intro");
-if(cur&&cur.style.left){var target=cur.style.left;cur.style.transition="none";cur.style.left="0%";void cur.offsetWidth;setTimeout(function(){cur.style.transition="";cur.style.left=target},380)}
+if(cur&&hero.contains(cur)&&cur.style.left){var target=cur.style.left;cur.style.transition="none";cur.style.left="0%";void cur.offsetWidth;setTimeout(function(){cur.style.transition="";cur.style.left=target},380)}
 setTimeout(function(){hero.classList.remove("intro");if(lad)lad.classList.remove("intro")},2800);
 }
 function flash(){
@@ -2444,7 +2444,7 @@ return '<div class="sg-sheet-row"><span class="sg-sheet-k" style="color:var(--te
 openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
 }else if(kind==="changelog"){
 var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.0";
+var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.2";
 var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
 var html='<div class="sg-sheet-list">'+
 '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -9662,10 +9662,24 @@ loadAndRender(false);
 });
 });
 if(rb)rb.addEventListener("click",function(){loadAndRender(true)});
-if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||state.loading)return;
 if(!state.rows.length)loadAndRender(false);
-else setTimeout(draw,30);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
+if(fold)fold.addEventListener("toggle",function(){
+if(fold.open){requestAnimationFrame(ensureOpen);
 }
 });
 if(cvs){
@@ -11098,10 +11112,24 @@ if(rb)rb.addEventListener("click",function(){refresh(true)});
 var fsb=$("lplFsBtn"),fsc=$("lplFsClose"),stg=$("lplStage"),setFs=window.__sgMakeFs(stg,draw);
 if(fsb)fsb.addEventListener("click",function(){setFs(true)});
 if(fsc)fsc.addEventListener("click",function(){setFs(false)});
-if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||S.loading)return;
 if(!S.raw.length)refresh(false);
-else setTimeout(draw,30);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
+if(fold)fold.addEventListener("toggle",function(){
+if(fold.open){requestAnimationFrame(ensureOpen);
 }else setFs(false);
 });
 SGChart.bindPointer(cvs,48,48,S,draw,updateTip);
@@ -11355,10 +11383,24 @@ if(rb)rb.addEventListener("click",function(){refresh(true)});
 var fsb=$("lppFsBtn"),fsc=$("lppFsClose"),stg=$("lppStage"),setFs=window.__sgMakeFs(stg,draw);
 if(fsb)fsb.addEventListener("click",function(){setFs(true)});
 if(fsc)fsc.addEventListener("click",function(){setFs(false)});
-if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||S.loading)return;
 if(!S.raw.length)refresh(false);
-else setTimeout(draw,30);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
+if(fold)fold.addEventListener("toggle",function(){
+if(fold.open){requestAnimationFrame(ensureOpen);
 }else setFs(false);
 });
 SGChart.bindPointer(cvs,36,46,S,draw,updateTip);
@@ -12091,10 +12133,24 @@ buildView();updateMeta();draw();updateTip(-1);
 });
 });
 if(rb)rb.addEventListener("click",function(){refresh(true)});
+function ensureOpen(){
+if(!fold||!fold.open||!cvs||!cvs.getBoundingClientRect().width||S.loading)return;
+if(!(S.src==="illiquid"?S.illiqRows:S.bvRows).length)refresh(false);
+else draw();
+}
+if(cvs&&window.ResizeObserver){
+var visible=false;
+new ResizeObserver(function(entries){
+var next=entries[0].contentRect.width>0;
+if(next&&!visible)ensureOpen();
+visible=next;
+}).observe(cvs);
+}
+window.addEventListener("pageshow",ensureOpen);
+window.addEventListener("online",ensureOpen);
+requestAnimationFrame(ensureOpen);
 if(fold)fold.addEventListener("toggle",function(){
-if(fold.open){
-if(!S.bvRows.length)refresh(false);
-else setTimeout(draw,30);
+if(fold.open){requestAnimationFrame(ensureOpen);
 }else{
 setFs(false);
 }

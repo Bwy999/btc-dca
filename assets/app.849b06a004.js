@@ -897,17 +897,17 @@ const jobs=[
 (async()=>{
 const t=await binanceFetch("/api/v3/ticker/24hr?symbol=BTCUSDT",ms),price=+t.lastPrice,change24h=+t.priceChangePercent;
 if(!(price>0))throw new Error("bad Binance ticker");
-return{price,change24h,source:"Binance"};
+return{price,change24h,high24:+t.highPrice,low24:+t.lowPrice,source:"Binance"};
 })(),
 (async()=>{
 const j=await tryFetch("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT",ms),t=j&&j.data&&j.data[0],price=+(t&&t.last),open=+(t&&t.open24h),change24h=open>0?(price/open-1)*100:null;
 if(!(price>0))throw new Error("bad OKX ticker");
-return{price,change24h,source:"OKX"};
+return{price,change24h,high24:+t.high24h,low24:+t.low24h,source:"OKX"};
 })(),
 (async()=>{
 const t=await tryFetch("https://api.exchange.coinbase.com/products/BTC-USD/stats",ms),price=+t.last,open=+t.open,change24h=open>0?(price/open-1)*100:null;
 if(!(price>0))throw new Error("bad Coinbase ticker");
-return{price,change24h,source:"Coinbase"};
+return{price,change24h,high24:+t.high,low24:+t.low,source:"Coinbase"};
 })()
 ];
 Promise.allSettled(jobs).then(rows=>{if(consensusRound===marketConsensusRound)updatePriceConsensus(rows)}).catch(()=>{});
@@ -1969,7 +1969,7 @@ try{
 const t=await fetchSpotTicker(6500),p=t.price,c=t.change24h;
 if(!(p>0))throw new Error("bad ticker");
 result.price=p;
-result.change24h=Number.isFinite(c)?c:(fallback&&Number.isFinite(+fallback.change24h)?+fallback.change24h:null);
+result.high24=t.high24;result.low24=t.low24;result.change24h=Number.isFinite(c)?c:(fallback&&Number.isFinite(+fallback.change24h)?+fallback.change24h:null);
 result.priceSource=t.source;
 markHealth("价格","ok",t.source);
 paintSpotEarly(p,c,t.source);
@@ -2494,7 +2494,7 @@ S.manualPrice=false;S.price=Math.round(d.price);
 rollInput($("bp"),S.price);
 syncQuickBuyPrice(S.price);
 }
-if(d.change24h!=null)renderPriceDelta24(d.change24h);
+showDailyRange(d);if(d.change24h!=null)renderPriceDelta24(d.change24h);
 if(d.ahr999){const sc=ahr999ToSc(d.ahr999);$("d0").value=sc;$("r0").textContent=d.ahr999.toFixed(3);S.dims[0]=sc}
 if(d.ahr999&&d.plNew&&d.dma200)S.ahr={v:d.ahr999,c:d.ahr999c,pl:d.plNew,dma:d.dma200,p1:d.ahr1price};
 if(d.ma51)S.mas={m51:d.ma51,m120:d.ma120,m250:d.ma250,m850:d.ma850};
@@ -4040,6 +4040,50 @@ if(![30,90,365,730,1460,0].includes(+days))return;
 if(focusAhrPlot)focusAhrPlot.selected=false;
 focusAhrRange=+days;saveFocusView();renderFocusAhrChart();
 }
+function showDailyRange(d){
+const box=document.getElementById("range261");
+if(!box)return;
+box.hidden=!(d.high24>=d.price&&d.price>=d.low24&&d.low24>0&&Number.isFinite(d.high24));
+if(!box.hidden)box.querySelectorAll("b").forEach((b,i)=>b.textContent=focusMoney(i?d.low24:d.high24));
+}
+function initMobile261(){
+const get=id=>document.getElementById(id), hero=get("heroAhr"),pct=get("ahrPct"),stats=hero.querySelector(".hero-ahr-metrics"),read=get("homeAhrReading"),title=get("ahr").querySelector("h2"),mq=matchMedia("(max-width: 767px)");
+const label=document.createElement("span");
+label.setAttribute("translate","no");label.className="label261";
+label.innerHTML='<i lang="zh">实时指数</i><i lang="en">Live index</i>';
+const info=get("homeAhrInfoBtn"),method=get("ahrMethodDetails"),ladder=get("ahrLadder"),note=get("ahr").querySelector(".sg-ahr-note"),keys=get("homeLadder");
+info.setAttribute("aria-controls",method.id);
+function syncInfo(){
+info.setAttribute("aria-expanded",String(method.open));
+info.setAttribute("aria-label",document.documentElement.lang==="en"?"Valuation details":"估值说明");
+}
+syncInfo();method.addEventListener("toggle",syncInfo);info.addEventListener("focus",syncInfo);
+const original=[hero,pct,stats,info,ladder,note,keys].map(el=>{let marker=document.createComment("desktop");el.before(marker);return marker});
+function fit(){
+if(mq.matches){
+title.after(info);
+method.querySelector("summary").after(ladder,note);
+get("ahr").after(keys);
+read.before(hero);hero.querySelector(".hero-ahr-row").append(pct);
+get("homeAhrChart").after(stats);
+get("ahrBig").before(label);
+get("today").setAttribute("aria-label","Bitcoin");
+}else{
+[hero,pct,stats,info,ladder,note,keys].forEach((el,i)=>original[i].after(el));label.remove();
+}
+}
+fit();if(mq.addEventListener)mq.addEventListener("change",fit);else mq.addListener(fit);
+const fig=get("sparkHistory"),tip=fig.querySelector("strong");
+function peek(e){
+const days=fig._days;if(!days)return;
+const b=fig.getBoundingClientRect(),row=days[Math.max(0,Math.min(days.length-1,Math.round((e.clientX-b.left)/b.width*(days.length-1))))];
+tip.textContent=focusDay(row.time)+" · "+focusMoney(row.close);fig.classList.add("peek261");
+}
+fig.addEventListener("pointerdown",peek);
+fig.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse")peek(e)});
+for(const type of ["pointerleave","pointerup","pointercancel"])fig.addEventListener(type,()=>fig.classList.remove("peek261"));
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initMobile261);else initMobile261();
 function renderFocusAhr(a){
 const value=document.getElementById("ahrBig"),zone=document.getElementById("ahrZone");if(!value||!zone)return;
 document.querySelectorAll("[data-focus-model]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.focusModel===focusAhrModel)));
@@ -4058,7 +4102,8 @@ focusText("ahrC",snap.classic.toFixed(3));focusText("ahrPL",focusMoney(+a.pl));f
 const lo=.1*snap.scale,hi=14*snap.scale,position=v=>100*(Math.log(Math.max(lo,Math.min(hi,v)))-Math.log(lo))/(Math.log(hi)-Math.log(lo));
 const spectrum=document.getElementById("homeAhrSpectrum"),edges=[lo,.45*snap.scale,1.2*snap.scale,5*snap.scale,hi];
 if(spectrum){spectrum.setAttribute("aria-label",`${labels[snap.zone]}，指数 ${snap.value.toFixed(3)}，当前模型 ${focusAhrModel==="classic"?"经典":"新拟合"}`);[...spectrum.children].forEach((el,i)=>el.style.flex=String(position(edges[i+1])-position(edges[i])))}
-if(cursor){cursor.hidden=false;cursor.style.left=position(snap.value)+"%"}
+document.querySelectorAll("#heroAhr .hero-spec-tick").forEach((t,i)=>{t.style.left=position(edges[i+1])+"%";t.textContent=+edges[i+1].toFixed(2)});
+if(cursor){cursor.hidden=false;cursor.style.backgroundColor=colors[snap.zone];cursor.style.left=position(snap.value)+"%"}
 const lbl=document.getElementById("ahrLbls");if(lbl)lbl.innerHTML=labels.map((label,i)=>`<span>${label}<br>${i===0?"&lt; "+edges[1].toFixed(2):i===3?"≥ "+edges[3].toFixed(2):edges[i].toFixed(2)+"–"+edges[i+1].toFixed(2)}</span>`).join("");
 const en=window.BTC_LANG==="en";
 const bLabels=en?["Deep Value Line","Cycle Midline","Accumulation Top"]:["深度低估边界","周期中轴","低估区上沿"];
@@ -4104,7 +4149,7 @@ if(bEl){bEl.textContent=en?`Status: ${zNames[zIdx]} (${zRanges[zIdx]})`:`收盘�
 function focusChartRead(kind,index=null){
 const p=focusPlot(kind);if(!p)return;
 const selected=index!=null,i=selected?Math.max(0,Math.min(p.rows.length-1,index)):p.rows.length-1,row=p.rows[i],ids=FOCUS_CHARTS[kind];
-p.index=i;p.selected=selected;
+p.index=i;p.selected=selected;if(kind==="ahr")p.svg.closest("#ahr").classList.toggle("scrub261",selected);
 focusText(ids.date,focusReadLabel(kind,row,i,selected));focusText(ids.value,kind==="ahr"?row.value.toFixed(3):focusMoney(row.value));
 if(kind==="ahr")showAhrCloseZone(row);
 p.cross.setAttribute("visibility",selected?"visible":"hidden");
@@ -4287,6 +4332,18 @@ focusSvgNode(svg,"text",{x:px,y:g.height-5,"text-anchor":fraction===0?"start":fr
 }
 focusSvgNode(svg,"circle",{cx:x(last),cy:endY,r:6,fill:zoneColor,"fill-opacity":.14});
 focusSvgNode(svg,"circle",{cx:x(last),cy:endY,r:3,fill:zoneColor,stroke:"var(--surface-0)","stroke-width":1.6});
+if(width>=200&&window.innerWidth<768){
+const extremes=[rows.reduce((a,b)=>a.value>b.value?a:b),rows.reduce((a,b)=>a.value<b.value?a:b)];
+if(extremes[0].value!==extremes[1].value){
+extremes.forEach((r,i)=>{
+const px=x(r),py=y(r.value),tx=Math.max(left+29,Math.min(right-29,px));
+const ty=i?Math.min(bottom+7,py+15):Math.max(11,py-8);
+const ink=r.value<r.high?"var(--market-positive)":r.value<r.risk?"var(--market-caution)":"var(--market-negative)";
+focusSvgNode(svg,"circle",{cx:px,cy:py,r:3,fill:ink,stroke:"var(--surface-0)","stroke-width":1.2});
+focusSvgNode(svg,"text",{x:tx,y:ty,"text-anchor":"middle","font-size":12,"font-weight":650,fill:ink,stroke:"var(--surface-0)","stroke-width":4,"paint-order":"stroke"},r.value.toFixed(3));
+});
+}
+}
 const cross=focusChartCross(svg,g,"var(--text-primary)"),previous=focusAhrPlot;
 target.replaceChildren(...svg.children);target.setAttribute("viewBox",`0 0 ${width} ${g.height}`);
 focusAhrPlot={svg:target,rows,geometry:g,...cross,index:rows.length-1};focusRestoreRead("ahr",previous);
@@ -4326,7 +4383,7 @@ focusPaint("ahr",()=>drawFocusAhrChart(svg,rows));
 function renderRecentCloses(daily){
 const figure=document.getElementById("sparkHistory");
 if(!figure)return;
-const sample=daily.slice(-30);
+const sample=daily.slice(-31);
 figure.hidden=sample.length<2||sample.some((row,i)=>i&&row.time-sample[i-1].time!==FOCUS_DAY);
 if(figure.hidden)return;
 const first=sample[0],last=sample.at(-1),en=window.BTC_LANG==="en";
@@ -4346,13 +4403,17 @@ const year=document.createElement("span");year.className="spark-year";year.textC
 label.replaceChildren(start.slice(5)+" – ",year,end.slice(5));
 label.setAttribute("aria-label",start+" – "+end);
 figure.title=start+" – "+end;
+figure._days=sample;
+let dot=figure.querySelector("circle");
+if(!dot){dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("fill","#f7931a");dot.setAttribute("r","2");dot.setAttribute("stroke","white");dot.setAttribute("stroke-width",".8");figure.querySelector("svg").append(dot)}
+dot.setAttribute("cx","300");dot.setAttribute("cy",line.split(" ").pop());
+label.replaceChildren(...[0,1,2,3].map(n=>{let t=document.createElement("span");t.textContent=focusDay(sample[Math.round(n*(sample.length-1)/3)].time).slice(5);return t}));
 figure.querySelector("strong").textContent=(en?"Close ":"收盘 ")+focusMoney(last.close);
 }
 function renderFocusPrice(){
 const svg=document.getElementById("priceSparkGraphic");if(!svg)return;
 const today=Math.floor(Date.now()/864e5)*FOCUS_DAY;
 const daily=focusDailyRows(focusHistoryRows());
-renderRecentCloses(daily);
 showClosePrice(daily.at(-1));
 if(window.sgQueueDesk&&document.documentElement.dataset.tab==="value")window.sgQueueDesk();
 const endDay=!(S.price>0)&&daily.length?daily.at(-1).time:today;
@@ -4360,6 +4421,8 @@ let rows=daily.filter(r=>r.time>=endDay-30*FOCUS_DAY).map(r=>({time:r.time,value
 let sampled=false;
 if(rows.length<2){rows=(S.spark30||[]).filter(v=>Number.isFinite(+v)&&+v>0).slice(-30).map(v=>({time:null,value:+v}));sampled=true}
 if(!sampled&&rows.length&&Number.isFinite(S.price)&&S.price>0)rows.push({time:today,value:S.price,current:true,manual:!!S.manualPrice});
+const contiguous=!sampled&&rows.length>=2&&rows.every((r,i)=>!i||r.time-rows[i-1].time===FOCUS_DAY);
+renderRecentCloses(contiguous?rows.map(r=>({time:r.time,close:r.value})):daily);
 const manual=document.getElementById("homeManualPrice");if(manual)manual.hidden=!S.manualPrice;
 svg.dataset.ready=String(rows.length>=2);
 if(rows.length<2){focusPricePlot=null;delete focusDrawErrors.price;svg.replaceChildren();svg.setAttribute("hidden","");svg.setAttribute("aria-label","价格历史尚未就绪");focusText("homePriceChartMeta","价格历史尚未就绪");focusText("pc30Value","--");focusText("homePriceReadDate","价格 · USD");focusText("homePriceReadValue","--");focusHistoryStatus();return}
@@ -6464,7 +6527,7 @@ const t=await fetchSpotTicker(6000),p=t.price,c=t.change24h;
 if(refreshEpoch!==priceRefreshEpoch||fetchInFlight)return;
 if(p>0){
 const prevP=+$("bp").dataset.rv||parsePrice($("bp").value)||S.price;
-S.manualPrice=false;S.price=Math.round(p);
+S.manualPrice=false;S.price=Math.round(p);showDailyRange(t);
 flashPrice(Math.sign(S.price-prevP));
 rollInput($("bp"),S.price);
 syncQuickBuyPrice(S.price);
