@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.6.2-20261226 · SATS-GARDEN-V2.6.2 -->
+<!-- BUILD: 2.6.4-20261227 · SATS-GARDEN-V2.6.4 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
-  <meta name="btc-dca-build" content="2.6.2-20261226" />
+  <meta name="btc-dca-build" content="2.6.4-20261227" />
   <link rel="preconnect" href="https://bitview.space" crossorigin />
   <link rel="preconnect" href="https://data-api.binance.vision" crossorigin />
   <link rel="dns-prefetch" href="https://www.okx.com" />
@@ -484,7 +484,7 @@ window.__sgV28=(function(){
 })();
 </script>
 <script>(function(){var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;var d=document.documentElement;d.lang=l==="en"?"en":"zh-CN";if(l==="en"){d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}})();</script>
-<script>const BUILD_ID="2.6.2-20261226";const BUILD_LABEL="V2.6.2";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;})();</script>
+<script>const BUILD_ID="2.6.4-20261227";const BUILD_LABEL="V2.6.4";function sgLabel(){return window.BTC_LANG==="en"?BUILD_LABEL.replace(/\s*正式版$/,""):BUILD_LABEL}(function(){var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark"){t=null}window.__themePinned=!!t;if(!t)t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;})();</script>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" id="pwaManifest" />
@@ -507,7 +507,7 @@ window.__sgV28=(function(){
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="BTC · 价格与 AHR999" />
   <meta name="twitter:description" content="比特币价格、AHR999 周期估值与本月定投进度。" />
-  <link rel="stylesheet" href="assets/app.bbb5cf7140.css" data-inline="css" />
+  <link rel="stylesheet" href="assets/app.8ea6075e29.css" data-inline="css" />
 <script id="dcaLedgerCore">
 // All amounts stay in their original units until the final display conversion.
 function ledgerHistoryKey(row) {
@@ -556,8 +556,8 @@ function calculateLedger(ledger, currentRate, price) {
     pools, alloc, currentRate, pending};
 }
 </script>
-<link rel="preload" as="script" href="assets/app.849b06a004.js" data-inline="preload" />
-<script data-inline="i18n-preload">if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href="assets/i18n-en.75800c4782.js";document.head.appendChild(l)}</script>
+<link rel="preload" as="script" href="assets/app.dd1ac1ec00.js" data-inline="preload" />
+<script data-inline="i18n-preload">if(window.BTC_LANG==="en"){var l=document.createElement("link");l.rel="preload";l.as="script";l.href="assets/i18n-en.122233eebf.js";document.head.appendChild(l)}</script>
 </head>
 <body class="booting terminal-ui focus-layout">
 <noscript><div style="max-width:720px;margin:16px auto;padding:20px 22px;border-radius:14px;border:1px solid var(--border-subtle,rgba(128,128,128,.22));background:var(--surface-1,#151b24);color:var(--text-primary,#f7f7f8);font-family:system-ui,-apple-system,sans-serif;line-height:1.6"><strong style="display:block;font-size:17px;margin-bottom:6px">Sats Garden · 需要启用 JavaScript / JavaScript Required</strong><p style="margin:0 0 4px;font-size:14px">本页面需要启用 JavaScript 才能加载实时行情、链上指标与本地定投工具。请在浏览器设置中开启 JavaScript 后重新访问。</p><p lang="en" style="margin:0;font-size:13.5px;color:var(--text-secondary,#aaaab1)">Please enable JavaScript in your browser settings to load live Bitcoin market data, on-chain metrics, and local DCA tools.</p></div></noscript>
@@ -568,7 +568,7 @@ function calculateLedger(ledger, currentRate, price) {
 <div class="sg-rail-group" data-rail="chain"><p class="sg-rail-label"><span lang="zh-CN" translate="no">链上研究</span><span lang="en" translate="no">On-chain research</span></p><button type="button" class="sg-rail-primary" onclick="setTab('chain')" data-jump="overview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span lang="zh-CN" translate="no">链上总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=costbasis]').click()" data-jump="costbasis"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v13H3zM3 10h18m-6 5h3"/></svg><span lang="zh-CN" translate="no">成本基础</span><span lang="en" translate="no">Cost basis</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=distribution]').click()" data-jump="distribution"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 7h9M8 11h12M8 15h6"/></svg><span lang="zh-CN" translate="no">筹码分布 URPD</span><span lang="en" translate="no">URPD distribution</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=lthpsil]').click()" data-jump="lthpsil"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 6v6l4 2"/></svg><span lang="zh-CN" translate="no">长期持有者</span><span lang="en" translate="no">LTH losses</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=lthpulse]').click()" data-jump="lthpulse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg><span lang="zh-CN" translate="no">老币花费脉冲</span><span lang="en" translate="no">LTH spending</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=mining]').click()" data-jump="mining"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20L17 6M6 5Q17 2 21 16L15 9 6 5Z"/></svg><span lang="zh-CN" translate="no">矿工与算力</span><span lang="en" translate="no">Mining</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=walletDist]').click()" data-jump="walletDist"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span lang="zh-CN" translate="no">地址分布</span><span lang="en" translate="no">Addresses</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=whaleSupplySec]').click()" data-jump="whaleSupplySec"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-8 4 4 8-10M16 4h5v5"/></svg><span lang="zh-CN" translate="no">大户持仓</span><span lang="en" translate="no">Whale supply</span></button></div>
 <div class="sg-rail-group" data-rail="dca"><p class="sg-rail-label"><span lang="zh-CN" translate="no">策略研究</span><span lang="en" translate="no">Strategy research</span></p><button type="button" class="sg-rail-primary" onclick="setTab('dca')" data-jump="overview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span lang="zh-CN" translate="no">定投总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=dcalab]').click()" data-jump="dcalab"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-5m5 5V9m6 11V4m5 16V8"/></svg><span lang="zh-CN" translate="no">策略对比</span><span lang="en" translate="no">DCA comparison</span></button><a href="./vhe.html" data-jump="vhe"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span lang="zh-CN" translate="no">波动增币 VHE</span><span lang="en" translate="no">VHE lab</span> <span aria-hidden="true">↗</span></a></div>
 <div class="sg-rail-group" data-rail="mine"><p class="sg-rail-label"><span lang="zh-CN" translate="no">个人空间</span><span lang="en" translate="no">Portfolio</span></p><button type="button" class="sg-rail-primary" onclick="setTab('mine')" data-jump="overview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span lang="zh-CN" translate="no">资产总览</span><span lang="en" translate="no">Overview</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=personal]').click()" data-jump="personal"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4L5 6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16V8H4 M21 12h-5a2 2 0 0 0 0 4h5"/></svg><span lang="zh-CN" translate="no">定投计划与持仓</span><span lang="en" translate="no">Plan and holdings</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=twentyone]').click()" data-jump="twentyone"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9 M12 7a5 5 0 1 0 5 5 M12 12l9-9m-4 0v4h4"/></svg><span lang="zh-CN" translate="no">长期积累目标</span><span lang="en" translate="no">Accumulation target</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=custody]').click()" data-jump="custody"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6q0 5-8 9-8-4-8-9V6z m-3 9 2 2 4-5"/></svg><span lang="zh-CN" translate="no">自托管</span><span lang="en" translate="no">Self-custody</span></button></div>
-<div class="sg-rail-group sg-rail-common"><p class="sg-rail-label"><span lang="zh-CN" translate="no">研究工具</span><span lang="en" translate="no">Tools</span></p><button type="button" onclick="toggleIndicatorNav()" data-jump="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10.5a6.5 6.5 0 1 0-13 0 6.5 6.5 0 1 0 13 0 M15.5 15.5l5 5"/></svg><span lang="zh-CN" translate="no">搜索全部指标</span><span lang="en" translate="no">Search indicators</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=healthPanel]').click()" data-jump="healthPanel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span lang="zh-CN" translate="no">数据健康</span><span lang="en" translate="no">Data health</span></button><a href="./ahr999.html" data-jump="guide"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6l2 2 2-2h6v15h-6l-2 2-2-2H4z M12 6v15"/></svg><span lang="zh-CN" translate="no">AHR999 专页</span><span lang="en" translate="no">AHR999 guide</span> <span aria-hidden="true">↗</span></a><a href="./old-coins.html" data-jump="coins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7a7 3 0 1 0 14 0 7 3 0 1 0-14 0 M2 7v9c0 2 4 3 7 3 M2 12q2 3 8 2 M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0"/></svg><span lang="zh-CN" translate="no">老币筛选</span><span lang="en" translate="no">Old coins</span> <span aria-hidden="true">↗</span></a></div><div class="sg-rail-footer">SATS GARDEN · V2.6.2</div></aside>
+<div class="sg-rail-group sg-rail-common"><p class="sg-rail-label"><span lang="zh-CN" translate="no">研究工具</span><span lang="en" translate="no">Tools</span></p><button type="button" onclick="toggleIndicatorNav()" data-jump="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10.5a6.5 6.5 0 1 0-13 0 6.5 6.5 0 1 0 13 0 M15.5 15.5l5 5"/></svg><span lang="zh-CN" translate="no">搜索全部指标</span><span lang="en" translate="no">Search indicators</span></button><button type="button" onclick="document.querySelector('#sectionNav a[data-section=healthPanel]').click()" data-jump="healthPanel"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span lang="zh-CN" translate="no">数据健康</span><span lang="en" translate="no">Data health</span></button><a href="./ahr999.html" data-jump="guide"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6l2 2 2-2h6v15h-6l-2 2-2-2H4z M12 6v15"/></svg><span lang="zh-CN" translate="no">AHR999 专页</span><span lang="en" translate="no">AHR999 guide</span> <span aria-hidden="true">↗</span></a><a href="./old-coins.html" data-jump="coins"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7a7 3 0 1 0 14 0 7 3 0 1 0-14 0 M2 7v9c0 2 4 3 7 3 M2 12q2 3 8 2 M21 16a5 5 0 1 1-10 0 5 5 0 1 1 10 0"/></svg><span lang="zh-CN" translate="no">老币筛选</span><span lang="en" translate="no">Old coins</span> <span aria-hidden="true">↗</span></a></div><div class="sg-rail-footer">SATS GARDEN · V2.6.4</div></aside>
 <main class="w scroll-area">
 <header class="sg-brand-bar" id="sgBrandBar" aria-label="Sats Garden 全局品牌工具栏">
   <div class="sg-brand-lockup">
@@ -815,22 +815,28 @@ function calculateLedger(ledger, currentRate, price) {
         <span class="hb-end-blk" id="hhTargetBlk">#1,050,000</span>
       </div>
     </div>
-    <div class="sg-hv-subsidy" aria-label="区块补贴变化">
+    <div class="sg-hv-subsidy">
       <span class="sg-hv-sub-k" id="hhSubLabel">区块补贴</span>
       <span class="sg-hv-sub-v num"><span class="sg-hv-sub-cur" id="hhSubCur">3.125</span><span class="sg-hv-sub-arr" aria-hidden="true">→</span><span class="sg-hv-sub-nxt" id="hhSubNxt">1.5625 BTC</span></span>
     </div>
     <div class="hb-chain-head">
       <span class="hb-chain-title" id="hhLiveTitle">实时区块</span>
       <span class="hb-chain-rel num" id="hhLatestTime">等待同步</span>
+      <button type="button" id="hhBack" hidden>回到最新</button>
       <b class="num" id="hhHeight" hidden>--</b>
     </div>
-    <div class="hb-chain" id="hhChain" aria-live="polite">
-      <div class="hb-chain-line" aria-hidden="true"></div>
-      <div class="hb-strip" id="hhStrip"></div>
+    <div id="hhChain" class="hh-flow" hidden>
+      <div id="hhStrip" role="group" aria-label="最近区块"></div>
     </div>
-    <div class="sg-hv-sync" id="hhSyncRow">
-      <span class="sg-hv-sync-text" id="hhSyncText">mempool.space · 每 30 秒同步</span>
-      <span class="sg-hv-sync-hint" id="hhSyncHint">点击区块查看详情</span>
+    <button id="hhMetrics" type="button" hidden aria-haspopup="dialog" aria-controls="sgBottomSheet">
+      <span><span id="hhTxLabel">交易笔数</span><b id="hhTx">—</b></span>
+      <span><span id="hhSizeLabel">区块大小</span><b id="hhSize">—</b></span>
+      <span><span id="hhFeeLabel">费率中位数</span><b id="hhFee">—</b></span>
+      <svg viewBox="0 0 12 16" width="12" height="16" aria-hidden="true"><path d="M4 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div id="hhSyncRow" role="status">
+      <span id="hhSyncText">正在同步区块…</span>
+      <button id="hhSyncAgain" type="button" hidden>重试</button>
     </div>
   </div>
 </section>
@@ -845,7 +851,7 @@ function calculateLedger(ledger, currentRate, price) {
   <div class="hf-top">
     <div class="hf-brand"><img src="./btc-logo.png" alt="" width="16" height="16" loading="lazy"><b translate="no">Sats Garden</b></div>
     <span class="hf-sep" aria-hidden="true">·</span>
-    <button class="hf-ver num" type="button" id="homeFootBuild" data-sg-sheet="changelog" aria-label="查看版本日志与数据健康">V2.6.2</button>
+    <button class="hf-ver num" type="button" id="homeFootBuild" data-sg-sheet="changelog" aria-label="查看版本日志与数据健康">V2.6.4</button>
   </div>
   <div class="hf-links" role="navigation" aria-label="页脚说明">
     <button type="button" class="hf-link-btn" id="hfSourcesBtn" data-sg-sheet="sources">数据来源</button>
@@ -855,19 +861,6 @@ function calculateLedger(ledger, currentRate, price) {
     <button type="button" class="hf-link-btn" id="hfDiscBtn" data-sg-sheet="disclaimer">免责声明</button>
   </div>
 </footer>
-
-<div class="sg-sheet-backdrop" id="sgSheetBackdrop" hidden></div>
-<div class="sg-sheet" id="sgBottomSheet" role="dialog" aria-modal="true" aria-labelledby="sgSheetTitle" hidden>
-  <div class="sg-sheet-drag" id="sgSheetDrag" aria-hidden="true"><span class="sg-sheet-handle"></span></div>
-  <div class="sg-sheet-head">
-    <div class="sg-sheet-title-wrap">
-      <h3 class="sg-sheet-title" id="sgSheetTitle">--</h3>
-      <span class="sg-sheet-badge" id="sgSheetBadge" hidden></span>
-    </div>
-    <button type="button" class="sg-sheet-close" id="sgSheetClose" aria-label="关闭">×</button>
-  </div>
-  <div class="sg-sheet-body" id="sgSheetBody"></div>
-</div>
 
 <header class="focus-page-intro" id="analysisIntro"><h1>分析</h1><p>按需查看估值、周期与资金面。AHR999 仍是首页的主指标。</p></header>
 <section id="deskResearch" class="pro-area" translate="no">
@@ -1012,99 +1005,6 @@ function calculateLedger(ledger, currentRate, price) {
   </div>
 </section></details>
 
-<details class="module-fold" data-module="todayCard"><summary><span><b>指标明细</b><small data-fold-live="value" data-fold-default="按 5 类列出各指标的历史分位">按 5 类列出各指标的历史分位</small></span></summary><button type="button" class="mini-toggle fold-refresh-btn" id="imRefreshBtn">更新</button><div class="ind-detail" id="indicatorDetail"><p class="ind-wait">正在读取 Bitview 月度历史…</p></div><span id="imSummary" hidden></span><section class="today-card" id="todayCard" aria-label="今日 BTC 状态">
-    <div class="today-top">
-      <div>
-        <div class="regime-line"><div class="eyebrow">今日情报</div><span class="capital-phase-tag" id="capitalPhaseTag">BRK 资本阶段 · 等待</span></div>
-        <div class="today-title" id="actionTitle">等待数据</div>
-      </div>
-      <div class="today-score" id="todayScoreRing" aria-label="估值评分">
-        <svg class="today-score-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="today-score-track" cx="50" cy="50" r="44"></circle>
-          <circle class="today-score-progress" id="todayScoreArc" cx="50" cy="50" r="44" pathLength="100"></circle>
-        </svg>
-        <div class="today-score-core" aria-hidden="true"></div>
-        <b id="actionScore">--</b><span>估值评分</span>
-      </div>
-    </div>
-
-    <div class="today-sub" id="actionSub">系统会综合估值、链上、资金面与周期位置生成市场摘要。</div>
-    <div class="regime-engine" id="regimeEngine" aria-label="BTC 市场阶段引擎">
-      <div class="regime-engine-head">
-        <div class="regime-engine-copy">
-          <div class="regime-engine-kicker">市场阶段</div>
-          <div class="regime-engine-main"><b id="regimeHeroName">等待识别</b><span id="regimeHeroDays">历史建立中</span></div>
-        </div>
-        <div class="regime-engine-confidence"><b class="num" id="regimeHeroConfidence">--%</b><span>阶段置信度</span></div>
-      </div>
-      <div class="regime-engine-meter" aria-hidden="true"><i id="regimeHeroMeter"></i></div>
-      <div class="regime-engine-meta">
-        <span id="regimeHeroDelta">7日变化 --</span>
-        <span id="regimeHeroBoundary">最近边界 --</span>
-        <span id="regimeHeroCoverage">有效覆盖 --</span>
-      </div>
-      <div class="regime-engine-drivers" id="regimeHeroDrivers" aria-label="主要阶段驱动"></div>
-    </div>
-
-    <div class="today-kpis intel-grid intel-grid-kpis">
-      <div class="today-kpi intel-cell"><small class="k">综合评分状态</small><span class="stat-v v"><i class="dot dot-idle" id="oppKpiDot"></i><b id="oppKpi">--</b></span></div>
-      <div class="today-kpi intel-cell"><small class="k" id="riskKpiLabel" aria-label="2026 年内跌破 $50K · 截止 12/31">下行风险</small><span class="stat-v v"><i class="dot dot-idle" id="riskKpiDot"></i><b id="riskKpi">--</b></span></div>
-      <div class="today-kpi intel-cell"><small class="k">数据置信度</small><span class="stat-v v"><i class="dot dot-idle" id="confKpiDot"></i><b id="confKpi">--</b></span></div>
-    </div>
-    <div class="intel-strip intel-grid" aria-label="今日情报要点">
-      <div class="intel-item intel-cell"><small class="k">阶段持续</small><b class="v" id="intelPhase">等待历史</b></div>
-      <div class="intel-item intel-cell"><small class="k">最大驱动</small><b class="v" id="intelDriver">等待对比</b></div>
-      <div class="intel-item intel-cell"><small class="k">资金状态</small><b class="v" id="intelFunds">等待数据</b></div>
-      <div class="intel-item intel-cell"><small class="k">最新事件</small><b class="v" id="intelEvent">暂无事件</b></div>
-    </div>
-    <div class="rarity-alert" id="rarityAlert" hidden role="status"><div><b id="rarityTitle">链上极端事件</b><span id="rarityText">等待 Bitview Rarity Meter</span></div></div>
-    <div class="reason-row" id="actionReasons"></div>
-    <details id="changeJournal">
-      <summary><span>重要变化记录</span><small id="changeJournalCount">本机观察</small></summary>
-      <p id="changeJournalStatus" role="status">等待有效观察</p>
-      <p>仅记录页面运行期间的有效观察，不是全天监控。首次观察只建基线；手动试算、微调、离线或数据不足不计入。展开记录可回看前后依据；不是买卖信号。</p>
-      <div class="change-tools"><select aria-label="筛选重要变化" onchange="filterChangeJournal(this.value)"><option value="all">全部变化</option><option value="classic">AHR999 经典</option><option value="refit">AHR999 新拟合</option><option value="cost">成本结构</option><option value="revision">同日输入变化</option></select><button type="button" class="btn ghost" onclick="exportChangeJournal()">导出记录</button></div>
-      <div id="changeJournalList"></div>
-      <button type="button" class="btn ghost" id="changeJournalMore" onclick="changeShown+=20;renderChangeJournal()" hidden>再显示20条</button>
-      <p>保留最近200条；记录导出与个人账本备份分开保存。观察间隔内的实际穿越时间和路径未知。</p>
-    </details>
-    <div class="today-actions">
-      <button class="btn" id="actionBtn" onclick="copyDailyBrief()">复制今日情报</button>
-      <button class="btn ghost" onclick="openHealthPanel()">数据状态</button>
-    </div>
-  </section><section class="sec" id="valuation">
-    <div class="module-head">
-      <div class="module-title-row"><h2 class="sec-title">综合估值</h2></div>
-      <div class="module-meta-row"><details class="module-explainer"><summary>指标说明</summary><div class="section-kicker">COMPOSITE VALUATION · 7 DIMENSIONS</div><div class="sec-sub">七项周期指标合成一个 0–100 的分数。分数越高，长期估值越低。</div><div class="sec-sub">数据缺失或滞后的指标，权重会自动降低。</div></details><div class="module-status"><span class="fresh-badge" id="freshScore">等待数据</span><button type="button" class="valuation-tweak" id="tweakBtn" onclick="toggleTweak()">微调 OFF</button></div></div>
-    </div>
-    <div class="score-hero">
-      <div><div class="score-num num" id="scoreNum">--</div><div class="score-zone" id="sz">--</div></div>
-      <div class="score-side"><div class="score-raw-label">原始分 <b class="num" id="scoreMult">--</b></div><span id="scoreCoverage">覆盖 --/7</span></div>
-    </div>
-    <div class="focus-score-spectrum" aria-label="综合估值分区，分数越高表示模型估值越低">
-      <div class="zbar"><div style="flex:30;background:var(--market-negative);opacity:.85"></div><div style="flex:20;background:var(--market-caution);opacity:.85"></div><div style="flex:20;background:var(--market-warning);opacity:.75"></div><div style="flex:15;background:var(--market-positive-emphasis);opacity:.85"></div><div style="flex:15;background:var(--market-positive)"></div></div>
-      <div class="zcursor-track"><div class="zcursor" id="cur"></div></div>
-      <div class="zlabels"><span>高估</span><span>偏热</span><span>合理</span><span>低估</span><span>深度低估</span></div>
-    </div>
-    <div class="anchor-panel" aria-label="Bitview 链上成本锚">
-      <div class="anchor-head"><b>链上成本分界</b><span class="fresh-badge warn" id="freshAnchors">等待 Bitview</span></div>
-      <div class="anchor-main">
-        <div><small>短期持有者实现价格 · STH</small><b class="num" id="anchorSth">--</b></div>
-        <div class="anchor-gap" id="anchorSthGap">等待现价与成本线</div>
-      </div>
-      <div class="anchor-spectrum" role="img" id="anchorSpectrum" aria-label="现价相对短期持有者成本线位置"><i id="anchorCursor" aria-hidden="true"></i></div>
-      <div class="anchor-labels"><span>弱于 STH 成本</span><span>站上 STH 成本</span></div>
-      <details class="anchor-details">
-        <summary>查看 True Market Mean 与 Active Price</summary>
-        <div class="anchor-detail-grid">
-          <div class="anchor-detail"><small>True Market Mean</small><b class="num" id="anchorTrueMean">--</b><span id="anchorTrueMeanGap">等待数据</span></div>
-          <div class="anchor-detail"><small>Active Price</small><b class="num" id="anchorActive">--</b><span id="anchorActiveGap">等待数据</span></div>
-        </div>
-      </details>
-    </div>
-    <div id="dims"></div>
-    <div class="chips"><button class="chip" onclick="pre(25)">高估区</button><button class="chip" onclick="pre(45)">偏高区</button><button class="chip" onclick="pre(62)">合理区</button><button class="chip primary" onclick="pre(75)">低估区</button><button class="chip" onclick="pre(90)">极低估</button></div>
-  </section></details>
 <details class="module-fold" data-module="cycleDrawdown" id="cycleDrawdownFold"><summary><span><b>周期位置</b><small data-fold-live="cycle" data-fold-default="顶部回撤、周期阶段与指标变化">顶部回撤、周期阶段与指标变化</small></span></summary><section class="sec" id="cycleDrawdown">
   <div class="cycle-head"><span id="cycleDataStatus" role="status">展开后获取历史</span><button type="button" class="btn ghost" id="cycleRefresh" onclick="refreshCycleDrawdown(true)">更新</button></div>
   <div class="cycle-controls" role="group" aria-label="图表纵轴"><button type="button" data-cycle-scale="linear" onclick="setCycleScale('linear')" aria-pressed="false">线性</button><button type="button" data-cycle-scale="log" onclick="setCycleScale('log')" aria-pressed="true">对数</button></div>
@@ -1716,7 +1616,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <details class="health health-center" id="healthPanel">
     <summary><span>数据健康中心</span><span id="healthSummary">等待检查</span></summary>
-    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V2.6.2</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
+    <div class="health-center-body"><div class="focus-runtime"><span>版本 <b class="num" id="buildBadge">V2.6.4</b></span><span>UTC 日期 <b class="num" id="heroDate">--</b></span><span class="hbadge" id="healthBadge">--</span></div>
       <div class="health-hero">
         <div class="health-score-ring" id="healthScoreRing" role="img" aria-label="数据健康度等待检查"><b class="num" id="healthScore">--</b><small>HEALTH</small></div>
         <div class="health-hero-copy">
@@ -3157,9 +3057,8 @@ function calculateLedger(ledger, currentRate, price) {
         <a href="#lthpulse" data-section="lthpulse" data-keywords="LTH 长期持有者 花费 脉冲"><b>LTH</b><small>花费脉冲</small></a>
         <a href="#distribution" data-section="distribution" data-keywords="成本 URPD 筹码 分布 Bitview"><b>成本</b><small>精细 URPD</small></a>
         <a href="#lossdepth" data-section="lossdepth" data-keywords="亏损 深亏 供应 投降"><b>亏损</b><small>深亏供应</small></a>
-        <a href="#cycleThermo" data-section="cycleThermo" data-keywords="顶底 评分 区间 周期 综合分 风控 底部 顶部"><b>顶底评分</b><small>周期综合分</small></a>
+        <a href="#cycleThermo" data-section="cycleThermo" data-keywords="顶底 评分 区间 周期 综合分 风控 底部 顶部 估值 指标 分位 MVRV NUPL Puell"><b>顶底评分</b><small>周期综合分</small></a>
         <a href="#market" data-section="market" data-keywords="体温 市场 MVRV SOPR Puell"><b>矿工</b><small>算力与收入</small></a>
-        <a href="#indicatorDetail" data-section="indicatorDetail" data-keywords="估值 指标 明细 分位 MVRV NUPL Puell"><b>指标</b><small>按 5 类</small></a>
         <a href="#liquidity" data-section="liquidity" data-keywords="资金 流动性 稳定币 USDT USDC"><b>资金</b><small>流动性</small></a>
         <a href="#ma" data-section="ma" data-keywords="均线 200WMA MA"><b>均线</b><small>价格结构</small></a>
         <a href="#dcalab" data-section="dcalab" data-keywords="定投 对照 滚动 回测 AHR999 经典 新拟合 连续加权 胜率 收益率 回撤"><b>策略</b><small>DCA 对比</small></a>
@@ -3193,6 +3092,116 @@ function calculateLedger(ledger, currentRate, price) {
   </div>
 </main>
 
+<!-- Legacy score and journal bindings. Excluded from tabs, search and keyboard focus. -->
+<div id="scoreBindings" hidden inert>
+<section class="today-card" id="todayCard" aria-label="今日 BTC 状态">
+    <div class="today-top">
+      <div>
+        <div class="regime-line"><div class="eyebrow">今日情报</div><span class="capital-phase-tag" id="capitalPhaseTag">BRK 资本阶段 · 等待</span></div>
+        <div class="today-title" id="actionTitle">等待数据</div>
+      </div>
+      <div class="today-score" id="todayScoreRing" aria-label="估值评分">
+        <svg class="today-score-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="today-score-track" cx="50" cy="50" r="44"></circle>
+          <circle class="today-score-progress" id="todayScoreArc" cx="50" cy="50" r="44" pathLength="100"></circle>
+        </svg>
+        <div class="today-score-core" aria-hidden="true"></div>
+        <b id="actionScore">--</b><span>估值评分</span>
+      </div>
+    </div>
+
+    <div class="today-sub" id="actionSub">系统会综合估值、链上、资金面与周期位置生成市场摘要。</div>
+    <div class="regime-engine" id="regimeEngine" aria-label="BTC 市场阶段引擎">
+      <div class="regime-engine-head">
+        <div class="regime-engine-copy">
+          <div class="regime-engine-kicker">市场阶段</div>
+          <div class="regime-engine-main"><b id="regimeHeroName">等待识别</b><span id="regimeHeroDays">历史建立中</span></div>
+        </div>
+        <div class="regime-engine-confidence"><b class="num" id="regimeHeroConfidence">--%</b><span>阶段置信度</span></div>
+      </div>
+      <div class="regime-engine-meter" aria-hidden="true"><i id="regimeHeroMeter"></i></div>
+      <div class="regime-engine-meta">
+        <span id="regimeHeroDelta">7日变化 --</span>
+        <span id="regimeHeroBoundary">最近边界 --</span>
+        <span id="regimeHeroCoverage">有效覆盖 --</span>
+      </div>
+      <div class="regime-engine-drivers" id="regimeHeroDrivers" aria-label="主要阶段驱动"></div>
+    </div>
+
+    <div class="today-kpis intel-grid intel-grid-kpis">
+      <div class="today-kpi intel-cell"><small class="k">综合评分状态</small><span class="stat-v v"><i class="dot dot-idle" id="oppKpiDot"></i><b id="oppKpi">--</b></span></div>
+      <div class="today-kpi intel-cell"><small class="k" id="riskKpiLabel" aria-label="2026 年内跌破 $50K · 截止 12/31">下行风险</small><span class="stat-v v"><i class="dot dot-idle" id="riskKpiDot"></i><b id="riskKpi">--</b></span></div>
+      <div class="today-kpi intel-cell"><small class="k">数据置信度</small><span class="stat-v v"><i class="dot dot-idle" id="confKpiDot"></i><b id="confKpi">--</b></span></div>
+    </div>
+    <div class="intel-strip intel-grid" aria-label="今日情报要点">
+      <div class="intel-item intel-cell"><small class="k">阶段持续</small><b class="v" id="intelPhase">等待历史</b></div>
+      <div class="intel-item intel-cell"><small class="k">最大驱动</small><b class="v" id="intelDriver">等待对比</b></div>
+      <div class="intel-item intel-cell"><small class="k">资金状态</small><b class="v" id="intelFunds">等待数据</b></div>
+      <div class="intel-item intel-cell"><small class="k">最新事件</small><b class="v" id="intelEvent">暂无事件</b></div>
+    </div>
+    <div class="rarity-alert" id="rarityAlert" hidden role="status"><div><b id="rarityTitle">链上极端事件</b><span id="rarityText">等待 Bitview Rarity Meter</span></div></div>
+    <div class="reason-row" id="actionReasons"></div>
+    <details id="changeJournal">
+      <summary><span>重要变化记录</span><small id="changeJournalCount">本机观察</small></summary>
+      <p id="changeJournalStatus" role="status">等待有效观察</p>
+      <p>仅记录页面运行期间的有效观察，不是全天监控。首次观察只建基线；手动试算、微调、离线或数据不足不计入。展开记录可回看前后依据；不是买卖信号。</p>
+      <div class="change-tools"><select aria-label="筛选重要变化" onchange="filterChangeJournal(this.value)"><option value="all">全部变化</option><option value="classic">AHR999 经典</option><option value="refit">AHR999 新拟合</option><option value="cost">成本结构</option><option value="revision">同日输入变化</option></select><button type="button" class="btn ghost" onclick="exportChangeJournal()">导出记录</button></div>
+      <div id="changeJournalList"></div>
+      <button type="button" class="btn ghost" id="changeJournalMore" onclick="changeShown+=20;renderChangeJournal()" hidden>再显示20条</button>
+      <p>保留最近200条；记录导出与个人账本备份分开保存。观察间隔内的实际穿越时间和路径未知。</p>
+    </details>
+    <div class="today-actions">
+      <button class="btn" id="actionBtn" onclick="copyDailyBrief()">复制今日情报</button>
+      <button class="btn ghost" onclick="openHealthPanel()">数据状态</button>
+    </div>
+  </section><section class="sec" id="valuation">
+    <div class="module-head">
+      <div class="module-title-row"><h2 class="sec-title">综合估值</h2></div>
+      <div class="module-meta-row"><details class="module-explainer"><summary>指标说明</summary><div class="section-kicker">COMPOSITE VALUATION · 7 DIMENSIONS</div><div class="sec-sub">七项周期指标合成一个 0–100 的分数。分数越高，长期估值越低。</div><div class="sec-sub">数据缺失或滞后的指标，权重会自动降低。</div></details><div class="module-status"><span class="fresh-badge" id="freshScore">等待数据</span><button type="button" class="valuation-tweak" id="tweakBtn" onclick="toggleTweak()">微调 OFF</button></div></div>
+    </div>
+    <div class="score-hero">
+      <div><div class="score-num num" id="scoreNum">--</div><div class="score-zone" id="sz">--</div></div>
+      <div class="score-side"><div class="score-raw-label">原始分 <b class="num" id="scoreMult">--</b></div><span id="scoreCoverage">覆盖 --/7</span></div>
+    </div>
+    <div class="focus-score-spectrum" aria-label="综合估值分区，分数越高表示模型估值越低">
+      <div class="zbar"><div style="flex:30;background:var(--market-negative);opacity:.85"></div><div style="flex:20;background:var(--market-caution);opacity:.85"></div><div style="flex:20;background:var(--market-warning);opacity:.75"></div><div style="flex:15;background:var(--market-positive-emphasis);opacity:.85"></div><div style="flex:15;background:var(--market-positive)"></div></div>
+      <div class="zcursor-track"><div class="zcursor" id="cur"></div></div>
+      <div class="zlabels"><span>高估</span><span>偏热</span><span>合理</span><span>低估</span><span>深度低估</span></div>
+    </div>
+    <div class="anchor-panel" aria-label="Bitview 链上成本锚">
+      <div class="anchor-head"><b>链上成本分界</b><span class="fresh-badge warn" id="freshAnchors">等待 Bitview</span></div>
+      <div class="anchor-main">
+        <div><small>短期持有者实现价格 · STH</small><b class="num" id="anchorSth">--</b></div>
+        <div class="anchor-gap" id="anchorSthGap">等待现价与成本线</div>
+      </div>
+      <div class="anchor-spectrum" role="img" id="anchorSpectrum" aria-label="现价相对短期持有者成本线位置"><i id="anchorCursor" aria-hidden="true"></i></div>
+      <div class="anchor-labels"><span>弱于 STH 成本</span><span>站上 STH 成本</span></div>
+      <details class="anchor-details">
+        <summary>查看 True Market Mean 与 Active Price</summary>
+        <div class="anchor-detail-grid">
+          <div class="anchor-detail"><small>True Market Mean</small><b class="num" id="anchorTrueMean">--</b><span id="anchorTrueMeanGap">等待数据</span></div>
+          <div class="anchor-detail"><small>Active Price</small><b class="num" id="anchorActive">--</b><span id="anchorActiveGap">等待数据</span></div>
+        </div>
+      </details>
+    </div>
+    <div id="dims"></div>
+    <div class="chips"><button class="chip" onclick="pre(25)">高估区</button><button class="chip" onclick="pre(45)">偏高区</button><button class="chip" onclick="pre(62)">合理区</button><button class="chip primary" onclick="pre(75)">低估区</button><button class="chip" onclick="pre(90)">极低估</button></div>
+  </section>
+</div>
+
+<div class="sg-sheet-backdrop" id="sgSheetBackdrop" hidden></div>
+<div class="sg-sheet" id="sgBottomSheet" role="dialog" aria-modal="true" aria-labelledby="sgSheetTitle" hidden>
+  <div class="sg-sheet-drag" id="sgSheetDrag" aria-hidden="true"><span class="sg-sheet-handle"></span></div>
+  <div class="sg-sheet-head">
+    <div class="sg-sheet-title-wrap">
+      <h3 class="sg-sheet-title" id="sgSheetTitle">--</h3>
+      <span class="sg-sheet-badge" id="sgSheetBadge" hidden></span>
+    </div>
+    <button type="button" class="sg-sheet-close" id="sgSheetClose" aria-label="关闭">×</button>
+  </div>
+  <div class="sg-sheet-body" id="sgSheetBody"></div>
+</div>
+
 
 <div class="modal" id="em" role="dialog" aria-modal="true" aria-labelledby="editHoldingsTitle"><div class="sheet">
   <div class="sheet-title" id="editHoldingsTitle">编辑持仓</div>
@@ -3212,7 +3221,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 <script data-inline="vendor">window.LWC_SRC="assets/lightweight-charts.682f74d8c4.js";(function(){var p=false;function load(){if(p||window.LightweightCharts)return;p=true;var sc=document.createElement("script");sc.src=window.LWC_SRC;sc.async=true;sc.onload=function(){window.__lwcErr=false;try{window.dispatchEvent(new Event("lwc:ready"));window.dispatchEvent(new Event("resize"))}catch(e){}};sc.onerror=function(){p=false;window.__lwcErr=true;try{sc.remove()}catch(e){}try{window.dispatchEvent(new Event("lwc:error"))}catch(e){}};document.head.appendChild(sc)}window.__loadLwc=load;function trig(){load()}["pointerdown","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,trig,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:1400});else setTimeout(load,1100);})();</script>
 <script data-inline="seed">window.SEED_CYCLE_SRC="assets/seed-cycle.f2f0ca4040.js";window.__loadCycleSeed=function(){if(typeof CYCLE_SEED!=="undefined")return Promise.resolve(CYCLE_SEED);if(window.__seedCycleP)return window.__seedCycleP;window.__seedCycleP=new Promise(function(res,rej){var sc=document.createElement("script");sc.src=window.SEED_CYCLE_SRC;sc.async=true;sc.onload=function(){window.dispatchEvent(new Event("sg:daily-history"));res(typeof CYCLE_SEED!=="undefined"?CYCLE_SEED:null)};sc.onerror=function(){window.__seedCycleP=null;try{sc.remove()}catch(e){}rej(new Error("seed"))};document.head.appendChild(sc)});return window.__seedCycleP};</script>
-<script defer src="assets/app.849b06a004.js" data-inline="app"></script>
+<script defer src="assets/app.dd1ac1ec00.js" data-inline="app"></script>
 
 
 
@@ -3245,7 +3254,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.75800c4782.js";</script>
+<script data-inline="i18n">window.I18N_SRC="assets/i18n-en.122233eebf.js";</script>
 <script defer src="assets/i18n-boot.d2d09fee52.js" data-inline="ext"></script>
 
 
@@ -3254,7 +3263,7 @@ function calculateLedger(ledger, currentRate, price) {
 
 
 
-<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.7b1c806cc0.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
+<script data-inline="ext">window.EXT_SRC="assets/ext-bundle.6f43127229.js";(function(){var p=false;function load(){if(p)return;p=true;var sc=document.createElement("script");sc.src=window.EXT_SRC;sc.async=true;sc.onerror=function(){p=false;try{sc.remove()}catch(e){}if(!load.r){load.r=1;setTimeout(load,2500)}};document.body.appendChild(sc)}window.__loadExt=load;function arm(){["pointerdown","touchstart","keydown","hashchange"].forEach(function(ev){window.addEventListener(ev,load,{once:true,passive:true})});if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:600});else setTimeout(load,400);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arm,{once:true});else arm();})();</script>
 
 </body>
 </html>

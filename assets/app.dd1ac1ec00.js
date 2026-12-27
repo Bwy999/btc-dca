@@ -4051,15 +4051,25 @@ const get=id=>document.getElementById(id), hero=get("heroAhr"),pct=get("ahrPct")
 const label=document.createElement("span");
 label.setAttribute("translate","no");label.className="label261";
 label.innerHTML='<i lang="zh">实时指数</i><i lang="en">Live index</i>';
-const original=[hero,pct,stats].map(el=>{let marker=document.createComment("desktop");el.before(marker);return marker});
+const info=get("homeAhrInfoBtn"),method=get("ahrMethodDetails"),ladder=get("ahrLadder"),note=get("ahr").querySelector(".sg-ahr-note"),keys=get("homeLadder");
+info.setAttribute("aria-controls",method.id);
+function syncInfo(){
+info.setAttribute("aria-expanded",String(method.open));
+info.setAttribute("aria-label",document.documentElement.lang==="en"?"Valuation details":"估值说明");
+}
+syncInfo();method.addEventListener("toggle",syncInfo);info.addEventListener("focus",syncInfo);
+const original=[hero,pct,stats,info,ladder,note,keys].map(el=>{let marker=document.createComment("desktop");el.before(marker);return marker});
 function fit(){
 if(mq.matches){
+title.after(info);
+method.querySelector("summary").after(ladder,note);
+get("ahr").after(keys);
 read.before(hero);hero.querySelector(".hero-ahr-row").append(pct);
 get("homeAhrChart").after(stats);
 get("ahrBig").before(label);
 get("today").setAttribute("aria-label","Bitcoin");
 }else{
-[hero,pct,stats].forEach((el,i)=>original[i].after(el));label.remove();
+[hero,pct,stats,info,ladder,note,keys].forEach((el,i)=>original[i].after(el));label.remove();
 }
 }
 fit();if(mq.addEventListener)mq.addEventListener("change",fit);else mq.addListener(fit);
@@ -6621,13 +6631,13 @@ try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e
 const TAB_KEY="btc_active_tab_v1";
 const TAB_DEFS=[
 {id:"now",label:"行情",secs:["today","todayVerdict","homeResonanceBar","ahr","homeLadder","homeHalving","tributeEntry","homeFoot"]},
-{id:"value",label:"分析",secs:["analysisIntro","cycleZones","resonanceSec","todayCard","cycleDrawdown","valuation","decision","powerlaw","floor","bottomsSec","radar","liquidity","oldCoinsEntry","ma","healthPanel"]},
+{id:"value",label:"分析",secs:["analysisIntro","cycleZones","resonanceSec","cycleDrawdown","decision","powerlaw","floor","bottomsSec","radar","liquidity","oldCoinsEntry","ma","healthPanel"]},
 {id:"chain",label:"链上",secs:["chainIntro","costbasis","capitalized","lthpsil","lthchips","lthpulse","holders","distribution","lossdepth","mining","market"]},
 {id:"dca",label:"定投",secs:["dcaIntro","sigPlan","dcaResonanceSync","dcalab","vheEntry"]},
 {id:"mine",label:"我的",secs:["mineIntro","homePlan","backupCard","coststate","personal","twentyone","custody"]}
 ];
 const SEC_TAB={};TAB_DEFS.forEach(t=>t.secs.forEach(id=>SEC_TAB[id]=t.id));
-SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
+SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
 Object.assign(SEC_TAB,{deskResearch:"value",deskSupply:"chain",walletDist:"chain",etfX:"value",fundingX:"value",stableX:"value",lthCdd:"chain"});
 let ACTIVE_TAB=TAB_DEFS[0].id;
 let sectionNavRefresh=null;
@@ -6777,7 +6787,8 @@ document.querySelectorAll(".section-nav a").forEach(a=>{
 a.dataset.tabOwner=a.dataset.section?(tabOf(a.dataset.section)||a.dataset.tabOwner||""):"value";
 });
 let start=TAB_DEFS[0].id;
-const hash=(location.hash||"").replace(/^#/,"");
+const fragment=(location.hash||"").replace(/^#/,"");
+const hash=/^(?:indicatorDetail|todayCard|valuation)$/.test(fragment)?"cycleThermo":fragment;
 if(hash&&tabOf(hash))start=tabOf(hash);
 setTab(start,true);
 setStandaloneTabLayout(start);

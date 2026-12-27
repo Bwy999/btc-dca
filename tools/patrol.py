@@ -19,6 +19,64 @@ SHOTS = sys.argv[2] if len(sys.argv) > 2 else "patrol-shots"
 TABS = [("now", "行情"), ("value", "分析"), ("chain", "链上"), ("dca", "定投"), ("mine", "我的")]
 IGNORE_ERR = ("runtime.sendMessage", "Extension context", "ResizeObserver loop")
 
+# Read the displayed input directly. The dated closing price is a placeholder,
+# not a current quote. Do not enable unsafe-eval or bypass the site's CSP.
+PRICE_PROBE = r"""() => {
+ const field = document.getElementById("bp");
+ if (!field) return "missing";
+ const style = getComputedStyle(field);
+ if (!field.getClientRects().length || style.visibility !== "visible" || Number(style.opacity) === 0)
+   return "hidden";
+ const amount = text => Number(String(text || "").replace(/[,\s]/g, ""));
+ const close = document.getElementById("closeStamp");
+ if (!field.value && close && !close.hidden && amount(field.placeholder) > 0) return "close";
+ const value = amount(field.value);
+ if (!Number.isFinite(value) || value <= 0) return "empty";
+ const state = typeof S === "object" ? S : null;
+ if (state && state.manualPrice) return "manual";
+ const target = Number(state ? state.price : field.dataset.rv);
+ if (!Number.isFinite(target) || target <= 0) return "no_state";
+ return Math.round(target) === value ? "shown" : "pending";
+}"""
+
+PRICE_STATES = {
+    "close": "仅有历史收盘价", "empty": "价格框为空或数值无效",
+    "missing": "找不到首页价格框", "hidden": "首页价格框不可见",
+    "manual": "仅有手动试算价", "no_state": "报价状态未就绪",
+    "pending": "显示值与报价还未同步",
+}
+
+
+async def check_price(page, started, timeout=45.0, interval=0.25):
+    """Keep the 45 s budget after DOM readiness. Time-to-display includes navigation."""
+    deadline = time.monotonic() + timeout
+    state = None
+    while (remaining := deadline - time.monotonic()) > 0:
+        try:
+            state = await asyncio.wait_for(page.evaluate(PRICE_PROBE), timeout=remaining)
+            if state == "shown":
+                return {"priceSec": round(time.monotonic() - started, 1), "priceStatus": state}
+            if state not in PRICE_STATES:
+                raise ValueError("Unexpected price probe result")
+        except Exception as exc:
+            # Save details in the run artifact, never post a browser traceback to an Issue.
+            return {"priceSec": None, "priceStatus": "error",
+                    "priceError": (type(exc).__name__ + ": " + str(exc))[:320]}
+        await asyncio.sleep(min(interval, max(0, deadline - time.monotonic())))
+    return {"priceSec": None, "priceStatus": state, "priceTimeoutSec": timeout}
+
+
+def price_problem(rep):
+    if rep.get("priceSec") is not None:
+        return ""
+    state = rep.get("priceStatus")
+    if state == "error":
+        return "价格巡检执行出错，无法判断报价是否显示。详见 report.json 的 priceError"
+    if state not in PRICE_STATES:
+        return "未记录价格检测结果，无法确认价格是否超时"
+    return f"{rep['priceTimeoutSec']:g} 秒内未检测到首页现价（{PRICE_STATES[state]}）"
+
+
 SCAN = r"""()=>{
  const vis=e=>{const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const c=getComputedStyle(e);return c.visibility!=='hidden'&&c.display!=='none'};
  const title=e=>{const s=e.closest('section,details,article');const h=s&&s.querySelector('.sec-title,summary b,h2,h3');return h?h.textContent.trim().slice(0,20):'?'};
@@ -39,13 +97,9 @@ async def run():
                                   user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1")
         pg = await ctx.new_page()
         pg.on("pageerror", lambda e: rep["errors"].append(str(e)[:200]) if not any(x in str(e) for x in IGNORE_ERR) else None)
-        t0 = time.time()
-        await pg.goto(SITE + ("&" if "?" in SITE else "?") + "patrol=" + str(int(t0)), wait_until="domcontentloaded", timeout=60000)
-        try:
-            await pg.wait_for_function("()=>typeof S!=='undefined'&&S.price>0", timeout=45000)
-            rep["priceSec"] = round(time.time() - t0, 1)
-        except Exception:
-            rep["priceSec"] = None
+        started = time.monotonic()
+        await pg.goto(SITE + ("&" if "?" in SITE else "?") + "patrol=" + str(int(time.time())), wait_until="domcontentloaded", timeout=60000)
+        rep.update(await check_price(pg, started))
         rep["build"] = await pg.evaluate("()=>{const m=document.querySelector('meta[name=btc-dca-build]');return m?m.content:''}")
         rep["dclMs"] = await pg.evaluate("()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):null}")
         for key, name in TABS:
@@ -68,8 +122,9 @@ async def run():
 
 def judge(rep):
     problems = []
-    if rep.get("priceSec") is None:
-        problems.append("45 秒内价格没有显示出来（页面可能空白或卡住）")
+    problem = price_problem(rep)
+    if problem:
+        problems.append(problem)
     if rep["errors"]:
         problems.append("脚本错误：\n" + "\n".join(f"  - `{e}`" for e in rep["errors"][:8]))
     for name, t in rep["tabs"].items():
@@ -83,8 +138,11 @@ def judge(rep):
 
 
 def report_md(rep, problems):
-    lines = [f"**网址**：{rep['site']}　**构建号**：`{rep.get('build')}`　**时间**：{rep['at']}",
-             f"**价格出现**：{rep.get('priceSec')} 秒　**DOMContentLoaded**：{rep.get('dclMs')} ms"]
+    price = f"{rep['priceSec']} 秒" if rep.get("priceSec") is not None else (
+        "检测异常" if rep.get("priceStatus") == "error" else PRICE_STATES.get(rep.get("priceStatus"), "结果未知"))
+    lines = [f"**网址**：<{rep['site']}>  ",
+             f"**构建号**：`{rep.get('build')}`　**时间**：{rep['at']}  ",
+             f"**首页现价**：{price}　**DOMContentLoaded**：{rep.get('dclMs')} ms"]
     for name, t in rep["tabs"].items():
         extra = []
         if t["bad"]: extra.append("暂不可用：" + "、".join(t["bad"]))

@@ -1581,7 +1581,6 @@ if(typeof lazySection==="function")lazySection("lthchips",window.initLthChips);
 var PH=/^(--|—|等待|数据缺失|暂不可用|加载|同步|计算|正在|waiting|loading|unavailable|syncing|calculating|checking|missing|updating)/i;
 function txt(id){var e=document.getElementById(id);var t=e?String(e.textContent||"").trim():"";return t&&!PH.test(t)&&!/计算中|Calculating/i.test(t)?t:""}
 var RULES={
-value:function(){return txt("imSummary")},
 zones:function(){var h=txt("ctHeadline"),n=txt("ctNow");return h&&!/计算|暂不可用|Calculating|Unavailable/i.test(h)?h+(n&&/\d/.test(n)?" · "+n:""):""},
 cycle:function(){var p=txt("phaseName"),d=txt("phaseDays");return p&&!/识别|建立|Detecting|Building/i.test(p)?p+(d&&/\d/.test(d)?" · "+d:""):""},
 trend:function(){var t=txt("decisionDistance"),p=txt("powerPositionText");var a=[];if(t&&/\d/.test(t))a.push("相对 200 日趋势 "+t);if(p&&/\d|上方|下方|中轴|above|below|middle/i.test(p))a.push("幂律"+p.split("·")[0].trim());return a.join(" · ")},
@@ -1594,7 +1593,7 @@ lth:function(){var c=txt("lthChipsNow"),p=txt("lthPsilValue");if(c&&/\d/.test(c)
 holders:function(){var r=txt("holderDominantRange");return r&&!/^--/.test(r)?"主导迁移 "+r:""},
 dist:function(){var v=txt("lossHeroValue"),l=txt("lossHeroLabel");return v&&/\d/.test(v)?(l?l.replace(/供应$/,""):"深度亏损")+" "+v:""}
 };
-var SRC={value:["imSummary"],zones:["ctHeadline","ctNow"],cycle:["phaseName","phaseDays"],trend:["decisionDistance","powerPositionText"],floor:["bitFloorState"],miner:["puellMarket"],fund:["fgiValue","fgiState"],cost:["costBasisSth","costBasisSthGap"],state:["costDecisionTitle"],lth:["lthChipsNow","lthPsilValue"],holders:["holderDominantRange"],dist:["lossHeroValue","lossHeroLabel"]};
+var SRC={zones:["ctHeadline","ctNow"],cycle:["phaseName","phaseDays"],trend:["decisionDistance","powerPositionText"],floor:["bitFloorState"],miner:["puellMarket"],fund:["fgiValue","fgiState"],cost:["costBasisSth","costBasisSthGap"],state:["costDecisionTitle"],lth:["lthChipsNow","lthPsilValue"],holders:["holderDominantRange"],dist:["lossHeroValue","lossHeroLabel"]};
 function paint(key){
 var el=document.querySelector('small[data-fold-live="'+key+'"]');if(!el)return;
 if(el.closest(".chain-card")){el.textContent=el.dataset.foldDefault;el.classList.remove("live");return}
@@ -2039,7 +2038,7 @@ document.addEventListener("toggle",function(e){if(e.target&&e.target.open&&e.tar
 var STEP=210000,BLK_CACHE="btc_halving_blocks_v1";
 var KNOWN_STARTS={0:"2009-01-03",1:"2012-11-28",2:"2016-07-09",3:"2020-05-11",4:"2024-04-20"};
 var blocks=[],coreTip=0,pollTimer=0,secTimer=0,animTimer=0;
-var syncState="init",lastSyncTs=0,hasRenderedLive=false,lastRenderedTip={height:0,id:""};
+var syncState="init",lastSyncTs=0,hasRenderedLive=false;
 var activeSheet={type:"",blockHeight:0,blockHash:""};
 var detailCache={};
 function $(id){return document.getElementById(id)}
@@ -2072,28 +2071,41 @@ nxtSub:subsidyForEpoch(epoch+1),
 startDate:KNOWN_STARTS[epoch]||""
 };
 }
+function numeric(v){
+if(typeof v!=="number"&&(typeof v!=="string"||!v.trim()))return null;
+return Number.isFinite(+v)&&+v>=0?+v:null;
+}
 function normalizeBlock(b){
-if(!b||!(+b.height>0))return null;
-var ex=b.extras&&typeof b.extras==="object"?b.extras:{};
-var poolName=(ex.pool&&ex.pool.name)?String(ex.pool.name):(b.poolName?String(b.poolName):"");
-var totalFees=isFinite(+ex.totalFees)?+ex.totalFees:(isFinite(+b.totalFees)?+b.totalFees:null);
-var reward=isFinite(+ex.reward)?+ex.reward:(isFinite(+b.reward)?+b.reward:null);
+if(!b||b.stale===true||!Number.isSafeInteger(+b.height)||+b.height<=0)return null;
+var ex=b.extras||{};
+function extra(key){
+var value=numeric(ex[key]);
+return value===null?numeric(b[key]):value;
+}
 return {
-height:+b.height,
-id:b.id?String(b.id):"",
-timestamp:isFinite(+b.timestamp)?+b.timestamp:0,
-tx_count:isFinite(+b.tx_count)?+b.tx_count:null,
-size:isFinite(+b.size)?+b.size:null,
-weight:isFinite(+b.weight)?+b.weight:null,
-poolName:poolName,
-totalFees:totalFees,
-reward:reward
+height:+b.height,id:typeof b.id==="string"?b.id:"",
+timestamp:numeric(b.timestamp)||0,tx_count:numeric(b.tx_count),
+size:numeric(b.size),weight:numeric(b.weight),
+poolName:String((ex.pool&&ex.pool.name)||b.poolName||""),
+totalFees:extra("totalFees"),reward:extra("reward"),medianFee:extra("medianFee")
 };
+}
+function blockList(rows){
+if(!Array.isArray(rows))return [];
+var list=[];
+for(var i=0;i<rows.length&&list.length<12;i++){
+var block=normalizeBlock(rows[i]);
+if(!block||!block.id||!block.timestamp)break;
+if(i&&list[i-1].height!==block.height+1)break;
+if(i&&rows[i-1].previousblockhash&&rows[i-1].previousblockhash!==block.id)break;
+list.push(block);
+}
+return list;
 }
 try{
 var cached=JSON.parse(localStorage.getItem(BLK_CACHE)||"null");
 if(cached&&Array.isArray(cached.blocks)&&cached.blocks.length){
-blocks=cached.blocks.map(normalizeBlock).filter(Boolean);
+blocks=blockList(cached.blocks);
 if(isFinite(+cached.ts)&&+cached.ts>0)lastSyncTs=+cached.ts;
 }
 }catch(e){}
@@ -2130,32 +2142,6 @@ if(isNaN(d.getTime()))return "";
 return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+
 String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0");
 }
-function cubeSvg(kind){
-if(kind==="pending"){
-return '<svg viewBox="0 0 64 68" fill="none" aria-hidden="true">'+
-'<polygon class="sg-pend-fill" points="32,6 56,19 56,47 32,60 8,47 8,19" fill="var(--sg-cube-pend-fill)"/>'+
-'<path d="M32 32V60M32 32L8 19M32 32L56 19" stroke="var(--sg-cube-pend-axis)" stroke-width="1.15" stroke-dasharray="3 3" stroke-linecap="round"/>'+
-'<polygon points="32,6 56,19 56,47 32,60 8,47 8,19" fill="none" stroke="var(--sg-cube-pend-stroke)" stroke-width="1.4" stroke-dasharray="4 3" stroke-linejoin="round"/>'+
-'</svg>';
-}
-if(kind==="latest"){
-return '<svg viewBox="0 0 64 68" fill="none" aria-hidden="true">'+
-'<polygon points="32,6 56,19 32,32 8,19" fill="var(--sg-cube-now-top)"/>'+
-'<polygon points="8,19 32,32 32,60 8,47" fill="var(--sg-cube-now-left)"/>'+
-'<polygon points="56,19 32,32 32,60 56,47" fill="var(--sg-cube-now-right)"/>'+
-'<path d="M16 14.67L40 27.67M24 10.33L48 23.33M48 14.67L24 27.67M40 10.33L16 23.33" stroke="var(--sg-cube-now-grid)" stroke-width=".7" stroke-linecap="round"/>'+
-'<path d="M16 23.33V51.33M24 27.67V55.67M8 28.33L32 41.33M8 37.67L32 50.67" stroke="var(--sg-cube-now-grid)" stroke-width=".65" stroke-linecap="round"/>'+
-'<path d="M40 27.67V55.67M48 23.33V51.33M56 28.33L32 41.33M56 37.67L32 50.67" stroke="var(--sg-cube-now-grid)" stroke-width=".65" stroke-linecap="round"/>'+
-'<path d="M32 6L56 19V47L32 60L8 47V19Z" stroke="rgba(255,255,255,.16)" stroke-width=".8" stroke-linejoin="round"/>'+
-'</svg>';
-}
-return '<svg viewBox="0 0 64 68" fill="none" aria-hidden="true">'+
-'<polygon points="32,6 56,19 32,32 8,19" fill="var(--sg-cube-prev-top)"/>'+
-'<polygon points="8,19 32,32 32,60 8,47" fill="var(--sg-cube-prev-left)"/>'+
-'<polygon points="56,19 32,32 32,60 56,47" fill="var(--sg-cube-prev-right)"/>'+
-'<path d="M32 6L56 19V47L32 60L8 47V19Z" stroke="var(--sg-cube-prev-edge)" stroke-width=".8" stroke-linejoin="round"/>'+
-'</svg>';
-}
 function applyStaticCopy(){
 var en=isEn();
 var map={
@@ -2166,7 +2152,11 @@ hhRemPre:en?"":"剩余",
 hhRemPost:en?"blocks left":"区块",
 hhSubLabel:en?"Block Subsidy":"区块补贴",
 hhLiveTitle:en?"Live Blocks":"实时区块",
-hhSyncHint:en?"Tap block for details":"点击区块查看详情",
+hhBack:en?"Back to latest":"回到最新",
+hhSyncAgain:en?"Retry":"重试",
+hhTxLabel:en?"Transactions":"交易笔数",
+hhSizeLabel:en?"Block size":"区块大小",
+hhFeeLabel:en?"Median rate":"费率中位数",
 teTitle:en?"Tribute to AHR999":"致敬 AHR999",
 teSub:en?"Formula · History · Name":"指标公式 · 历史轨迹 · 名字由来",
 hfSourcesBtn:en?"Data Sources":"数据来源",
@@ -2174,73 +2164,142 @@ hfLogBtn:en?"Changelog":"版本日志",
 hfDiscBtn:en?"Disclaimer":"免责声明"
 };
 Object.keys(map).forEach(function(id){var el=$(id);if(el)el.textContent=map[id]});
+$("homeHalving").setAttribute("aria-label",en?"Bitcoin halving and live blocks":"比特币减半周期及实时区块");
+$("halvingHero").setAttribute("aria-label",en?"Next halving countdown":"比特币下次减半倒计时");
 var ib=$("hhInfoBtn");if(ib)ib.setAttribute("aria-label",en?"Halving cycle info":"查看减半周期说明");
 var te=$("tributeEntry");if(te)te.setAttribute("aria-label",en?"Open AHR999 Tribute Page":"打开致敬 AHR999 专页");
 }
 function paintSyncStatus(){
-var row=$("hhSyncRow"),txt=$("hhSyncText");
-if(!row||!txt)return;
-var en=isEn();
-var stale=lastSyncTs>0&&(Date.now()-lastSyncTs)>90000;
-row.classList.remove("is-stale","is-error");
-if(syncState==="syncing"){
-txt.textContent=en?"mempool.space · Syncing…":"mempool.space · 同步中…";
-}else if(syncState==="error"){
-row.classList.add("is-error");
-txt.textContent=blocks.length
-?(en?"mempool.space · Sync unavailable (showing cached)":"mempool.space · 同步暂不可用（保留上次缓存）")
-:(en?"mempool.space · Sync unavailable":"mempool.space · 同步暂不可用");
-}else if(stale){
-row.classList.add("is-stale");
-txt.textContent=en?"mempool.space · Data may be delayed":"mempool.space · 数据可能延迟";
+var en=isEn(),row=$("hhSyncRow"),txt=$("hhSyncText"),time=$("hhLatestTime");
+var cached=blocks.length&&(!hasRenderedLive||syncState==="error"||Date.now()-lastSyncTs>90000);
+var status=blocks.length?fmtRelativeTime(blocks[0].timestamp,en):(en?"Waiting for sync":"等待同步");
+if(cached){
+var stamp=lastSyncTs?fmtLocalDateTime(lastSyncTs/1000).slice(5,16):"";
+status=(en?"Cached":"缓存")+(stamp?" · "+stamp:"");
+}else if(!blocks.length&&syncState==="error")status=en?"Sync unavailable":"同步暂不可用";
+if(time.textContent!==status)time.textContent=status;
+time.classList.toggle("is-live",!!blocks.length&&!cached);
+row.hidden=!!blocks.length&&!cached;
+$("hhSyncAgain").hidden=syncState!=="error";
+if(!row.hidden){
+var msg=syncState==="error"
+?(blocks.length?(en?"Offline · Showing saved blocks":"同步失败，显示上次保存的区块"):(en?"No block data from mempool.space":"暂未取得 mempool.space 的区块数据"))
+:(en?"Syncing with mempool.space…":"正在从 mempool.space 同步…");
+if(txt.textContent!==msg)txt.textContent=msg;
+}
+}
+var chosenId="",stripKey="",metricsKey="",metricsTimer=0;
+function blockFace(b){
+var seed=(b.height*943)>>>0,cells=[];
+function next(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+function split(x,y,w,h,count){
+if(count<=1||Math.min(w,h)<3.8){
+cells.push({x:x,y:y,w:w,h:h,t:Math.floor(next()*6)});
+return;
+}
+var at=Math.max(1,Math.min(count-1,Math.round((.29+.39*next())*count)));
+var ratio=.5*at/count+.14+next()*.22;
+if(w>h){
+split(x,y,w*ratio,h,at);
+split(x+w*ratio,y,w*(1-ratio),h,count-at);
 }else{
-txt.textContent=en?"mempool.space · Syncs every 30s":"mempool.space · 每 30 秒同步";
+split(x,y,w,h*ratio,at);
+split(x,y+h*ratio,w,h*(1-ratio),count-at);
 }
 }
-function buildStripHtml(tip,animatePendingIn){
-var en=isEn();
-var latest=blocks.length?blocks[0]:{height:tip};
-var prev=blocks.length>1?blocks[1]:{height:tip>0?tip-1:0};
-var prevH=prev&&prev.height>0?prev.height:(tip>0?tip-1:0);
-var latestH=latest&&latest.height>0?latest.height:tip;
-var nextH=latestH>0?latestH+1:0;
-var prevHtml='<button type="button" class="sg-blk-btn sg-blk-prev" data-role="prev" data-blk-height="'+prevH+'" aria-label="'+(en?"Inspect previous block #"+prevH:"查看前一区块 #"+prevH)+'">'+
-'<span class="sg-blk-cube">'+cubeSvg("prev")+'</span>'+
-'<span class="sg-blk-h num">'+(prevH>0?"#"+prevH.toLocaleString("en-US"):"#--")+'</span>'+
-'<span class="sg-blk-role">'+(en?"Previous":"前一区块")+'</span>'+
-'</button>';
-var latestHtml='<button type="button" class="sg-blk-btn sg-blk-latest" data-role="latest" data-blk-height="'+latestH+'" aria-label="'+(en?"Inspect latest block #"+latestH:"查看最新区块 #"+latestH)+'">'+
-'<span class="sg-blk-cube">'+cubeSvg("latest")+'</span>'+
-'<span class="sg-blk-h num">'+(latestH>0?"#"+latestH.toLocaleString("en-US"):"#--")+'</span>'+
-'<span class="sg-blk-role">'+(en?"Latest":"最新区块")+'</span>'+
-'</button>';
-var pendHtml='<div class="sg-blk-btn sg-blk-pending'+(animatePendingIn?" sg-blk-enter":"")+'" data-role="pending" aria-label="'+(en?"Next pending block":"等待出块")+'">'+
-'<span class="sg-blk-cube">'+cubeSvg("pending")+'</span>'+
-'<span class="sg-blk-h num">'+(nextH>0?"#"+nextH.toLocaleString("en-US"):"#--")+'</span>'+
-'<span class="sg-blk-role">'+(en?"Pending":"等待出块")+'</span>'+
-'</div>';
-return prevHtml+latestHtml+pendHtml;
+var count=b.tx_count==null?1:Math.min(39,Math.max(1,Math.ceil(Math.sqrt(b.tx_count)*.44)));
+split(0,0,54,46,count);
+cells.sort(function(a,b){return 2*(b.y-a.y)+a.x-b.x});
+return '<span class="hh-face" aria-hidden="true"><svg viewBox="0 0 54 46" preserveAspectRatio="none">'+cells.map(function(c,i){
+return '<rect x="'+(c.x+.36).toFixed(2)+'" y="'+(c.y+.36).toFixed(2)+'" width="'+(c.w-.72).toFixed(2)+'" height="'+(c.h-.72).toFixed(2)+'" rx=".65" fill="var(--hh-s'+c.t+')" style="--lag:'+Math.round(i*365/count)+'ms"/>';
+}).join("")+'</svg></span>';
 }
-function renderBlocks(tip,animateShift){
-var strip=$("hhStrip");if(!strip)return;
+function feeRate(n){
+if(n==null)return "—";
+if(n>0&&n<.01)return "<0.01";
+return n.toLocaleString("en-US",{maximumFractionDigits:n>=100?0:2});
+}
+function showMetrics(b,animate){
+var en=isEn(),panel=$("hhMetrics");
+if(!b){panel.hidden=true;metricsKey="";return}
+var tx=b.tx_count==null?"—":fmtNum(b.tx_count),size=b.size==null?"—":(b.size/1e6).toFixed(2),fee=feeRate(b.medianFee);
+var key=[b.id,tx,size,fee,en].join("|");
+panel.hidden=false;
+if(metricsKey===key)return;
+metricsKey=key;
+function display(id,value,unit){
+var el=$(id);
+el.textContent=value;
+if(unit&&value!=="—"){
+var small=document.createElement("small");
+small.textContent=unit;
+el.append(" ",small);
+}
+}
+display("hhTx",tx);display("hhSize",size,"MB");display("hhFee",fee,"sat/vB");
+panel.setAttribute("aria-label",(en?"Block #":"区块 #")+fmtNum(b.height)+" · "+panel.innerText.trim().replace(/\s+/g," ")+(en?". Open details":"，查看详情"));
+clearTimeout(metricsTimer);
+panel.classList.remove("is-changed");
+if(animate&&!prefersReducedMotion()){
+panel.classList.add("is-changed");
+metricsTimer=setTimeout(function(){panel.classList.remove("is-changed")},340);
+}
+}
+function pickBlock(height,animate){
+var current=blocks.find(function(item){return item.height===height})||blocks[0];
+if(!current)return;
+chosenId=current===blocks[0]?"":current.id;
+$("hhStrip").querySelectorAll("button").forEach(function(btn){
+btn.setAttribute("aria-pressed",String(+btn.dataset.blkHeight===current.height));
+});
+$("hhLatestTime").hidden=!!chosenId;
+$("hhBack").hidden=!chosenId;
+showMetrics(current,animate);
+}
+function renderBlocks(animate){
+var strip=$("hhStrip"),chain=$("hhChain"),en=isEn();
+chain.hidden=!blocks.length;
+$("hhMetrics").hidden=!blocks.length;
+if(!blocks.length){stripKey="";strip.textContent="";return}
+var width=strip.clientWidth||360;
+var n=Math.min(blocks.length,Math.max(3,Math.min(5,Math.floor(width/(blocks[0].height>=1000000?58:51))-1)));
+var shown=blocks.slice(0,n);
+var current=shown.find(function(item){return item.id===chosenId})||blocks[0];
+var key=[n,en,width/(n+1)<55,blocks.slice(0,n+1).map(function(b){return b.height+":"+b.id+":"+b.tx_count}).join("|")].join("/");
+if(key!==stripKey){
+var focus=strip.contains(document.activeElement)?+document.activeElement.dataset.blkHeight:0;
+stripKey=key;
 clearTimeout(animTimer);
-if(animateShift&&!prefersReducedMotion()&&document.visibilityState==="visible"&&strip.children.length===3){
-strip.classList.add("is-shifting");
-animTimer=setTimeout(function(){
-strip.classList.remove("is-shifting");
-strip.innerHTML=buildStripHtml(tip,true);
-},380);
-}else{
-strip.classList.remove("is-shifting");
-strip.innerHTML=buildStripHtml(tip,false);
+strip.classList.remove("is-moving");
+strip.style.setProperty("--cols",String(n+1));
+strip.setAttribute("aria-label",en?"Recent blocks":"最近区块");
+var html=blocks.slice(0,n+1).map(function(b,index){
+var label=fmtNum(b.height);
+var visibleLabel=width/(n+1)<55||label.length>7?String(b.height):label;
+var face=blockFace(b)+'<span class="hh-num">'+visibleLabel+'</span>';
+if(index===n)return '<span aria-hidden="true" class="hh-block hh-leaving">'+face+'</span>';
+var name=(index===0?(en?"Latest block #":"最新区块 #"):(en?"Block #":"区块 #"))+label;
+return '<button type="button" class="hh-block'+(index===0?" hh-last":"")+'" data-blk-height="'+b.height+'" aria-label="'+name+'" aria-controls="hhMetrics">'+face+'</button>';
+}).reverse().join("");
+strip.innerHTML=html+'<span class="hh-block hh-pending" aria-label="'+(en?"Next block":"等待出块")+'"><span class="hh-face" aria-hidden="true"><i></i><i></i><i></i></span><span class="hh-num">'+(en?"Next":"待出块")+'</span></span>';
+if(animate&&!prefersReducedMotion()){
+strip.classList.add("is-moving");
+animTimer=setTimeout(function(){strip.classList.remove("is-moving")},1450);
 }
+if(focus){
+var target=chosenId?strip.querySelector('[data-blk-height="'+focus+'"]'):null;
+(target||strip.querySelector(".hh-last")).focus({preventScroll:true});
+}
+}
+pickBlock(current.height,animate);
+}
+if(typeof ResizeObserver==="function"){
+var railSize=new ResizeObserver(function(){if(blocks.length&&$("hhStrip").clientWidth)renderBlocks(false)});
+railSize.observe($("hhStrip"));
+}else{
+window.addEventListener("resize",function(){renderBlocks(false)});
 }
 function paintTimerOnly(){
-var lt=$("hhLatestTime");
-if(lt){
-var ts0=blocks.length&&blocks[0].timestamp?blocks[0].timestamp:0;
-lt.textContent=fmtRelativeTime(ts0,isEn());
-}
 var sheetEl=$("sgSheetElapsed");
 if(sheetEl&&activeSheet.type==="block"){
 var blk=findBlock(activeSheet.blockHeight,activeSheet.blockHash);
@@ -2273,38 +2332,37 @@ if($("hhHeight"))$("hhHeight").textContent="--";
 $("hhEnd").textContent=en?"Est. --":"预计 --";
 if(fill)fill.style.width="0%";
 if(dot){dot.style.left="0%";dot.classList.remove("is-ready")}
-renderBlocks(0,false);
+renderBlocks(false);
 paintTimerOnly();
 return;
 }
 var rem=Math.max(0,era.target-tip);
 var pct=Math.max(0,Math.min(100,(tip-era.start)/STEP*100));
 var days=rem/144;
-var eta=new Date(Date.now()+rem*600*1000);
+var estimate=!blocks.length&&!coreTip;
+var asOf=blocks.length&&lastSyncTs?lastSyncTs:Date.now();
+var eta=new Date(asOf+rem*600*1000);
 var ym=eta.getUTCFullYear()+"-"+String(eta.getUTCMonth()+1).padStart(2,"0");
 $("hhDays").textContent=fmtNum(days);
 $("hhPct").textContent=pct.toFixed(1)+"%";
-$("hhBlocks").textContent=rem.toLocaleString("en-US");
-if($("hhHeight"))$("hhHeight").textContent="#"+tip.toLocaleString("en-US");
+$("hhBlocks").textContent=(estimate?(en?"≈":"约 "):"")+rem.toLocaleString("en-US");
+if($("hhHeight"))$("hhHeight").textContent=estimate?"--":"#"+tip.toLocaleString("en-US");
 $("hhEnd").textContent=en?("Est. "+ym):("预计 "+ym);
 if(fill)fill.style.width=pct.toFixed(2)+"%";
 if(dot){dot.style.left=pct.toFixed(2)+"%";dot.classList.add("is-ready")}
-renderBlocks(tip,!!triggerAnim);
+renderBlocks(!!triggerAnim);
 paintTimerOnly();
-if(blocks.length){
-hasRenderedLive=true;
-lastRenderedTip={height:blocks[0].height,id:blocks[0].id||""};
-}
 }
 function findBlock(height,hash){
 for(var i=0;i<blocks.length;i++){
 if(hash&&blocks[i].id===hash)return blocks[i];
-if(height&&blocks[i].height===height)return blocks[i];
+if(!hash&&height&&blocks[i].height===height)return blocks[i];
 }
 if(hash&&detailCache[hash])return detailCache[hash];
-if(height&&detailCache["h:"+height])return detailCache["h:"+height];
+if(hash)return null;
 return null;
 }
+var returnFocus=null;
 function openSheet(title,badgeText,badgeOrange,bodyHtml){
 var bd=$("sgSheetBackdrop"),sh=$("sgBottomSheet");
 if(!bd||!sh)return;
@@ -2319,10 +2377,16 @@ bg.hidden=false;
 bg.hidden=true;
 }
 }
+var first=sh.hidden||!sh.classList.contains("is-open");
+if(first)returnFocus=document.activeElement;
+$("sgSheetClose").setAttribute("aria-label",isEn()?"Close":"关闭");
 $("sgSheetBody").innerHTML=bodyHtml;
+if(first)$("sgSheetBody").scrollTop=0;
 bd.hidden=false;
 sh.hidden=false;
 requestAnimationFrame(function(){
+if(!activeSheet.type)return;
+if(first)$("sgSheetClose").focus({preventScroll:true});
 bd.classList.add("is-open");
 sh.classList.add("is-open");
 });
@@ -2334,8 +2398,10 @@ activeSheet={type:"",blockHeight:0,blockHash:""};
 bd.classList.remove("is-open");
 sh.classList.remove("is-open");
 sh.style.transform="";
+if(returnFocus&&returnFocus.isConnected&&returnFocus!==document.body)returnFocus.focus({preventScroll:true});
+returnFocus=null;
 setTimeout(function(){
-if(!sh.classList.contains("is-open")){bd.hidden=true;sh.hidden=true}
+if(!activeSheet.type&&!sh.classList.contains("is-open")){bd.hidden=true;sh.hidden=true}
 },300);
 }
 function renderBlockSheet(blk,roleLabel,isLatest,loading){
@@ -2362,6 +2428,7 @@ row(en?"Timestamp":"出块时间",'<span class="num">'+escHtml(dtTxt)+'</span>',
 row(en?"Elapsed":"距今已过",'<span class="num" id="sgSheetElapsed">'+escHtml(hmsTxt)+'</span>',!(blk&&blk.timestamp>0))+
 row(en?"Mining Pool":"矿池",poolTxt,!(blk&&blk.poolName))+
 row(en?"Transactions":"交易笔数",'<span class="num">'+escHtml(txTxt)+'</span>',!(blk&&blk.tx_count!=null))+
+row(en?"Median fee rate":"费率中位数",blk.medianFee==null?na:escHtml(feeRate(blk.medianFee))+" sat/vB",blk.medianFee==null)+
 row(en?"Size":"区块大小",'<span class="num">'+escHtml(sizeMb)+'</span>',!(blk&&blk.size!=null))+
 row(en?"Weight":"区块权重",'<span class="num">'+escHtml(weightMwu)+'</span>',!(blk&&blk.weight!=null))+
 row(en?"Block Subsidy":"区块补贴",'<span class="num">'+(sub!=null?fmtBtc(sub,4)+" BTC":na)+'</span>',sub==null)+
@@ -2382,34 +2449,31 @@ if(!(height>0))return;
 var blk=findBlock(height,"")||{height:height,id:"",timestamp:0,tx_count:null,size:null,weight:null,poolName:"",totalFees:null,reward:null};
 var isLatest=blocks.length&&blocks[0].height===blk.height;
 var en=isEn();
-var roleLabel=isLatest?(en?"Latest":"最新区块"):(en?"Previous":"前一区块");
+var roleLabel=isLatest?(en?"Latest":"最新区块"):(en?"History":"历史区块");
 activeSheet={type:"block",blockHeight:blk.height,blockHash:blk.id||""};
 var needsFetch=!(blk.id&&blk.tx_count!=null&&blk.size!=null&&blk.poolName);
 renderBlockSheet(blk,roleLabel,isLatest,needsFetch);
 if(needsFetch){
 try{
 var url=blk.id?("https://mempool.space/api/block/"+encodeURIComponent(blk.id)):"https://mempool.space/api/v1/blocks";
-var r=await fetch(url,{cache:"no-store"});
-if(!r.ok)throw 0;
-var j=await r.json();
+var j=await fetchBlocksJSON(url,new AbortController());
 var matched=null;
 if(Array.isArray(j)){
 for(var i=0;i<j.length;i++){if(+j[i].height===blk.height){matched=normalizeBlock(j[i]);break}}
 }else if(j&&+j.height===blk.height){
 matched=normalizeBlock(j);
 }
-if(matched){
-detailCache["h:"+matched.height]=matched;
-if(matched.id)detailCache[matched.id]=matched;
-for(var k=0;k<blocks.length;k++){if(blocks[k].height===matched.height)blocks[k]=matched}
-if(activeSheet.type==="block"&&activeSheet.blockHeight===matched.height){
-activeSheet.blockHash=matched.id||"";
-renderBlockSheet(matched,roleLabel,isLatest,false);
-}
-return;
+if(matched&&matched.id===blk.id){
+Object.keys(matched).forEach(function(k){
+if(matched[k]==null||matched[k]===""||(k==="timestamp"&&!matched[k]))matched[k]=blk[k];
+});
+var index=blocks.findIndex(function(item){return item.id===matched.id});
+if(index>=0){blocks[index]=matched;renderBlocks(false)}
+detailCache[matched.id]=matched;
+blk=matched;
 }
 }catch(e){}
-if(activeSheet.type==="block"&&activeSheet.blockHeight===blk.height){
+if(activeSheet.type==="block"&&activeSheet.blockHash===blk.id){
 renderBlockSheet(blk,roleLabel,isLatest,false);
 }
 }
@@ -2427,8 +2491,8 @@ var html='<p class="sg-sheet-p">'+(en
 ?'<b>Block Subsidy vs. Total Block Reward:</b> Block subsidy is the newly issued BTC per block (currently <b>'+fmtBtc(era.curSub,4)+' BTC</b>, halving to <b>'+fmtBtc(era.nxtSub,4)+' BTC</b> at #'+era.target.toLocaleString("en-US")+'). Total block reward equals block subsidy plus transaction fees.'
 :'<b>区块补贴与区块总奖励的区别：</b>区块补贴指每个新区块新增发行的比特币（当前第 '+era.epoch+' 轮为 <b>'+fmtBtc(era.curSub,4)+' BTC</b>，将在 #'+era.target.toLocaleString("en-US")+' 降至 <b>'+fmtBtc(era.nxtSub,4)+' BTC</b>）；区块总奖励 = 区块补贴 + 该区块内的链上交易手续费。')+'</p>'+
 '<p class="sg-sheet-p">'+(en
-?'<b>Live block sync:</b> Block stream is synced from mempool.space every 30 seconds. API sync delays only reflect external data availability, not Bitcoin network health.'
-:'<b>实时区块同步：</b>区块信息每 30 秒从 mempool.space 同步一次。若外部接口出现延迟或不可用，仅代表数据源状态，不代表比特币网络本身异常。')+'</p>';
+?'<b>Live block sync:</b> Block stream is synced from mempool.space every 30 seconds. Tile density illustrates transaction count. Tiles do not identify individual transactions or fees. Select a block to see its metrics, then tap the metrics to view full details.'
+:'<b>实时区块同步：</b>区块信息每 30 秒从 mempool.space 同步一次。格子疏密示意交易笔数，单格不对应某笔交易或实际费率。轻点区块切换数据，点下方数字查看完整详情。')+'</p>';
 openSheet(en?"Halving Cycle Notes":"比特币减半周期说明",en?("Epoch "+era.epoch):("第 "+era.epoch+" 轮"),false,html);
 }else if(kind==="sources"){
 var sources=[
@@ -2444,7 +2508,7 @@ return '<div class="sg-sheet-row"><span class="sg-sheet-k" style="color:var(--te
 openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
 }else if(kind==="changelog"){
 var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.1";
+var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.4";
 var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
 var html='<div class="sg-sheet-list">'+
 '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -2466,12 +2530,25 @@ openSheet(en?"Disclaimer":"免责声明","",false,html);
 document.addEventListener("click",function(e){
 var t=e.target;
 if(!t||!t.closest)return;
-var blkBtn=t.closest("#homeHalving button.sg-blk-btn[data-blk-height]");
+var blkBtn=t.closest("#hhStrip button[data-blk-height]");
 if(blkBtn){
-var h=+blkBtn.getAttribute("data-blk-height");
-if(h>0)openBlockSheetByHeight(h);
+var h=+blkBtn.dataset.blkHeight;
+if(blkBtn.getAttribute("aria-pressed")==="true")openBlockSheetByHeight(h);
+else pickBlock(h,true);
 return;
 }
+if(t.closest("#hhBack")){
+pickBlock(0,true);
+var active=$("hhStrip").querySelector(".hh-last");
+if(active&&e.detail===0)active.focus({preventScroll:true});
+return;
+}
+if(t.closest("#hhMetrics")){
+var selected=$("hhStrip").querySelector('[aria-pressed="true"]');
+if(selected)openBlockSheetByHeight(+selected.dataset.blkHeight);
+return;
+}
+if(t.closest("#hhSyncAgain")){poll(true);return}
 var sheetBtn=t.closest("[data-sg-sheet]");
 if(sheetBtn){
 var kind=sheetBtn.getAttribute("data-sg-sheet");
@@ -2482,21 +2559,21 @@ var copyBtn=t.closest(".sg-sheet-copy[data-copy-hash]");
 if(copyBtn){
 var fullHash=copyBtn.getAttribute("data-copy-hash")||"";
 if(fullHash){
-var done=function(){
-copyBtn.textContent=isEn()?"Copied":"已复制";
-copyBtn.classList.add("is-copied");
+var done=function(success){
+copyBtn.textContent=success?(isEn()?"Copied":"已复制"):(isEn()?"Failed":"复制失败");
+copyBtn.classList.toggle("is-copied",!!success);
 setTimeout(function(){
 copyBtn.textContent=isEn()?"Copy":"复制";
 copyBtn.classList.remove("is-copied");
 },1600);
 };
 if(navigator.clipboard&&navigator.clipboard.writeText){
-navigator.clipboard.writeText(fullHash).then(done).catch(done);
+navigator.clipboard.writeText(fullHash).then(function(){done(true)},function(){done(false)});
 }else{
 try{
 var ta=document.createElement("textarea");ta.value=fullHash;ta.style.position="fixed";ta.style.opacity="0";
-document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);done();
-}catch(err){}
+document.body.appendChild(ta);ta.select();done(document.execCommand("copy"));
+}catch(err){done(false)}finally{if(ta)ta.remove()}
 }
 }
 return;
@@ -2511,7 +2588,15 @@ closeSheet();
 }
 });
 document.addEventListener("keydown",function(e){
-if(e.key==="Escape"&&activeSheet.type)closeSheet();
+if(!activeSheet.type)return;
+if(e.key==="Escape")closeSheet();
+if(e.key==="Tab"){
+var controls=$("sgBottomSheet").querySelectorAll("button:not(:disabled),a[href]");
+var first=controls[0],last=controls[controls.length-1];
+if((e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){
+e.preventDefault();(e.shiftKey?last:first).focus();
+}
+}
 });
 (function(){
 var drag=$("sgSheetDrag"),sh=$("sgBottomSheet");
@@ -2532,42 +2617,72 @@ dragging=false;sh.classList.remove("is-dragging");
 if(dy>64)closeSheet();else sh.style.transform="";
 },{passive:true});
 })();
+var inFlight=null,advanceTimer=0,pendingRun=null;
+function visibleRail(){
+var el=$("hhChain");
+if(document.visibilityState==="hidden"||!el||el.hidden||prefersReducedMotion())return false;
+var rect=el.getBoundingClientRect();
+return rect.height>0&&rect.bottom>0&&rect.top<window.innerHeight;
+}
+function runLength(previous,next){
+if(!previous||!next.length)return 0;
+var delta=next[0].height-previous.height;
+return delta>0&&delta<=3&&next[delta]&&next[delta].id===previous.id?delta:0;
+}
+function showRun(list,count){
+clearTimeout(advanceTimer);
+var move=count>0&&visibleRail();
+var left=move?count-1:0;
+pendingRun=left?list:null;
+blocks=list.slice(left);
+paint(move);
+if(left)advanceTimer=setTimeout(function(){showRun(list,left)},1550);
+}
+async function fetchBlocksJSON(url,controller){
+var timeout=setTimeout(function(){controller.abort()},12000);
+try{
+var response=await fetch(url,{cache:"no-store",signal:controller.signal});
+if(!response.ok)throw new Error("HTTP "+response.status);
+return await response.json();
+}finally{clearTimeout(timeout)}
+}
 async function poll(isResume){
-if(document.visibilityState==="hidden")return;
+if(document.visibilityState==="hidden"||inFlight)return;
+var controller=new AbortController();
+inFlight=controller;
+var wasLive=hasRenderedLive&&syncState==="ok"&&Date.now()-lastSyncTs<90000;
 syncState="syncing";
 paintSyncStatus();
 try{
-var r=await fetch("https://mempool.space/api/v1/blocks",{cache:"no-store"});
-if(!r.ok)throw new Error("HTTP "+r.status);
-var j=await r.json();
-if(Array.isArray(j)&&j.length&&+j[0].height>0){
-var nextBlocks=j.slice(0,8).map(normalizeBlock).filter(Boolean);
-if(nextBlocks.length){
-var newTip=nextBlocks[0];
-var isRealNew=hasRenderedLive&&!isResume&&lastRenderedTip.height>0&&(
-newTip.height>lastRenderedTip.height||
-(newTip.height===lastRenderedTip.height&&newTip.id&&lastRenderedTip.id&&newTip.id!==lastRenderedTip.id)
-);
-blocks=nextBlocks;
+var raw=await fetchBlocksJSON("https://mempool.space/api/v1/blocks",controller);
+if(inFlight!==controller)return;
+var list=blockList(raw);
+if(!list.length||list.length<Math.min(5,raw.length))throw new Error("Incomplete block list");
+if(blocks.length&&list[0].height<blocks[0].height&&blocks.some(function(b){return b.id===list[0].id})){
+throw new Error("Earlier snapshot of the same chain");
+}
+var count=wasLive&&!isResume?runLength(blocks[0],list):0;
 lastSyncTs=Date.now();
-syncState="ok";
-try{localStorage.setItem(BLK_CACHE,JSON.stringify({ts:lastSyncTs,blocks:blocks}))}catch(e){}
-paint(isRealNew);
-return;
-}
-}
-syncState="error";
-paintSyncStatus();
+syncState="ok";hasRenderedLive=true;
+try{localStorage.setItem(BLK_CACHE,JSON.stringify({ts:lastSyncTs,blocks:list}))}catch(e){}
+showRun(list,count);
 }catch(e){
+if(inFlight!==controller)return;
 syncState="error";
 paintSyncStatus();
-if(!hasRenderedLive)paint(false);
+}finally{if(inFlight===controller)inFlight=null}
 }
+function stopRail(){
+clearTimeout(advanceTimer);
+if(pendingRun)showRun(pendingRun,0);
+clearTimeout(animTimer);
+$("hhStrip").classList.remove("is-moving");
+if(inFlight){inFlight.abort();inFlight=null}
 }
 if(window.__sgV28&&typeof window.__sgV28.core==="function"){
 window.__sgV28.core().then(function(c){
 var h=c&&c.sync&&+c.sync.height;
-if(h>0){coreTip=h;if(!blocks.length)paint(false)}
+if(Number.isSafeInteger(h)&&h>0){coreTip=h;if(!blocks.length)paint(false)}
 }).catch(function(){});
 }
 function startSecTimer(){
@@ -2586,7 +2701,7 @@ startSecTimer();
 }
 document.addEventListener("visibilitychange",function(){
 if(document.visibilityState==="hidden"){
-clearInterval(secTimer);secTimer=0;
+stopRail();clearInterval(secTimer);secTimer=0;
 }else{
 paintTimerOnly();
 startSecTimer();
@@ -2883,7 +2998,7 @@ return out;
 }
 function syncRefreshBtns(busy){
 var en=E(),txt=busy?(en?"Syncing…":"更新中…"):(en?"Sync":"更新");
-["ctTopRefreshBtn","ctRefreshBtn","imRefreshBtn"].forEach(function(id){var b=$(id);if(b){b.disabled=!!busy;b.textContent=txt}});
+["ctTopRefreshBtn","ctRefreshBtn"].forEach(function(id){var b=$(id);if(b){b.disabled=!!busy;b.textContent=txt}});
 }
 async function load(force){
 if(loading)return;
@@ -3014,7 +3129,7 @@ evs.forEach(function(e){if(H[e.k])H[e.k].prompt=true});window.__TBHist=H;documen
 }
 function init(){
 if(inited)return;inited=true;
-["ctTopRefreshBtn","ctRefreshBtn","imRefreshBtn"].forEach(function(id){
+["ctTopRefreshBtn","ctRefreshBtn"].forEach(function(id){
 var rb=$(id);
 if(rb){
 rb.textContent=E()?"Sync":"更新";
@@ -3453,7 +3568,6 @@ function series(k){return rows.filter(function(r){return r[k]!=null&&r.price>0})
 function render(){
 if(!rows||!window.BTCInsight)return;var I=BTCInsight;
 var defs=[
-["todayCard","insValue","mvrv",{lo:"低估",loEn:"Cheap",hi:"高估",hiEn:"Expensive",fmt:function(v){return v.toFixed(2)}},function(a,b){return a>=1&&b<1},6,"MVRV 跌破 1 之后","After MVRV falls below 1","跌破 1 · 间隔 ≥6 月","Falls below 1 · ≥6 months apart"],
 ["decision","insTrend","r200",{lo:"低于均线",loEn:"Below MA",hi:"远高于均线",hiEn:"Far above MA",fmt:function(v){return v.toFixed(2)+"×"}},function(a,b){return a>=1&&b<1},6,"跌破 200 周均线之后","After price falls below the 200-week MA","价格 ÷ 200 周均线 < 1 · 间隔 ≥6 月","Price ÷ 200-week MA < 1 · ≥6 months apart"]];
 defs.forEach(function(d){
 var w=host(d[0],d[1]);if(!w)return;var R=series(d[2]);if(R.length<36){w.innerHTML="";return}
@@ -3478,7 +3592,7 @@ render();
 }catch(e){}finally{loading=false}
 }
 var orig=window.setTab;if(typeof orig==="function")window.setTab=function(t){var r=orig.apply(this,arguments);if(t==="value")load();return r};
-document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.open&&/^(todayCard|decision)$/.test(d.dataset&&d.dataset.module||""))load()},true);
+document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.open&&d.dataset&&d.dataset.module==="decision")load()},true);
 })();
 
 ;/*EXT_SEP*/
@@ -3629,25 +3743,11 @@ setTimeout(save,90000);
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-var FAMS=[["value","估值利润","Valuation",[["mvrv","MVRV","MVRV"],["mnupl","NUPL","NUPL"],["nupl","LTH NUPL","LTH NUPL"],["rrl","Reserve Risk","Reserve Risk"],["sip","获利筹码","Supply in profit"],["psil","LTH_PSIL","LTH_PSIL"]]],
-["sth","短期情绪","Short-term",[["snupl","STH NUPL","STH NUPL"]]],["miner","矿工","Miners",[["puell","Puell Multiple","Puell Multiple"]]],
-["old","老币行为","Old coins",[["rev","老币重新流通","Old coins moved"]]],["trend","趋势","Trend",[["pi","Pi Cycle","Pi Cycle"]]]];
-function E(){return window.BTC_LANG==="en"}
-function fmt(k,v){if(v==null)return"--";if(k==="rrl")return Math.pow(10,v).toExponential(2);if(k==="sip"||k==="psil")return v.toFixed(1)+"%";if(k==="rev")return v>=1e6?(v/1e6).toFixed(2)+"M":(v/1e3).toFixed(0)+"K";if(k==="pi")return v.toFixed(2)+"×";return v.toFixed(2)}
-function col(p){return p==null?"var(--text-tertiary)":p<=25?"var(--market-positive)":p>=75?"var(--market-negative)":p>=60?"var(--market-caution)":"var(--text-secondary)"}
-function render(){
-var D=window.__TBD,box=document.getElementById("indicatorDetail");if(!D||!box)return;var en=E();
-box.innerHTML=FAMS.map(function(f){var fs=D.fam[f[0]];
-return '<div class="ind-fam"><div class="ind-fam-h"><b>'+(en?f[2]:f[1])+'</b><em style="color:'+col(fs)+'">'+(fs==null?"--":Math.round(fs))+'</em></div>'+f[3].map(function(r){var x=D.ind[r[0]]||{},p=x.p;
-var dv=x.v!=null&&x.prev!=null?x.v-x.prev:null,ds="";
-if(dv!=null){if(r[0]==="rrl"){var pc=(Math.pow(10,dv)-1)*100;ds=Math.abs(pc)<0.05?"0":(pc>=0?"+":"−")+Math.abs(pc).toFixed(1)+"%"}
-else{var t=fmt(r[0],Math.abs(dv)).replace(/^[−-]/,"");ds=/^0(\.0+)?(%|K|M|×)?$/.test(t)?"0":(dv>=0?"+":"−")+t}}
-return '<div class="ind-row ind-row2"><span>'+(en?r[2]:r[1])+'</span><i><u style="width:'+(p==null?0:Math.round(p))+'%;background:'+col(r[0]==="psil"&&p!=null?100-p:p)+'"></u></i><em class="ind-p">'+(p==null?"--":Math.round(p)+"%")+'</em><b>'+fmt(r[0],x.v)+'</b><small class="ind-d">'+(ds||"--")+'</small></div>'}).join("")+'</div>'}).join("")
-+'<div class="ind-cols"><span></span><span>'+(en?"4-yr pct":"4 年分位")+'</span><span>'+(en?"Now":"当前")+'</span><span>'+(en?"1M chg":"较上月")+'</span></div>';
-var s=document.getElementById("imSummary");if(s)s.textContent=(en?"Valuation ":"估值利润 ")+Math.round(D.fam.value)+(en?" · Short-term ":" · 短期情绪 ")+Math.round(D.fam.sth);
-}
-document.addEventListener("tb:update",function(){render();try{if(typeof renderCostStructureState==="function")renderCostStructureState()}catch(e){}try{if(typeof calc==="function")calc(false,false)}catch(e){}try{if(typeof trig==="function")trig(false,false)}catch(e){}});
-render();
+document.addEventListener("tb:update",function(){
+try{if(typeof renderCostStructureState==="function")renderCostStructureState()}catch(e){}
+try{if(typeof calc==="function")calc(false,false)}catch(e){}
+try{if(typeof trig==="function")trig(false,false)}catch(e){}
+});
 var nd=document.getElementById("costNextDistance");if(nd&&nd.parentElement)nd.parentElement.style.display="none";
 })();
 
