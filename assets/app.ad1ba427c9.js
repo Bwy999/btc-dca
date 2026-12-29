@@ -1802,16 +1802,36 @@ const rows=intelligenceRows().filter(x=>Date.now()-Date.parse(x.day)<=31*8640000
 }
 function renderTimeline(){const events=eventHistory(),el=$("intelEvent");if(el)el.textContent=events.length?events[0].text:"30天无切换"
 }
+function scoreBindingsHidden(){const el=$("scoreBindings");return!!(el&&el.hidden)}
+function radarFoldOpen(){const el=$("cycleDrawdownFold");return!!(el&&el.open)}
+let fundingHistoryInFlight=null;
+function ensureFundingHistory(){
+if((METRIC_HISTORY.funding&&METRIC_HISTORY.funding.length)||fundingHistoryInFlight)return fundingHistoryInFlight||Promise.resolve();
+fundingHistoryInFlight=(async()=>{
+try{
+let series=[];for(const url of ["https://www.okx.com/api/v5/public/funding-rate-history?instId=BTC-USDT-SWAP&limit=100","https://api.bitget.com/api/v2/mix/market/history-fund-rate?symbol=BTCUSDT&productType=USDT-FUTURES&pageSize=100"]){try{const h=await tryFetch(url,7000),rows=Array.isArray(h)?h:h&&h.data||[];series=dailyAverageSeries(rows);if(series.length)break}catch(e){}}
+if(series.length){METRIC_HISTORY.funding=series;rebuildIndicatorHistory();if(radarFoldOpen())renderRadar()}
+}catch(e){}finally{fundingHistoryInFlight=null}
+})();
+return fundingHistoryInFlight;
+}
 function renderIntelligenceNow(){
 if(!$("phaseName"))return;
-const ctx=phaseContext(),st=combinedHealthQuality(["USDT","USDC"]).weight>=.5?combinedStableStats():null,funding=healthWeight(HEALTH["资金费率"])>=.5?finiteValue(S.raw&&S.raw.fundingRate):null,known=ctx.phase.key!=="unknown";
-$("phaseName").textContent=ctx.phase.name;$("phaseName").style.color=ctx.phase.color;$("phaseDesc").textContent=ctx.phase.desc;$("phaseDays").textContent=known?ctx.days+"天":"--";$("phaseDays").style.color=ctx.phase.color;$("phasePrevious").textContent=ctx.previous?(known?`此前：${ctx.previous.name}`:`最近完整阶段：${ctx.previous.name}`):"尚无完整阶段历史";$("intelPhase").textContent=known?`${ctx.phase.name} · ${ctx.days}天`:ctx.phase.name;$("intelFunds").textContent=st?(st.d7>=1e9?"稳定币扩张":st.d7<=-1e9?"稳定币收缩":funding!=null&&Math.abs(funding)>.0003?"杠杆拥挤":"资金中性"):funding!=null&&Math.abs(funding)>.0003?"杠杆拥挤":"等待资金面";
+const ctx=phaseContext(),known=ctx.phase.key!=="unknown",hideScore=scoreBindingsHidden(),showRadar=!hideScore||radarFoldOpen();
+$("phaseName").textContent=ctx.phase.name;$("phaseName").style.color=ctx.phase.color;$("phaseDays").textContent=known?ctx.days+"天":"--";$("phaseDays").style.color=ctx.phase.color;
+if(!showRadar)return;
+$("phaseDesc").textContent=ctx.phase.desc;$("phasePrevious").textContent=ctx.previous?(known?`此前：${ctx.previous.name}`:`最近完整阶段：${ctx.previous.name}`):"尚无完整阶段历史";
+if(!hideScore){
+const st=combinedHealthQuality(["USDT","USDC"]).weight>=.5?combinedStableStats():null,funding=healthWeight(HEALTH["资金费率"])>=.5?finiteValue(S.raw&&S.raw.fundingRate):null;
+$("intelPhase").textContent=known?`${ctx.phase.name} · ${ctx.days}天`:ctx.phase.name;$("intelFunds").textContent=st?(st.d7>=1e9?"稳定币扩张":st.d7<=-1e9?"稳定币收缩":funding!=null&&Math.abs(funding)>.0003?"杠杆拥挤":"资金中性"):funding!=null&&Math.abs(funding)>.0003?"杠杆拥挤":"等待资金面";
+if($("heroDate")){const day=statusDay();$("heroDate").textContent=day.slice(5).replace("-"," · ");$("heroDate").setAttribute("aria-label","UTC 日期 "+day)}
+renderDrivers();renderTimeline();
+}
 const phasePosition={capitulation:8,bottom:25,recovery:42,expansion:58,distribution:75,overheat:92},marker=$("cycleMarker"),spectrum=$("cycleSpectrum");
 if(marker){marker.hidden=!known;if(known){marker.style.left=phasePosition[ctx.phase.key]+"%";marker.style.background=ctx.phase.color;marker.style.color=ctx.phase.color}}
 if(spectrum){spectrum.dataset.phase=ctx.phase.key;spectrum.setAttribute("aria-label",known?`BTC 当前周期阶段：${ctx.phase.name}`:"BTC 周期阶段等待识别")}
 document.querySelectorAll(".cycle-label[data-phase]").forEach(el=>el.classList.toggle("active",known&&el.dataset.phase===ctx.phase.key));
-if($("heroDate")){const day=statusDay();$("heroDate").textContent=day.slice(5).replace("-"," · ");$("heroDate").setAttribute("aria-label","UTC 日期 "+day)}
-renderRadar();renderDrivers();renderTimeline();renderRegimeEngine()
+renderRadar();renderRegimeEngine()
 }
 function renderIntelligence(){if(intelligenceRaf)return;intelligenceRaf=requestAnimationFrame(()=>{intelligenceRaf=0;renderIntelligenceNow()})}
 async function copyDailyBrief(){
@@ -1888,8 +1908,8 @@ function arrangeDashboard(){const market=$("market"),marketDivider=$("marketDivi
 function moduleIsReady(id){const el=$(id);return!!(el&&(el.dataset.ready==="1"||el.dataset.lazyVisible==="1"))}
 function renderInitializedPriceViews(){renderBitviewOverview();if(moduleIsReady("costbasis"))renderCostBasisPrice();if(moduleIsReady("coststate"))renderCostStructureState();if(moduleIsReady("decision"))renderDecisionChart();if(moduleIsReady("powerlaw"))renderPowerLaw();if(moduleIsReady("floor")){renderBitviewFloor();renderFloorSummary();drawFloorChart()}if(moduleIsReady("capitalized"))drawCapitalizedChart();if($("personal")&&$("personal").open)renderPersonalChart()}
 function syncQuickBuyPrice(price,force=false){const lp=$("lp");if(!lp)return;if((lpManual&&!force)||document.activeElement===lp)return;lp.value=Number.isFinite(+price)&&+price>0?+price:""}
-function paintSpotEarly(price,change,source){
-if(!(price>0))return;S.manualPrice=false;S.price=Math.round(price);rollInput($("bp"),S.price);syncQuickBuyPrice(S.price);
+function paintSpotEarly(price,change,source,ticker){
+if(!(price>0))return;S.manualPrice=false;S.price=Math.round(price);if(ticker)showDailyRange(ticker);rollInput($("bp"),S.price);syncQuickBuyPrice(S.price);
 if(Number.isFinite(change))renderPriceDelta24(change);
 lastTickAt=Date.now();setLiveStatus("loading",`${source||"现货"} 已连接 · 正在完成全量指标`);renderPriceSpark();renderInitializedPriceViews()
 }
@@ -1969,12 +1989,14 @@ try{
 const t=await fetchSpotTicker(6500),p=t.price,c=t.change24h;
 if(!(p>0))throw new Error("bad ticker");
 result.price=p;
-result.high24=t.high24;result.low24=t.low24;result.change24h=Number.isFinite(c)?c:(fallback&&Number.isFinite(+fallback.change24h)?+fallback.change24h:null);
+if(Number.isFinite(+t.high24)&&+t.high24>0&&Number.isFinite(+t.low24)&&+t.low24>0){result.high24=+t.high24;result.low24=+t.low24}
+else if(fallback&&Number.isFinite(+fallback.high24)&&Number.isFinite(+fallback.low24)&&+fallback.low24>0){result.high24=+fallback.high24;result.low24=+fallback.low24}
+result.change24h=Number.isFinite(c)?c:(fallback&&Number.isFinite(+fallback.change24h)?+fallback.change24h:null);
 result.priceSource=t.source;
 markHealth("价格","ok",t.source);
-paintSpotEarly(p,c,t.source);
+paintSpotEarly(p,c,t.source,{price:p,high24:result.high24,low24:result.low24});
 }catch(e){
-carryFields(result,fallback,"价格",["price","change24h","priceSource"]);
+carryFields(result,fallback,"价格",["price","change24h","high24","low24","priceSource"]);
 }
 });
 task(0,async()=>{
@@ -2033,10 +2055,7 @@ markHealth("资金费率","ok","OKX BTC-USDT-SWAP",+(t&&t.ts)||Date.now());
 }catch(e){
 try{const j2=await tryFetch("https://api.bitget.com/api/v2/mix/market/current-fund-rate?symbol=BTCUSDT&productType=USDT-FUTURES",7000),t=j2&&j2.data&&j2.data[0],rate=+(t&&t.fundingRate);if(!Number.isFinite(rate))throw new Error("bad fallback rate");result.fundingRate=rate;result.fundingTime=+(t&&t.nextUpdate)||null;result.fundingSource="Bitget";markHealth("资金费率","fallback","Bitget永续备用",+(j2&&j2.requestTime)||Date.now())}catch(e2){carryFields(result,fallback,"资金费率",["fundingRate","fundingTime","fundingSource"])}
 }
-try{
-let series=[];for(const url of ["https://www.okx.com/api/v5/public/funding-rate-history?instId=BTC-USDT-SWAP&limit=100","https://api.bitget.com/api/v2/mix/market/history-fund-rate?symbol=BTCUSDT&productType=USDT-FUTURES&pageSize=100"]){try{const h=await tryFetch(url,7000),rows=Array.isArray(h)?h:h&&h.data||[];series=dailyAverageSeries(rows);if(series.length)break}catch(e){}}
-if(series.length)METRIC_HISTORY.funding=series;
-}catch(e){}
+if(!scoreBindingsHidden()||radarFoldOpen())await ensureFundingHistory();
 try{
 const t=await tryFetch("https://api.exchange.coinbase.com/products/BTC-USD/ticker",7000),price=+t.price;
 if(!(price>0))throw new Error("bad Coinbase price");
@@ -2523,7 +2542,7 @@ renderPriceDerived();
 renderStableCombined();
 renderFunds();
 rebuildIndicatorHistory();
-renderDailyChanges();
+if(!scoreBindingsHidden()||radarFoldOpen())renderDailyChanges();
 if(moduleIsReady("decision"))renderDecisionChart();
 }
 function heroValuationState(score,ready){
@@ -2588,9 +2607,16 @@ saveState();renderAction();
 function setStatusDot(id,tone){const el=$(id);if(el)el.className=`dot dot-${tone}`}
 function renderAction(){
 executionProject();
-const shared=decisionSnapshot(),snap=shared.market,model=shared.model,ready=model.ready,sc=model.score,conf=confidenceInfo(),zone=ready?s2z(sc):null,phase=phaseInfo(snap),ahr=S.ahr&&Number.isFinite(+S.ahr.v)&&healthWeight(HEALTH["AHR999"])>=.5?+S.ahr.v:null,spEl=$("ssp"),sp=spEl&&spEl.value!==""&&healthWeight(HEALTH["SOPR"])>=.5?+spEl.value:null,lthEl=$("slth"),lth=lthEl&&lthEl.value!==""&&healthWeight(HEALTH["LTH-NUPL"])>=.5?+lthEl.value:null,lthPsil=healthWeight(HEALTH["LTH_PSIL"])>=.5?finiteValue(S.raw&&S.raw.lthPsil):null,wm=healthWeight(HEALTH["200WMA"])>=.5?+($("swm")&&$("swm").value)||0:0,stableQuality=combinedHealthQuality(["USDT","USDC"]),st=stableQuality.weight>=.5?combinedStableStats():null;
+const shared=decisionSnapshot(),snap=shared.market,model=shared.model,ready=model.ready,sc=model.score;
 const valuationState=heroValuationState(sc,ready),heroEl=$("today");
 if(heroEl){heroEl.dataset.valuationState=valuationState}
+if(scoreBindingsHidden()){
+if(radarFoldOpen())renderDailyChanges();
+renderIntelligence();renderBitviewOverview();
+if(moduleIsReady("coststate"))renderCostStructureState();
+return;
+}
+const conf=confidenceInfo(),zone=ready?s2z(sc):null,phase=phaseInfo(snap),ahr=S.ahr&&Number.isFinite(+S.ahr.v)&&healthWeight(HEALTH["AHR999"])>=.5?+S.ahr.v:null,spEl=$("ssp"),sp=spEl&&spEl.value!==""&&healthWeight(HEALTH["SOPR"])>=.5?+spEl.value:null,lthEl=$("slth"),lth=lthEl&&lthEl.value!==""&&healthWeight(HEALTH["LTH-NUPL"])>=.5?+lthEl.value:null,lthPsil=healthWeight(HEALTH["LTH_PSIL"])>=.5?finiteValue(S.raw&&S.raw.lthPsil):null,wm=healthWeight(HEALTH["200WMA"])>=.5?+($("swm")&&$("swm").value)||0:0,stableQuality=combinedHealthQuality(["USDT","USDC"]),st=stableQuality.weight>=.5?combinedStableStats():null;
 let chainTitle="链上等待数据",chainText="链上指标仍在更新";
 if(Number.isFinite(lth)){if(lth<0){chainTitle="长期持有者浮亏";chainText="长期持有者整体进入未实现亏损"}else if(lth<.1){chainTitle="长期利润接近警戒";chainText="长期持有者利润已接近盈亏警戒线"}else if(lth<.25){chainTitle="长期利润收窄";chainText="长期持有者仍盈利，但利润空间正在收窄"}else if(lth<.5){chainTitle="长期盈利健康";chainText="长期持有者维持健康盈利"}else{chainTitle="长期利润丰厚";chainText="长期持有者未实现利润处于高位"}}
 else if(Number.isFinite(lthPsil)){chainTitle=lthPsil>=30?"长期供应广泛承压":"长期浮亏面可控";chainText=`LTH 自身供应中有 ${lthPsil.toFixed(2)}% 处于未实现亏损`}
@@ -4042,9 +4068,10 @@ focusAhrRange=+days;saveFocusView();renderFocusAhrChart();
 }
 function showDailyRange(d){
 const box=document.getElementById("range261");
-if(!box)return;
-box.hidden=!(d.high24>=d.price&&d.price>=d.low24&&d.low24>0&&Number.isFinite(d.high24));
-if(!box.hidden)box.querySelectorAll("b").forEach((b,i)=>b.textContent=focusMoney(i?d.low24:d.high24));
+if(!box||!d)return;
+const hi=+d.high24,lo=+d.low24,px=+d.price;
+box.hidden=!(Number.isFinite(hi)&&Number.isFinite(lo)&&Number.isFinite(px)&&lo>0&&hi>=lo&&hi+1>=px&&px+1>=lo);
+if(!box.hidden)box.querySelectorAll("b").forEach((b,i)=>b.textContent=focusMoney(i?lo:hi));
 }
 function initMobile261(){
 const get=id=>document.getElementById(id), hero=get("heroAhr"),pct=get("ahrPct"),stats=hero.querySelector(".hero-ahr-metrics"),read=get("homeAhrReading"),title=get("ahr").querySelector("h2"),mq=matchMedia("(max-width: 767px)");
@@ -4059,6 +4086,10 @@ info.setAttribute("aria-label",document.documentElement.lang==="en"?"Valuation d
 }
 syncInfo();method.addEventListener("toggle",syncInfo);info.addEventListener("focus",syncInfo);
 const original=[hero,pct,stats,info,ladder,note,keys].map(el=>{let marker=document.createComment("desktop");el.before(marker);return marker});
+function syncTodayAria(){
+const en=document.documentElement.lang==="en";
+get("today").setAttribute("aria-label",mq.matches?(en?"Bitcoin Live Market":"Bitcoin 实时行情"):(en?"Bitcoin Live Market & AHR999 Valuation":"Bitcoin 实时行情与 AHR999 估值"));
+}
 function fit(){
 if(mq.matches){
 title.after(info);
@@ -4067,21 +4098,24 @@ get("ahr").after(keys);
 read.before(hero);hero.querySelector(".hero-ahr-row").append(pct);
 get("homeAhrChart").after(stats);
 get("ahrBig").before(label);
-get("today").setAttribute("aria-label","Bitcoin");
 }else{
 [hero,pct,stats,info,ladder,note,keys].forEach((el,i)=>original[i].after(el));label.remove();
 }
+syncTodayAria();
 }
 fit();if(mq.addEventListener)mq.addEventListener("change",fit);else mq.addListener(fit);
 const fig=get("sparkHistory"),tip=fig.querySelector("strong");
+function clearPeek(){fig.classList.remove("peek261");if(fig._defaultTip)tip.textContent=fig._defaultTip}
 function peek(e){
-const days=fig._days;if(!days)return;
-const b=fig.getBoundingClientRect(),row=days[Math.max(0,Math.min(days.length-1,Math.round((e.clientX-b.left)/b.width*(days.length-1))))];
+const days=fig._days;if(!days||!days.length)return;
+const b=fig.getBoundingClientRect();if(!(b.width>0))return;
+const idx=days.length<2?0:Math.round((e.clientX-b.left)/b.width*(days.length-1));
+const row=days[Math.max(0,Math.min(days.length-1,idx))];
 tip.textContent=focusDay(row.time)+" · "+focusMoney(row.close);fig.classList.add("peek261");
 }
 fig.addEventListener("pointerdown",peek);
 fig.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse")peek(e)});
-for(const type of ["pointerleave","pointerup","pointercancel"])fig.addEventListener(type,()=>fig.classList.remove("peek261"));
+for(const type of ["pointerleave","pointerup","pointercancel"])fig.addEventListener(type,clearPeek);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initMobile261);else initMobile261();
 function renderFocusAhr(a){
@@ -4383,12 +4417,16 @@ focusPaint("ahr",()=>drawFocusAhrChart(svg,rows));
 function renderRecentCloses(daily){
 const figure=document.getElementById("sparkHistory");
 if(!figure)return;
-const sample=daily.slice(-31);
+const sample=(daily||[]).slice(-31);
 figure.hidden=sample.length<2||sample.some((row,i)=>i&&row.time-sample[i-1].time!==FOCUS_DAY);
 if(figure.hidden)return;
 const first=sample[0],last=sample.at(-1),en=window.BTC_LANG==="en";
+figure._defaultTip=(en?"Close ":"收盘 ")+focusMoney(last.close);
 const key=[first.time,last.time,en,...sample.map(row=>row.close)].join("|");
-if(figure.dataset.series===key)return;
+if(figure.dataset.series===key){
+if(!figure.classList.contains("peek261"))figure.querySelector("strong").textContent=figure._defaultTip;
+return;
+}
 figure.dataset.series=key;
 const values=sample.map(row=>row.close),low=Math.min(...values),high=Math.max(...values);
 const line=values.map((v,i)=>{
@@ -4408,7 +4446,7 @@ let dot=figure.querySelector("circle");
 if(!dot){dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("fill","#f7931a");dot.setAttribute("r","2");dot.setAttribute("stroke","white");dot.setAttribute("stroke-width",".8");figure.querySelector("svg").append(dot)}
 dot.setAttribute("cx","300");dot.setAttribute("cy",line.split(" ").pop());
 label.replaceChildren(...[0,1,2,3].map(n=>{let t=document.createElement("span");t.textContent=focusDay(sample[Math.round(n*(sample.length-1)/3)].time).slice(5);return t}));
-figure.querySelector("strong").textContent=(en?"Close ":"收盘 ")+focusMoney(last.close);
+if(!figure.classList.contains("peek261"))figure.querySelector("strong").textContent=figure._defaultTip;
 }
 function renderFocusPrice(){
 const svg=document.getElementById("priceSparkGraphic");if(!svg)return;
@@ -4421,8 +4459,7 @@ let rows=daily.filter(r=>r.time>=endDay-30*FOCUS_DAY).map(r=>({time:r.time,value
 let sampled=false;
 if(rows.length<2){rows=(S.spark30||[]).filter(v=>Number.isFinite(+v)&&+v>0).slice(-30).map(v=>({time:null,value:+v}));sampled=true}
 if(!sampled&&rows.length&&Number.isFinite(S.price)&&S.price>0)rows.push({time:today,value:S.price,current:true,manual:!!S.manualPrice});
-const contiguous=!sampled&&rows.length>=2&&rows.every((r,i)=>!i||r.time-rows[i-1].time===FOCUS_DAY);
-renderRecentCloses(contiguous?rows.map(r=>({time:r.time,close:r.value})):daily);
+renderRecentCloses(daily);
 const manual=document.getElementById("homeManualPrice");if(manual)manual.hidden=!S.manualPrice;
 svg.dataset.ready=String(rows.length>=2);
 if(rows.length<2){focusPricePlot=null;delete focusDrawErrors.price;svg.replaceChildren();svg.setAttribute("hidden","");svg.setAttribute("aria-label","价格历史尚未就绪");focusText("homePriceChartMeta","价格历史尚未就绪");focusText("pc30Value","--");focusText("homePriceReadDate","价格 · USD");focusText("homePriceReadValue","--");focusHistoryStatus();return}
@@ -4823,9 +4860,9 @@ window.addEventListener("storage",event=>{if(event.key===CHANGE_JOURNAL_KEY&&eve
 renderChangeJournal();
 }
 const changeOriginalStatusCommit=commitStatusSnapshot;
-commitStatusSnapshot=function(...args){const out=changeOriginalStatusCommit(...args);collectImportantChanges();return out;};
+commitStatusSnapshot=function(...args){const out=changeOriginalStatusCommit(...args);if(!scoreBindingsHidden())collectImportantChanges();return out;};
 const changeOriginalCostCommit=costStateCommit;
-costStateCommit=function(state,input){const out=changeOriginalCostCommit(state,input);try{const snap=changeCaptureCost(state,input);if(snap)changeObserve([snap]);}catch(_){}return out;};
+costStateCommit=function(state,input){const out=changeOriginalCostCommit(state,input);if(!scoreBindingsHidden()){try{const snap=changeCaptureCost(state,input);if(snap)changeObserve([snap]);}catch(_){}}return out;};
 /*CYCLE_SEED*/
 const CYCLE_DAY=86400,CYCLE_TTL=6*3600e3,CYCLE_KEY="btc_cycle_daily_v1";
 const CYCLE_URL="https://api.blockchain.info/charts/market-price?timespan=all&sampled=false&metadata=false&cors=true&format=json";
@@ -4966,6 +5003,7 @@ return Promise.resolve();
 };
 const resume=()=>{
 if(!cycleActive())return;
+ensureFundingHistory();renderDailyChanges();renderIntelligenceNow();
 ensureSeed().then(()=>{cycleQueue();refreshCycleDrawdown(false)});
 };
 fold.addEventListener("toggle",resume);window.addEventListener("tab-navigation",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",resume);window.addEventListener("online",resume);window.addEventListener("offline",cycleQueue);
@@ -6527,7 +6565,8 @@ const t=await fetchSpotTicker(6000),p=t.price,c=t.change24h;
 if(refreshEpoch!==priceRefreshEpoch||fetchInFlight)return;
 if(p>0){
 const prevP=+$("bp").dataset.rv||parsePrice($("bp").value)||S.price;
-S.manualPrice=false;S.price=Math.round(p);showDailyRange(t);
+const fb=!(Number.isFinite(+t.high24)&&+t.high24>0&&Number.isFinite(+t.low24)&&+t.low24>0)?getFallbackData():null;
+S.manualPrice=false;S.price=Math.round(p);showDailyRange(fb?{price:p,high24:fb.high24,low24:fb.low24}:t);
 flashPrice(Math.sign(S.price-prevP));
 rollInput($("bp"),S.price);
 syncQuickBuyPrice(S.price);
@@ -6535,7 +6574,7 @@ if(Number.isFinite(c))renderPriceDelta24(c);
 lastTickAt=Date.now();
 pingDot();fireSweep(sweepTarget("hero"));
 renderPriceTick();
-renderFunds();commitStatusSnapshot(false,false);renderDailyChanges();
+renderFunds();commitStatusSnapshot(false,false);if(!scoreBindingsHidden()||radarFoldOpen())renderDailyChanges();
 if(!fetchInFlight)$("lupdated").textContent=(lastTickAt?"价格"+cacheAge(lastTickAt)+"更新":"等待价格")+(lastFullAt?" · 指标"+cacheAge(lastFullAt)+"更新":"");
 }
 }catch(e){
@@ -6631,13 +6670,13 @@ try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e
 const TAB_KEY="btc_active_tab_v1";
 const TAB_DEFS=[
 {id:"now",label:"行情",secs:["today","todayVerdict","homeResonanceBar","ahr","homeLadder","homeHalving","tributeEntry","homeFoot"]},
-{id:"value",label:"分析",secs:["analysisIntro","cycleZones","resonanceSec","todayCard","cycleDrawdown","valuation","decision","powerlaw","floor","bottomsSec","radar","liquidity","oldCoinsEntry","ma","healthPanel"]},
+{id:"value",label:"分析",secs:["analysisIntro","cycleZones","resonanceSec","cycleDrawdown","decision","powerlaw","floor","bottomsSec","radar","liquidity","oldCoinsEntry","ma","healthPanel"]},
 {id:"chain",label:"链上",secs:["chainIntro","costbasis","capitalized","lthpsil","lthchips","lthpulse","holders","distribution","lossdepth","mining","market"]},
 {id:"dca",label:"定投",secs:["dcaIntro","sigPlan","dcaResonanceSync","dcalab","vheEntry"]},
 {id:"mine",label:"我的",secs:["mineIntro","homePlan","backupCard","coststate","personal","twentyone","custody"]}
 ];
 const SEC_TAB={};TAB_DEFS.forEach(t=>t.secs.forEach(id=>SEC_TAB[id]=t.id));
-SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.indicatorDetail="value";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
+SEC_TAB.plan="mine";SEC_TAB.holding="mine";SEC_TAB.cycleThermo="value";SEC_TAB.oldCoinsEntry="value";SEC_TAB.vheEntry="dca";SEC_TAB.resonanceSec="value";SEC_TAB.resonanceFold="value";SEC_TAB.bottoms="value";SEC_TAB.bottomsFold="value";SEC_TAB.bottomsSec="value";SEC_TAB.todayVerdict="now";SEC_TAB.homeResonanceBar="now";SEC_TAB.homeHalving="now";SEC_TAB.dcaResonanceSync="dca";SEC_TAB.backupCard="mine";SEC_TAB.whaleSupplySec="chain";SEC_TAB.whaleSupplyFold="chain";SEC_TAB.lthPlRatioSec="chain";SEC_TAB.lthPlRatioFold="chain";SEC_TAB.lthProfitPctSec="chain";SEC_TAB.lthProfitPctFold="chain";SEC_TAB.accumFlowSec="chain";SEC_TAB.accumFlowFold="chain";SEC_TAB.chainCard_cost="chain";SEC_TAB.chainCard_holders="chain";SEC_TAB.chainCard_miners="chain";SEC_TAB.chainCard_quantum="chain";SEC_TAB.valGrpJudge="value";SEC_TAB.valGrpCycle="value";SEC_TAB.valGrpFlow="value";SEC_TAB.dcaListGroup="dca";SEC_TAB.mineListGroup="mine";SEC_TAB.cycleBottom="value";SEC_TAB.cycleTop="value";
 Object.assign(SEC_TAB,{deskResearch:"value",deskSupply:"chain",walletDist:"chain",etfX:"value",fundingX:"value",stableX:"value",lthCdd:"chain"});
 let ACTIVE_TAB=TAB_DEFS[0].id;
 let sectionNavRefresh=null;
@@ -6787,7 +6826,8 @@ document.querySelectorAll(".section-nav a").forEach(a=>{
 a.dataset.tabOwner=a.dataset.section?(tabOf(a.dataset.section)||a.dataset.tabOwner||""):"value";
 });
 let start=TAB_DEFS[0].id;
-const hash=(location.hash||"").replace(/^#/,"");
+const fragment=(location.hash||"").replace(/^#/,"");
+const hash=/^(?:indicatorDetail|todayCard|valuation)$/.test(fragment)?"cycleThermo":fragment;
 if(hash&&tabOf(hash))start=tabOf(hash);
 setTab(start,true);
 setStandaloneTabLayout(start);
@@ -7291,7 +7331,7 @@ requestAnimationFrame(()=>{
 initIndicatorNav();initSectionNav();initAutoHideDock();
 setTimeout(()=>{
 try{renderFunds()}catch(e){}
-try{renderDailyChanges()}catch(e){}
+if(!scoreBindingsHidden()||radarFoldOpen())try{renderDailyChanges()}catch(e){}
 try{renderStableCombined()}catch(e){console.error("稳定币卡片初始化失败",e)}
 try{initBitviewOverview();renderBitviewOverview()}catch(e){}
 if(typeof initCycleDrawdown==="function")try{initCycleDrawdown()}catch(e){}

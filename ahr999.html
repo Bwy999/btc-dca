@@ -826,6 +826,7 @@ function renderStaticCopy(){
   $("lang").title=T("切换英文","Switch to Chinese");
   $("lang").setAttribute("aria-label",$("lang").title);
   $("brandLink").setAttribute("aria-label",T("返回 Sats Garden 主站","Back to Sats Garden"));
+  const navEl=document.querySelector("nav");if(navEl)navEl.setAttribute("aria-label",T("AHR999 专页导航","AHR999 page navigation"));
   $("heading").textContent=T("致敬 AHR999","AHR999 Tribute");
   $("line").textContent=T("“相信我，其实你并不孤独。”","“Believe me, you’re not alone.”");
   $("storylink").innerHTML=T("九神的故事","The story of Jiushen")+icon("M4 12h16m-6-6 6 6-6 6");

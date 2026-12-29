@@ -167,7 +167,7 @@ def open_issue(text):
     try:
         issues = [x for x in (http(f"https://api.github.com/repos/{repo}/issues?state=open&per_page=50") or []) if isinstance(x, dict) and "pull_request" not in x]
         num = next((x["number"] for x in issues if x.get("title") == title), None)
-        body = text + "\n\n（自动巡检。打开 Actions 里这次「Site patrol」可以下载各分区截图；把这个 Issue 截图发给 Claude。）"
+        body = text + "\n\n（自动巡检。打开 Actions 里这次「Site patrol」可以下载各分区截图；请根据上方巡检报告与截图排查修复。）"
         if num:
             http(f"https://api.github.com/repos/{repo}/issues/{num}/comments", "POST", json.dumps({"body": body}).encode())
         else:

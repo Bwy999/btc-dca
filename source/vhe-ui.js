@@ -2540,6 +2540,7 @@
     if ($("inpInitCost")) $("inpInitCost").placeholder = tr("initCostPh");
     syncThemeButton();
     var ariaMap = [
+      [".lang-seg", "Language", "语言切换"],
       ["#resultSection", "Core Verdict & Comparison", "核心结论与对比"],
       ["#overviewChartSection", "BTC Equivalent Comparison Curve", "BTC 等价对照曲线"],
       ["#overviewEvidenceCard", "Out-of-Sample Evidence & Next Step", "样本外研究证据与下一步"],
