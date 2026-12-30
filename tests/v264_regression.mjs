@@ -522,4 +522,115 @@ for (const wf of fs.readdirSync(wfDir).filter(f => f.endsWith('.yaml') || f.ends
   }
 }
 
-console.log('PASS v264_regression: block details, sparkline closes, 24h range, mobile a11y, lazy funding, i18n & CI');
+// 5. ETF & Stablecoin dailyCard Chinese unit 亿美元 (1e8, fixed 2 decimals, <0.01 floor) & nowrap table cells
+for (const [label, css] of [
+  ['source/index.html', fs.readFileSync(path.join(root, 'source/index.html'), 'utf8')],
+  [path.basename(appCssPath), fs.readFileSync(appCssPath, 'utf8')],
+]) {
+  assert.ok(
+    /\.dc-record span\{min-width:0;white-space:nowrap\}/.test(css),
+    `.dc-record span white-space:nowrap missing in ${label}`
+  );
+}
+
+for (const [label, js] of [
+  ['source/index.html', fs.readFileSync(path.join(root, 'source/index.html'), 'utf8')],
+  [path.basename(extJsPath), fs.readFileSync(extJsPath, 'utf8')],
+]) {
+  const dcFn = extractFunction(js, 'dailyCard');
+  const dgFn = extractFunction(js, 'dayGesture');
+
+  const runDailyCard = (lang) => {
+    let renderedHtml = '';
+    const nodes = new Map();
+    const getNode = sel => {
+      if (!nodes.has(sel)) {
+        nodes.set(sel, {
+          dataset: {},
+          style: {},
+          hidden: false,
+          disabled: false,
+          className: '',
+          textContent: '',
+          _innerHTML: '',
+          get innerHTML() { return this._innerHTML; },
+          set innerHTML(v) {
+            this._innerHTML = String(v);
+            this.textContent = String(v).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<');
+          },
+          clientWidth: 325,
+          isConnected: true,
+          classList: { toggle() {} },
+          setAttribute() {},
+          querySelector: s => getNode(sel + ' ' + s),
+          querySelectorAll: () => [],
+        });
+      }
+      return nodes.get(sel);
+    };
+    const rootNode = {
+      isConnected: true,
+      onclick: null,
+      querySelector: s => getNode(s),
+      querySelectorAll: () => [],
+    };
+    const box = {
+      get innerHTML() { return renderedHtml; },
+      set innerHTML(v) { renderedHtml = String(v); },
+      querySelector: () => rootNode,
+      getBoundingClientRect: () => ({ top: 100 }),
+    };
+    const vmCtx = {
+      en: () => lang === 'en',
+      pct: v => (Number.isFinite(v) ? (v * 100).toFixed(2) + '%' : '—'),
+      Number, Math, Array, Object, Set, String,
+    };
+    vm.createContext(vmCtx);
+    vm.runInContext(`${dgFn}\n${dcFn}`, vmCtx);
+
+    const model = {
+      days: ['2026-12-21', '2026-12-24', '2026-12-27', '2026-12-28'],
+      values: [
+        { i: -102034200, f: -100801800, o: -13878000, t: -216714100 },
+        { i: 135670900, f: 140795300, o: 5244200, t: 281710400 },
+        { i: 400000, f: 0, o: null, t: 6506200 },
+        { i: 78108500, f: 67612600, o: 2148500, t: 147869600 },
+      ],
+      totals: { i: 112145200, f: 107606100, o: -6485300, t: -698900000 },
+    };
+    const state = { key: 't', selected: '', summary: false, help: false };
+    vmCtx.dailyCard(box, state, model, {
+      stable: false,
+      title: lang === 'en' ? 'Spot BTC ETFs' : 'BTC 现货 ETF',
+      names: { t: lang === 'en' ? 'All' : '合计', i: 'IBIT', f: 'FBTC', o: lang === 'en' ? 'Others' : '其他' },
+      sub: { i: 'BlackRock', f: 'Fidelity', o: 'Combined' },
+      icon: () => '',
+      ranges: [5, 20, 60],
+      available: 60,
+      refresh: '',
+      loading: false,
+      warning: '',
+      paint() {},
+      trend() {},
+    });
+    return { renderedHtml, getNode };
+  };
+
+  // Chinese mode: 亿美元 (1e8), fixed 2 decimals, <0.01 floor
+  const zhRes = runDailyCard('zh');
+  assert.ok(zhRes.renderedHtml.includes('亿美元') && !zhRes.renderedHtml.includes('万美元'), `Expected 亿美元 in ${label}`);
+  assert.ok(zhRes.renderedHtml.includes('−6.99<small>亿美元</small>'), `Expected −6.99 亿美元 cumulative total in ${label}`);
+  assert.equal(zhRes.getNode('[data-dc-value]').textContent, '+1.48亿美元');
+  const sheetHtmlZh = zhRes.getNode('.dc-sheet').innerHTML;
+  assert.ok(sheetHtmlZh.includes('+0.78') && sheetHtmlZh.includes('+0.68') && sheetHtmlZh.includes('+0.02') && sheetHtmlZh.includes('+1.48'));
+  assert.ok(sheetHtmlZh.includes('+0.07') && sheetHtmlZh.includes('+&lt;0.01') && sheetHtmlZh.includes('>0<') && sheetHtmlZh.includes('>—<'));
+  const svgHtmlZh = zhRes.getNode('.dc-chart').innerHTML;
+  assert.ok(svgHtmlZh.includes('>+2.82<') && svgHtmlZh.includes('>−2.17<') && svgHtmlZh.includes('>+1.48<'), `Bar labels must be 2-decimal 亿美元 in ${label}`);
+
+  // English mode: USD M (1e6) preserved
+  const enRes = runDailyCard('en');
+  assert.ok(enRes.renderedHtml.includes('USD M'), `Expected USD M in EN mode for ${label}`);
+  assert.equal(enRes.getNode('[data-dc-value]').textContent, '+147.87USD M');
+}
+
+console.log('PASS v264_regression: block details, sparkline closes, 24h range, mobile a11y, lazy funding, i18n, CI & 亿美元 charts');
