@@ -13,6 +13,7 @@
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 import json
+import math
 import os
 import re
 import sys
@@ -22,8 +23,13 @@ TFTC_URL = "https://www.tftc.io/bitcoin-etf-flows/data.json"
 FARSIDE_URL = "https://farside.co.uk/btc/"
 BINANCE_KLINES_URL = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=14"
 COINBASE_CANDLES_URL = "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400"
+BITVIEW_PRICE_URL = "https://bitview.space/api/series/bulk?index=day1&series=date,price&start=-14"
 DEFAULT_OUT = "data/etf-flows.json"
 UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
+
+
+def _valid_close(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
 
 
 def fetch_text(url, accept="*/*", timeout=25):
@@ -44,7 +50,7 @@ def compact_days(raw_days):
         if not isinstance(x, dict) or not x.get("date"):
             continue
         nf = x.get("netFlowUsd")
-        if not isinstance(nf, (int, float)):
+        if not isinstance(nf, (int, float)) or isinstance(nf, bool) or not math.isfinite(nf):
             continue
         per = x.get("perEtfUsd") or {}
         row = {
@@ -53,15 +59,17 @@ def compact_days(raw_days):
             "perEtfUsd": {},
             **({"provisional": True} if x.get("provisional") else {}),
         }
-        if isinstance(per.get("IBIT"), (int, float)):
-            row["perEtfUsd"]["IBIT"] = round(per["IBIT"])
-        if isinstance(per.get("FBTC"), (int, float)):
-            row["perEtfUsd"]["FBTC"] = round(per["FBTC"])
+        ibit = per.get("IBIT")
+        if isinstance(ibit, (int, float)) and not isinstance(ibit, bool) and math.isfinite(ibit):
+            row["perEtfUsd"]["IBIT"] = round(ibit)
+        fbtc = per.get("FBTC")
+        if isinstance(fbtc, (int, float)) and not isinstance(fbtc, bool) and math.isfinite(fbtc):
+            row["perEtfUsd"]["FBTC"] = round(fbtc)
         close = x.get("btcCloseUsd")
-        if isinstance(close, (int, float)) and close > 0:
-            row["btcCloseUsd"] = round(close, 2)
+        if _valid_close(close):
+            row["btcCloseUsd"] = round(float(close), 2)
         aum = x.get("totalNetAssetsUsd")
-        if isinstance(aum, (int, float)) and aum > 0:
+        if _valid_close(aum):
             row["totalNetAssetsUsd"] = round(aum)
         out.append(row)
     return out
@@ -216,8 +224,10 @@ def fetch_recent_btc_closes():
         klines = fetch_json(BINANCE_KLINES_URL, timeout=15)
         for k in klines or []:
             if isinstance(k, list) and len(k) >= 5:
-                dt = datetime.fromtimestamp(int(k[0]) / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
-                closes[dt] = round(float(k[4]), 2)
+                px = float(k[4])
+                if _valid_close(px):
+                    dt = datetime.fromtimestamp(int(k[0]) / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
+                    closes[dt] = round(px, 2)
         if closes:
             return closes
     except Exception:
@@ -226,11 +236,90 @@ def fetch_recent_btc_closes():
         candles = fetch_json(COINBASE_CANDLES_URL, timeout=15)
         for c in candles or []:
             if isinstance(c, list) and len(c) >= 5:
-                dt = datetime.fromtimestamp(int(c[0]), tz=timezone.utc).strftime("%Y-%m-%d")
-                closes[dt] = round(float(c[4]), 2)
+                px = float(c[4])
+                if _valid_close(px):
+                    dt = datetime.fromtimestamp(int(c[0]), tz=timezone.utc).strftime("%Y-%m-%d")
+                    closes[dt] = round(px, 2)
+        if closes:
+            return closes
+    except Exception:
+        pass
+    try:
+        raw = fetch_json(BITVIEW_PRICE_URL, timeout=15)
+        if (
+            isinstance(raw, list)
+            and len(raw) >= 2
+            and isinstance(raw[0], dict)
+            and isinstance(raw[1], dict)
+        ):
+            dates = raw[0].get("data") or []
+            prices = raw[1].get("data") or []
+            s0 = int(raw[0].get("start") or 0)
+            ps = int(raw[1].get("start") or 0)
+            for idx, dt in enumerate(dates):
+                if not (isinstance(dt, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", dt)):
+                    continue
+                p_idx = s0 + idx - ps
+                if 0 <= p_idx < len(prices):
+                    px = prices[p_idx]
+                    if _valid_close(px):
+                        closes[dt] = round(float(px), 2)
     except Exception:
         pass
     return closes
+
+
+def _preserve_close(target, donor):
+    if not _valid_close(target.get("btcCloseUsd")):
+        if _valid_close(donor.get("btcCloseUsd")):
+            target["btcCloseUsd"] = round(float(donor["btcCloseUsd"]), 2)
+        else:
+            target.pop("btcCloseUsd", None)
+    return target
+
+
+def merge_days(days, old_days):
+    """Merge new/backfilled sessions with existing cache without losing valid btcCloseUsd."""
+    known = {}
+    for r in days or []:
+        if not isinstance(r, dict) or not r.get("date"):
+            continue
+        row = dict(r)
+        if isinstance(row.get("perEtfUsd"), dict):
+            row["perEtfUsd"] = dict(row["perEtfUsd"])
+        prev = known.get(row["date"])
+        if prev is not None:
+            _preserve_close(row, prev)
+        elif not _valid_close(row.get("btcCloseUsd")):
+            row.pop("btcCloseUsd", None)
+        known[row["date"]] = row
+
+    for r in old_days or []:
+        if not isinstance(r, dict) or not r.get("date"):
+            continue
+        date = r["date"]
+        latest = known.get(date)
+        if latest is None:
+            row = dict(r)
+            if isinstance(row.get("perEtfUsd"), dict):
+                row["perEtfUsd"] = dict(row["perEtfUsd"])
+            if not _valid_close(row.get("btcCloseUsd")):
+                row.pop("btcCloseUsd", None)
+            known[date] = row
+        elif (
+            latest.get("provisional")
+            and not r.get("provisional")
+            and len(r.get("perEtfUsd") or {}) == 2
+        ):
+            row = dict(r)
+            if isinstance(row.get("perEtfUsd"), dict):
+                row["perEtfUsd"] = dict(row["perEtfUsd"])
+            _preserve_close(row, latest)
+            known[date] = row
+        else:
+            _preserve_close(latest, r)
+
+    return sorted(known.values(), key=lambda r: r["date"])
 
 
 def load_existing_days(out_path):
@@ -266,6 +355,7 @@ def main():
 
     # Backfill strictly newer trading days from Farside Investors
     added = 0
+    closes = None
     try:
         f_html = fetch_text(FARSIDE_URL, accept="text/html", timeout=25)
         f_rows = [r for r in parse_farside_html(f_html) if r["date"] > last_base_date or (r["date"] == last_base_date and days[-1].get("provisional"))]
@@ -273,21 +363,26 @@ def main():
             closes = fetch_recent_btc_closes()
             for r in f_rows:
                 px = closes.get(r["date"])
-                if px and px > 0:
-                    r["btcCloseUsd"] = round(px, 2)
+                if _valid_close(px):
+                    r["btcCloseUsd"] = round(float(px), 2)
                 days.append(r)
                 added += 1
     except Exception as e:
         print(f"WARN: Farside backfill skipped ({e})", file=sys.stderr)
 
-    # Do not lose later sessions if the primary lags or Farside is temporarily down.
+    # Do not lose later sessions or valid btcCloseUsd if the primary lags or Farside is temporarily down.
     old = load_existing_days(out_path)
-    known = {r["date"]: r for r in days}
-    for r in old:
-        latest = known.get(r["date"])
-        if latest is None or (latest.get("provisional") and not r.get("provisional") and len(r["perEtfUsd"]) == 2):
-            known[r["date"]] = r
-    days = sorted(known.values(), key=lambda r: r["date"])
+    days = merge_days(days, old)
+
+    missing_recent = [r for r in days[-14:] if not _valid_close(r.get("btcCloseUsd"))]
+    if missing_recent:
+        if closes is None:
+            closes = fetch_recent_btc_closes()
+        for r in missing_recent:
+            px = closes.get(r["date"])
+            if _valid_close(px):
+                r["btcCloseUsd"] = round(float(px), 2)
+
     source_str = (
         "TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0) + Farside Investors"
         if added > 0 or any(r["date"] > last_base_date for r in days)
