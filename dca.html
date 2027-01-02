@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.6.6-20261231 · SATS-GARDEN-V2.6.6 -->
+<!-- BUILD: 2.6.9-20270102 · SATS-GARDEN-V2.6.9 -->
 <html lang="zh-CN" data-theme="dark">
 <head>
   <link rel="canonical" href="https://9992100.xyz/btc/dca.html" />
@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="Sats Garden DCA" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#0b1017" />
-  <meta name="btc-dca-build" content="2.6.6-20261231" />
+  <meta name="btc-dca-build" content="2.6.9-20270102" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -40,6 +40,10 @@
       if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
       document.documentElement.dataset.theme=t;
       document.documentElement.style.colorScheme=t;
+      var rc=null;try{rc=localStorage.getItem("btc_rise_color_v1")}catch(e){}
+      var rp=rc==="red"||rc==="green";
+      window.__riseColorPinned=rp;
+      document.documentElement.dataset.riseColor=rp?rc:(l==="en"?"green":"red");
       var meta=document.querySelector('meta[name="theme-color"]');
       if(meta)meta.content=t==="dark"?"#0b1017":"#f2f5f8";
     })();
@@ -51,6 +55,10 @@
       --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.045);
       --text:#f2f5fa;--muted:#b5c1d0;--quiet:#9aaabd;
       --btc:#f7931a;--gold:#d9a453;--green:#30d158;--red:#ff453a;--amber:#ff9f0a;--blue:#64a8ff;
+      --sg-green:#34D399;--sg-green-tint:rgba(52,211,153,.14);--sg-red:#F87171;--sg-red-tint:rgba(248,113,113,.14);
+      --status-ok:var(--sg-green);--status-ok-tint:var(--sg-green-tint);--status-bad:var(--sg-red);--status-bad-tint:var(--sg-red-tint);
+      --up:var(--sg-green);--up-weak:var(--sg-green-tint);--down:var(--sg-red);--down-weak:var(--sg-red-tint);
+      --market-positive:var(--up);--market-positive-emphasis:var(--up);--market-positive-tint:var(--up-weak);--market-negative:var(--down);--market-negative-tint:var(--down-weak);
       --chrome:rgba(11,16,23,.9);--btcTint:rgba(247,147,26,.12);--greenTint:rgba(48,209,88,.12);--redTint:rgba(255,69,58,.11);
       --shadow:0 18px 50px rgba(0,0,0,.24);
       --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
@@ -63,9 +71,12 @@
       --line:rgba(19,35,58,.13);--line2:rgba(19,35,58,.075);
       --text:#172033;--muted:#52647b;--quiet:#607088;
       --gold:#aa5809;--green:#008369;--red:#cf3f3b;--amber:#a86805;--blue:#2765d6;
+      --sg-green:#0B7A4B;--sg-green-tint:rgba(11,122,75,.10);--sg-red:#C6362E;--sg-red-tint:rgba(198,54,46,.10);
       --chrome:rgba(255,255,255,.86);--btcTint:rgba(247,147,26,.11);--greenTint:rgba(24,134,75,.10);--redTint:rgba(207,63,59,.10);
       --shadow:0 18px 50px rgba(21,39,65,.08);
     }
+    :root[data-rise-color="green"]{--up:var(--sg-green);--up-weak:var(--sg-green-tint);--down:var(--sg-red);--down-weak:var(--sg-red-tint);--market-positive:var(--sg-green);--market-positive-emphasis:var(--sg-green);--market-positive-tint:var(--sg-green-tint);--market-negative:var(--sg-red);--market-negative-tint:var(--sg-red-tint)}
+    :root[data-rise-color="red"]{--up:var(--sg-red);--up-weak:var(--sg-red-tint);--down:var(--sg-green);--down-weak:var(--sg-green-tint);--market-positive:var(--sg-red);--market-positive-emphasis:var(--sg-red);--market-positive-tint:var(--sg-red-tint);--market-negative:var(--sg-green);--market-negative-tint:var(--sg-green-tint)}
     *{box-sizing:border-box}
     html{background:var(--bg);scroll-behavior:smooth}
     body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:calc(98px + env(safe-area-inset-bottom));transition:background .25s var(--ease),color .25s var(--ease)}
@@ -89,7 +100,7 @@
     .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:16px}.section-head h2{margin:4px 0 0;font-size:22px;font-weight:650;letter-spacing:-.03em}.section-head>span{color:var(--quiet);font:600 12px/1.4 var(--sans);text-align:right}
     .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .plot-card{min-width:0;border:1px solid var(--line);border-radius:18px;background:linear-gradient(155deg,var(--raised),color-mix(in srgb,var(--raised2) 74%,var(--bg)));overflow:hidden;box-shadow:var(--shadow)}
-    .plot-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 15px 4px}.plot-head small{display:block;color:var(--quiet);font-size:12px}.plot-head b{display:block;margin-top:3px;font:700 18px/1.2 var(--sans);letter-spacing:-.035em}.plot-delta{padding:4px 7px;border-radius:999px;background:var(--greenTint);color:var(--green);font:700 12px/1 var(--sans);white-space:nowrap}.plot-delta.neg{background:var(--redTint);color:var(--red)}
+    .plot-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 15px 4px}.plot-head small{display:block;color:var(--quiet);font-size:12px}.plot-head b{display:block;margin-top:3px;font:700 18px/1.2 var(--sans);letter-spacing:-.035em}.plot-delta{padding:4px 7px;border-radius:999px;background:var(--greenTint);color:var(--green);font:700 12px/1 var(--sans);white-space:nowrap}.plot-delta.neg{background:var(--redTint);color:var(--red)}#pnlBadge.plot-delta{background:var(--up-weak);color:var(--up)}#pnlBadge.plot-delta.neg{background:var(--down-weak);color:var(--down)}
     .plot{position:relative;height:176px;margin:0 8px 5px;touch-action:pan-y}.plot svg{display:block;width:100%;height:100%;overflow:visible}.grid-line{stroke:var(--line2);stroke-width:1}.area-qty{fill:url(#qtyFill)}.area-value{fill:url(#valueFill)}.line-qty,.line-value{fill:none;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.line-qty{stroke:var(--btc)}.line-value{stroke:var(--green)}
     .buy-dot{fill:var(--bg);stroke:var(--btc);stroke-width:2;vector-effect:non-scaling-stroke}.cross-line{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.cross-dot{fill:var(--text);stroke:var(--bg);stroke-width:3;vector-effect:non-scaling-stroke}.plot-hit{fill:transparent;cursor:crosshair}
     .plot-tip{position:absolute;left:10px;top:7px;z-index:2;max-width:calc(100% - 20px);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--raised) 90%,transparent);color:var(--muted);font:600 12px/1.35 var(--sans);opacity:0;pointer-events:none;transform:translateY(-3px);transition:.14s}.plot-tip.on{opacity:1;transform:none}
@@ -356,7 +367,7 @@ function calculateLedger(ledger, currentRate, price) {
 
   <script>
   "use strict";
-  const BUILD="2.6.6-20261231";
+  const BUILD="2.6.9-20270102";
   const KEY="btc_dca_ledger_v1",HOST_KEY="btc_exec_v7",MARKET_KEY="btc_dca_market_v1";
   const BASES=["https://data-api.binance.vision"];
   const $=id=>document.getElementById(id),num=v=>Number.isFinite(+v)?+v:0,en=()=>window.BTC_LANG==="en";
@@ -532,7 +543,7 @@ function calculateLedger(ledger, currentRate, price) {
     $("kpiCost").textContent=fmtCny(d.btcCostCny);$("kpiCostUsd").textContent=fmtUsd(d.btcCostUsd)+" · "+fxLabel(E);
     $("kpiAvg").textContent=d.btc?fmtUsd(d.avgUsd)+"/BTC":"—";$("kpiAvgCny").textContent=d.btc?fmtCny(d.avgCny)+" / BTC":"—";
     $("kpiPnl").textContent=hasReturn?fmtSignedPct(d.pnlPct):"—";
-    $("kpiPnl").style.color=hasReturn?(d.pnl>=0?"var(--green)":"var(--red)"):"";
+    $("kpiPnl").style.color=hasReturn?(d.pnl>=0?"var(--up)":"var(--down)"):"";
     $("kpiPnlCny").textContent=hasReturn?(d.pnl>=0?"+":"")+fmtCny(d.pnl)+" · "+quoteLabel(E):d.btcCostCny?waiting:(E?"Awaiting cost":"等待成本");
     $("chartSource").textContent=E?"BTC from ledger · CNY at selected FX":"BTC 按流水 · 市值按当前采用汇率折算";
     plot("qtyPlot","qtyTip",q,"qty");plot("valuePlot","valueTip",v,"value");
@@ -674,11 +685,17 @@ function calculateLedger(ledger, currentRate, price) {
     try{localStorage.setItem("btc_theme_v1",next)}catch(_){}
     syncThemeMeta(next);renderCharts();
   }
+  function syncRiseColor(){
+    let rc=null;try{rc=localStorage.getItem("btc_rise_color_v1")}catch(_){}
+    const rp=rc==="red"||rc==="green";
+    window.__riseColorPinned=rp;
+    document.documentElement.dataset.riseColor=rp?rc:(en()?"green":"red");
+  }
   function toggleLang(){
     const next=en()?"zh":"en";
     window.BTC_LANG=next;document.documentElement.lang=next==="en"?"en":"zh-CN";
     try{localStorage.setItem("btc_lang_v1",next)}catch(_){}
-    applyStaticI18n();renderMarket();render();persistent();
+    syncRiseColor();applyStaticI18n();renderMarket();render();persistent();
   }
   function themeLabel(){const t=document.documentElement.dataset.theme||"dark";$("themeText").textContent=en()?(t==="light"?"Dark":"Light"):(t==="light"?"深色":"亮色")}
   function setFilter(f,btn){filter=f;visibleOrders=50;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("on",x===btn));renderLedger()}
@@ -917,7 +934,8 @@ function calculateLedger(ledger, currentRate, price) {
   }
   window.addEventListener("storage",e=>{
     if(e.key==="btc_theme_v1"&&(e.newValue==="light"||e.newValue==="dark")){syncThemeMeta(e.newValue);renderCharts()}
-    if(e.key==="btc_lang_v1"&&(e.newValue==="zh"||e.newValue==="en")){window.BTC_LANG=e.newValue;document.documentElement.lang=e.newValue==="en"?"en":"zh-CN";applyStaticI18n();renderMarket();render();persistent()}
+    if(e.key==="btc_lang_v1"&&(e.newValue==="zh"||e.newValue==="en")){window.BTC_LANG=e.newValue;document.documentElement.lang=e.newValue==="en"?"en":"zh-CN";syncRiseColor();applyStaticI18n();renderMarket();render();persistent()}
+    if(e.key==="btc_rise_color_v1")syncRiseColor();
     if(e.key===KEY||e.key===HOST_KEY){reloadLedger();render()}
   });
   window.addEventListener("pageshow",e=>{if(e.persisted){reloadLedger();loadMarket();render()}});

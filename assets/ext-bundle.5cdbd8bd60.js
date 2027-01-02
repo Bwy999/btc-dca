@@ -1122,7 +1122,7 @@ var resZ=zones.find(function(z){return z.side==="above"});
 if(vizHoverId&&hit){
 read.innerHTML='<b>'+esc(hit.l.name)+'</b> · '+money(hit.l.price)+' ('+gap(hit.l.price,spot)+')';
 }else if(supZ){
-read.innerHTML='<span class="z-sup">'+(en?"Support cluster ":"密集支撑带 ")+'</span>'+short(supZ.lo)+'–'+short(supZ.hi)+' ('+supZ.n+(en?" models":"模型")+')'+(hit?' · <b>'+esc(hit.l.name)+'</b> '+short(hit.l.price):'');
+read.innerHTML='<span class="z-sup">'+(en?"Support cluster ":"密集支撑带 ")+'</span>'+short(supZ.lo)+'–'+short(supZ.hi)+' ('+supZ.n+(en?" models":"模型")+')'+(hit?'<span class="lad-viz-selected"><b>'+esc(hit.l.name)+'</b> '+short(hit.l.price)+'</span>':'');
 }else if(resZ){
 read.innerHTML='<span class="z-res">'+(en?"Resistance cluster ":"密集压力带 ")+'</span>'+short(resZ.lo)+'–'+short(resZ.hi)+' ('+resZ.n+(en?" models":"模型")+')';
 }else if(hit){
@@ -1322,10 +1322,10 @@ if(line>0&&p>0){
 var v=(1-p/line)*100;
 if(gapK)gapK.textContent=v>=0?(en?"Below line":"现价低于该线"):(en?"Above line":"现价高于该线");
 gapEl.textContent=Math.abs(v).toFixed(1)+"%";
-gapEl.style.color=v>=0?"var(--market-positive)":"var(--text-primary)";
+gapEl.style.color=v>=0?"var(--val-deep)":"var(--text-primary)";
 }else{gapEl.textContent="--";gapEl.style.color=""}
 }
-var ZONE_C=["var(--market-positive)","var(--sg-zone-val)","var(--market-caution)","var(--market-negative)"];
+var ZONE_C=["var(--val-deep)","var(--val-dca)","var(--val-watch)","var(--val-risk)"];
 var t0=Date.now(),introDone=false,lastP=0,flashT=0;
 function aura(){
 var snap=null;try{snap=S.ahr&&focusAhrSnapshot(S.ahr,focusAhrModel)}catch(e){}
@@ -1907,7 +1907,7 @@ var rows=[];try{rows=focusAhrHistory(raw,model)}catch(e){}
 cache={key:key,vals:rows.map(function(r){return r.value}).sort(function(a,b){return a-b}),first:rows.length?rows[0].time:0};
 return cache;
 }
-function color(p){return p<25?"var(--market-positive)":p<=50?"var(--sg-zone-val)":p<75?"var(--market-caution)":"var(--market-negative)"}
+function color(p){return p<25?"var(--val-deep)":p<=50?"var(--val-dca)":p<75?"var(--val-watch)":"var(--val-risk)"}
 function fmtPct(x,cnt,tot){
 if(cnt<=0)return "0.00%";
 if(cnt>=tot)return "100.0%";
@@ -1915,36 +1915,47 @@ if(x<1||x>99)return Math.min(99.99,Math.max(0.01,x)).toFixed(2)+"%";
 if(Math.abs(x-50)<0.5)return x.toFixed(2)+"%";
 return x.toFixed(1)+"%";
 }
+function plainPctNote(p,le,lt,n,en){
+if(!(n>0)||!Number.isFinite(p))return "";
+if(le<=0)return en?"Lowest in history":"处于历史最低区间";
+if(lt>=n)return en?"Highest in history":"处于历史最高区间";
+if(p<=50){
+var lowerThan=Math.round((n-le)/n*100);
+if(lowerThan>=100)return en?"Lower than nearly all history":"低于几乎全部历史日子";
+if(lowerThan<=0)return en?"Around historical midpoint":"接近历史中位水平";
+return en?("Lower than "+lowerThan+"% of history"):("比 "+lowerThan+"% 的历史日子都低");
+}
+var higherThan=Math.round(lt/n*100);
+if(higherThan>=100)return en?"Higher than nearly all history":"高于几乎全部历史日子";
+if(higherThan<=0)return en?"Around historical midpoint":"接近历史中位水平";
+return en?("Higher than "+higherThan+"% of history"):("高于 "+higherThan+"% 的历史日子");
+}
+window.sgFormatAhrPctNote=plainPctNote;
 function paint(){
 var box=document.getElementById("ahrPct");if(!box)return;
 var en=window.BTC_LANG==="en";
 var model=typeof focusAhrModel==="string"?focusAhrModel:"refit",snap=null;
 try{snap=focusAhrSnapshot(S.ahr,model)}catch(e){}
 var h=history(model);
-if(!snap||!(snap.value>0)||!h.vals||h.vals.length<365){box.hidden=true;return}
+if(!snap||!(snap.value>0)||!h.vals||h.vals.length<365){
+box.hidden=true;
+var vEl=document.getElementById("ahrPctVal"),nEl=document.getElementById("ahrPctNote");
+if(vEl)vEl.textContent="—";
+if(nEl)nEl.textContent="";
+return;
+}
 var n=h.vals.length,v=snap.value;
 var lo=0,hi=n;while(lo<hi){var m=(lo+hi)>>1;if(h.vals[m]<=v)lo=m+1;else hi=m}
 var le=lo;
 var lo2=0,hi2=n;while(lo2<hi2){var m2=(lo2+hi2)>>1;if(h.vals[m2]<v)lo2=m2+1;else hi2=m2}
-var lt=lo2,gt=n-le;
+var lt=lo2;
 var p=Math.max(0,Math.min(100,le/n*100));
 box.hidden=false;box.style.setProperty("--pct-color",color(p));
 document.getElementById("ahrPctVal").textContent=fmtPct(p,le,n);
 var fill=document.getElementById("ahrPctFill");if(fill)fill.style.width=p.toFixed(2)+"%";
 var knob=document.getElementById("ahrPctKnob");if(knob)knob.style.left=p.toFixed(2)+"%";
 var year=h.first?new Date(h.first*1000).getUTCFullYear():"";
-var note="";
-if(le===0){
-note=en?"Lower than 100% of historical trading days.":"低于历史全部交易日。";
-}else if(lt===n){
-note=en?"Higher than 100% of historical trading days.":"高于历史全部交易日。";
-}else if(p<=50){
-var cheaper=fmtPct(gt/n*100,gt,n);
-note=en?("Lower than "+cheaper+" of historical trading days."):("低于历史 "+cheaper+" 的交易日");
-}else{
-var pricier=fmtPct(lt/n*100,lt,n);
-note=en?("Higher than "+pricier+" of historical trading days."):("高于历史 "+pricier+" 的交易日");
-}
+var note=plainPctNote(p,le,lt,n,en);
 document.getElementById("ahrPctNote").textContent=note;
 var mEl=document.getElementById("ahrPctMethod");
 if(mEl){
@@ -1958,6 +1969,7 @@ var orig=window[n];if(typeof orig!=="function")return;
 window[n]=function(){var r=orig.apply(this,arguments);try{paint()}catch(e){}return r};
 });
 window.addEventListener("themechange",function(){try{paint()}catch(e){}});
+window.addEventListener("risecolorchange",function(){try{paint()}catch(e){}});
 try{paint()}catch(e){}
 })();
 
@@ -2520,7 +2532,7 @@ return '<div class="sg-sheet-row"><span class="sg-sheet-k" style="color:var(--te
 openSheet(en?"Data Sources":"数据来源","",false,'<div class="sg-sheet-list">'+rows+'</div>');
 }else if(kind==="changelog"){
 var bid=(typeof BUILD_ID!=="undefined")?BUILD_ID:"2.0";
-var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.5";
+var blab=(typeof sgLabel==="function")?sgLabel():"V2.6.9";
 var bd=bid.indexOf("-")>0?bid.split("-")[1].replace(/(\d{4})(\d{2})(\d{2})/,"$1-$2-$3"):"";
 var html='<div class="sg-sheet-list">'+
 '<div class="sg-sheet-row"><span class="sg-sheet-k">'+(en?"Current Version":"当前版本")+'</span><span class="sg-sheet-v num">'+escHtml(blab)+'</span></div>'+
@@ -3491,7 +3503,7 @@ const month=window.__TB?.month||sg?.month;
 const utc=new Date(now),lastMonth=new Date(Date.UTC(utc.getUTCFullYear(),utc.getUTCMonth()-1,1)).toISOString().slice(0,7);
 if(!month || month<lastMonth || month>today.slice(0,7))TB=null;
 var cycleTxt=!TB?(en?"Waiting for data":"等待周期数据"):TB.zone==="bottom"?(en?"Bottom Zone":"底部区域"):TB.zone==="topStrong"?(en?"Top Zone · Strong":"顶部区域 · 强"):TB.zone==="top"?(en?"Top Zone":"顶部区域"):(en?"Neutral Zone":"中性区域");
-var cycleCol=!TB?"var(--text-tertiary)":TB.zone==="bottom"?"var(--market-positive)":(TB.zone==="top"||TB.zone==="topStrong")?"var(--market-negative)":"var(--text-primary)";
+var cycleCol=!TB?"var(--text-tertiary)":TB.zone==="bottom"?"var(--val-deep)":(TB.zone==="top"||TB.zone==="topStrong")?"var(--val-risk)":"var(--text-primary)";
 var rkTxt=!TB?"--":TB.risk==="fired"?(en?"Prompted":"已提示"):TB.risk==="watch"?(en?"Watching":"监控中"):(en?"Inactive":"未启动");
 var mTxt=$("tvMainTxt"),mDot=$("tvMainDot");
 if(mTxt){mTxt.textContent=cycleTxt;mTxt.style.color=cycleCol;}
@@ -5193,8 +5205,9 @@ var FONT=css("--font-sans","-apple-system,system-ui,sans-serif");
 var tx3=dark?"rgba(255,255,255,.48)":"rgba(15,23,42,.48)";
 var grid=dark?"rgba(255,255,255,.07)":"rgba(15,23,42,.07)";
 var zeroCol=dark?"rgba(255,255,255,.20)":"rgba(15,23,42,.18)";
-var barUp=dark?"rgba(68,178,128,.74)":"rgba(46,139,99,.68)";
-var barDn=dark?"rgba(224,114,114,.74)":"rgba(201,91,91,.68)";
+var mc=typeof sgMarketColors==="function"?sgMarketColors():{up:"#0B7A4B",down:"#C6362E"};
+var barUp=typeof sgHexRgba==="function"?sgHexRgba(mc.up,dark?.76:.70):(dark?"rgba(52,211,153,.76)":"rgba(11,122,75,.70)");
+var barDn=typeof sgHexRgba==="function"?sgHexRgba(mc.down,dark?.76:.70):(dark?"rgba(248,113,113,.76)":"rgba(198,54,46,.70)");
 var gold="#d89b2b";
 c.font="10px "+FONT;c.fillStyle=tx3;c.textAlign="right";c.textBaseline="middle";
 var gStart=Math.ceil(yBot/step),gEnd=Math.floor(yTop/step);
@@ -5314,13 +5327,19 @@ return {days,values,totals:diff(rows.get(start),rows.get(end)),stale:cut-end>ste
 }
 function dailyCard(box,state,m,cfg){
 const E=en(),T=(zh,eng)=>E?eng:zh,stable=cfg.stable,n=m.days.length,key=state.key;
-const unit=T("亿美元","USD M"),div=E?1e6:1e8;
+const unitUsd=T("亿美元","USD M"),div=E?1e6:1e8;
+const hasBtc=!stable&&!!(m&&m.btc&&Array.isArray(m.btc.values)&&m.btc.values.length===n);
+const btcAvailable=hasBtc&&m.btc.values.some(r=>Number.isFinite(r.t)||Number.isFinite(r.i)||Number.isFinite(r.f)||Number.isFinite(r.o));
+const isBtc=btcAvailable&&state.unit!=="usd";
+const unit=isBtc?"BTC":unitUsd;
 const tones=v=>v>0?"dc-pos":v<0?"dc-neg":"dc-even";
 const coins=cfg.names,period=n+T(stable?" 日":" 个交易日",stable?"D":" sessions");
 const daily=T(stable?"单日变化":"单日净流量",stable?"Daily change":"Net flow");
 const partial=r=>!stable&&(!Number.isFinite(r.i)||!Number.isFinite(r.f)||r.provisional);
 const cumulative=T(period+(key==="t"&&m.values.some(partial)?"暂计":"累计"),period+(key==="t"&&m.values.some(partial)?" est.":" total"));
-const vals=m.values.map(r=>r[key]),total=m.totals[key],first=m.days[0],end=m.days[n-1];
+const vals=m.values.map(r=>r[key]),actVals=(isBtc?m.btc.values:m.values).map(r=>r[key]);
+const total=m.totals[key],actTotal=isBtc?m.btc.totals[key]:total,altTotal=isBtc?total:(hasBtc?m.btc.totals[key]:null);
+const first=m.days[0],end=m.days[n-1];
 const signed=(v,compact=false)=>{
 if(!Number.isFinite(v))return "—";
 if(v===0)return "0";
@@ -5329,14 +5348,78 @@ let digits=compact&&E?(amount>=100?0:amount>=10?1:2):(E&&amount>=1000?1:2);
 const amountText=amount<.01?"&lt;0.01":amount.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:!compact});
 return (v<0?"−":"+")+amountText;
 };
+const btcHero=(v,plain=false)=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return "0";
+const a=Math.abs(v),s=v<0?"−":"+";
+if(a<0.1)return s+(plain?"<0.1":"&lt;0.1");
+if(a<1)return s+a.toFixed(1);
+if(a<1e6)return s+Math.round(a).toLocaleString("en-US");
+return E?(s+(a/1e6).toFixed(2)+"M"):(s+(a/1e4).toFixed(1)+"万");
+};
+const btcCell=(v,plain=false)=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return "0";
+const a=Math.abs(v),s=v<0?"−":"+";
+if(a<1)return s+(plain?"<1":"&lt;1");
+if(a<10000)return s+Math.round(a).toLocaleString("en-US");
+if(a<1e6)return s+(a/1000).toFixed(a>=1e5?0:1)+"k";
+return s+(a/1e6).toFixed(2)+"M";
+};
+const btcSum=(v,plain=false)=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return "0";
+const a=Math.abs(v),s=v<0?"−":"+";
+if(a<1)return s+(plain?"<1":"&lt;1");
+if(a<1e6)return s+Math.round(a).toLocaleString("en-US");
+return E?(s+(a/1e6).toFixed(2)+"M"):(s+(a/1e4).toFixed(1)+"万");
+};
+const btcTick=v=>{
+if(!Number.isFinite(v)||Math.abs(v)<1e-9)return "0";
+const a=Math.abs(v),s=v<0?"−":"";
+if(a>=1e6)return s+String(+(a/1e6).toPrecision(3))+"M";
+if(a>=1e3)return s+String(+(a/1e3).toPrecision(3))+"k";
+return s+String(+(a.toPrecision(3)));
+};
+const usdAltHero=(v,plain=false)=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return E?"$0":"0 亿美元";
+if(!E)return (plain?signed(v).replace(/&lt;/g,"<"):signed(v))+" 亿美元";
+const a=Math.abs(v),s=v<0?"−":"+";
+if(a>=1e9)return s+"$"+(a/1e9).toFixed(2)+"B";
+if(a>=1e6)return s+"$"+(a/1e6).toFixed(a>=1e8?1:2)+"M";
+if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";
+return s+(plain?"<$1K":"&lt;$1K");
+};
+const usdAltCell=(v,plain=false)=>{
+if(!Number.isFinite(v))return "—";
+if(v===0)return E?"$0":"0亿";
+if(!E)return (plain?signed(v).replace(/&lt;/g,"<"):signed(v))+"亿";
+const a=Math.abs(v),s=v<0?"−":"+";
+if(a>=1e9)return s+"$"+(a/1e9).toFixed(2)+"B";
+if(a>=1e6)return s+"$"+(a/1e6).toFixed(a>=1e8?0:1)+"M";
+if(a>=1e3)return s+"$"+Math.round(a/1e3)+"K";
+return s+(plain?"<$1K":"&lt;$1K");
+};
+const fmtHero=(v,plain=false)=>isBtc?btcHero(v,plain):(plain?signed(v).replace(/&lt;/g,"<"):signed(v));
+const fmtAltHero=(v,plain=false)=>isBtc?usdAltHero(v,plain):(Number.isFinite(v)?btcHero(v,plain)+" BTC":"—");
+const fmtSum=v=>isBtc?btcSum(v):signed(v);
+const fmtAltCell=v=>isBtc?usdAltCell(v):(Number.isFinite(v)?btcCell(v)+" BTC":"—");
 let index=m.days.indexOf(state.selected);if(index<0)index=n-1;
-const row=(k)=>'<button type="button" class="dc-line dc-grid" data-dc-row="'+k+'" aria-pressed="'+(key===k)+'"><span class="dc-brand">'+cfg.icon(k)+'<span><b>'+coins[k]+'</b><small data-dc-sub="'+k+'"></small></span></span><strong data-dc-change="'+k+'"></strong><strong class="'+tones(m.totals[k])+'">'+signed(m.totals[k])+'</strong></button>';
+const row=(k)=>{
+const totAct=isBtc?m.btc.totals[k]:m.totals[k];
+const totCell=hasBtc?fmtSum(totAct)+'<em class="dc-sub">'+fmtAltCell(isBtc?m.totals[k]:m.btc.totals[k])+'</em>':signed(m.totals[k]);
+return '<button type="button" class="dc-line dc-grid" data-dc-row="'+k+'" aria-pressed="'+(key===k)+'"><span class="dc-brand">'+cfg.icon(k)+'<span><b>'+coins[k]+'</b><small data-dc-sub="'+k+'"></small></span></span><strong data-dc-change="'+k+'"></strong><strong class="'+tones(totAct)+'">'+totCell+'</strong></button>';
+};
 const terms=stable?T("按完整 UTC 日统计。单日变化为当日市值减去前一日市值，合计只含 USDT 与 USDC。市值变化不代表买卖 BTC 的资金。BTC 涨跌按对应日期计算。数据来源为本站日线与 DefiLlama，CoinGecko 备用源用流通量近似美元市值。","Completed UTC dates. Each bar compares USDT and USDC cap to the prior UTC day. These changes are not BTC flows. BTC returns use matched dates. Site data and DefiLlama, with CoinGecko supply as fallback."):
-T("按美东已披露交易日统计。单日净流量直接使用当日净申购或净赎回金额，累计为所选交易日之和。其他 ETF 为总额减去 IBIT 和 FBTC。","Reported US sessions. Each bar is the session’s net flow. The period total sums those flows. Others = total less IBIT and FBTC.");
+(hasBtc
+? T("按美东已披露交易日统计。单日净流量为当日净申购或净赎回，累计为所选交易日之和。BTC 数量按每日美元净流量除以当日 BTC 收盘价折算（区间累计 BTC 为逐日 BTC 之和，非累计美元按最新价折算）；日产出基准按减半后 450 BTC/日（2024/04/20 前按 900 BTC/日）。其他 ETF 为总额减去 IBIT 和 FBTC。","Reported US trading sessions. Daily BTC is estimated from each session’s USD net flow divided by that day’s BTC close (period BTC sums daily BTC, never total USD divided by the latest price). Daily mined benchmark is 450 BTC/day post-halving (900 pre-2024/04/20). Others = total less IBIT and FBTC.")
+: T("按美东已披露交易日统计。单日净流量直接使用当日净申购或净赎回金额，累计为所选交易日之和。其他 ETF 为总额减去 IBIT 和 FBTC。","Reported US sessions. Each bar is the session’s net flow. The period total sums those flows. Others = total less IBIT and FBTC."));
 const shortDate=d=>d.slice(5).replace("-","/");
 const range=first.slice(0,4)===end.slice(0,4)?first.replace(/-/g,"/")+" – "+shortDate(end):first.replace(/-/g,"/")+" – "+end.replace(/-/g,"/");
 const detailKeys=Object.keys(coins).filter(k=>k!=="t");
-const warning=[cfg.warning,m.values.some(partial)?T("* 部分基金未披露，净额暂计。缺报项显示为 —。","* Partial data. Totals are preliminary. Missing values shown as —."):""].filter(Boolean).join(" ")||(vals.some(v=>v==null)?T("缺少数据的日期显示 —，不按零计算。","Missing values show —, never zero."):"");
+const noCloseNote=hasBtc&&!btcAvailable&&state.unit!=="usd"?T("当前区间缺收盘价，暂以美元展示。","Missing BTC close in window; showing USD."):"";
+const warning=[cfg.warning,m.values.some(partial)?T("* 部分基金未披露，净额暂计。缺报项显示为 —。","* Partial data. Totals are preliminary. Missing values shown as —."):"",noCloseNote].filter(Boolean).join(" ")||((isBtc?actVals:vals).some(v=>v==null)?T("缺少数据的日期显示 —，不按零计算。","Missing values show —, never zero."):"");
 const btn=(attr,id,name,active,disabled)=>'<button type="button" data-dc-'+attr+'="'+id+'" aria-pressed="'+active+'" '+(disabled?"disabled":"")+'>'+name+'</button>';
 const columns=stable?["u","c","t"]:["i","f","o","t"];
 const perUnit=unit;
@@ -5353,8 +5436,11 @@ const body=q(".dc-sheet"),a=n-1-page*batch,b=Math.max(0,a-batch+1);
 if(body.dataset.page!==String(page)){
 let html="";
 for(let j=a;j>=b;j--){
-const r=m.values[j];
-html+='<button type="button" class="dc-record" data-dc-index="'+j+'" aria-label="'+m.days[j]+' '+columns.map(k=>coins[k]+' '+perAmount(r[k])).join(', ')+' '+perUnit+'"><span>'+shortDate(m.days[j])+(partial(r)?'<sup>*</sup>':'')+'</span>'+columns.map(k=>'<span class="'+tones(r[k])+'">'+perAmount(r[k])+'</span>').join("")+'</button>';
+const r=m.values[j],rb=hasBtc?m.btc.values[j]:null;
+const cellVal=k=>isBtc?rb[k]:r[k];
+const cellHtml=k=>isBtc?btcCell(rb[k]):perAmount(r[k]);
+const cellPlain=k=>isBtc?btcCell(rb[k],true):perAmount(r[k]).replace(/&lt;/g,"<");
+html+='<button type="button" class="dc-record" data-dc-index="'+j+'" aria-label="'+m.days[j]+' '+columns.map(k=>coins[k]+' '+cellPlain(k)).join(', ')+' '+perUnit+'"><span>'+shortDate(m.days[j])+(partial(r)?'<sup>*</sup>':'')+'</span>'+columns.map(k=>'<span class="'+tones(cellVal(k))+'">'+cellHtml(k)+'</span>').join("")+'</button>';
 }
 body.innerHTML=html;body.dataset.page=page;
 q("[data-dc-pages]").textContent=(page+1)+" / "+Math.ceil(n/batch);
@@ -5364,23 +5450,34 @@ q("[data-dc-newer]").disabled=page===0;
 body.querySelectorAll("button").forEach(r=>r.setAttribute("aria-pressed",String(+r.dataset.dcIndex===index)));
 }
 function exportDaily(){
-const names=stable?["Date (UTC)","USDT delta USD","USDC delta USD","Combined delta USD","USDT cap USD","USDC cap USD","BTC daily %"]:["Date (ET)","IBIT USD","FBTC USD","Other ETFs USD","Net flow USD","Status"];
+const names=stable?["Date (UTC)","USDT delta USD","USDC delta USD","Combined delta USD","USDT cap USD","USDC cap USD","BTC daily %"]
+:(hasBtc?["Date (ET)","IBIT USD","FBTC USD","Other ETFs USD","Net flow USD","BTC Ref Close USD","IBIT BTC (est)","FBTC BTC (est)","Other ETFs BTC (est)","Net flow BTC (est)","Status"]
+:["Date (ET)","IBIT USD","FBTC USD","Other ETFs USD","Net flow USD","Status"]);
 const lines=m.days.map((day,j)=>{
 const r=m.values[j],vs=columns.map(k=>r[k]);
 if(stable)vs.push(r.cap?.u,r.cap?.c,Number.isFinite(r.btc)?+(r.btc*100).toFixed(6):null);
+else if(hasBtc){
+const rb=m.btc.values[j],px=m.btc.prices[j];
+vs.push(px>0&&Number.isFinite(px)?+px.toFixed(2):null,...columns.map(k=>Number.isFinite(rb[k])?+rb[k].toFixed(2):null));
+}
 return [day,...vs.map(x=>Number.isFinite(x)?x:""),...(stable?[]:[partial(r)?"Preliminary":"Reported"])].join(",");
 });
 const link=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+[names.join(","),...lines].join("\r\n")],{type:"text/csv;charset=utf-8"}));
 link.href=url;link.download="SatsGarden_"+(stable?"Stablecoins":"ETF")+"_"+first+"_"+end+".csv";
 root.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-const book='<div class="dc-book '+(stable?"":"dc-funds")+'"><div class="dc-row dc-tabbar"><div><button type="button" data-dc-mode="days" aria-pressed="'+!state.summary+'">'+T("每日数据","Daily")+'</button><button type="button" data-dc-mode="summary" aria-pressed="'+!!state.summary+'">'+T("分项汇总","Summary")+'</button></div><button type="button" data-dc-export aria-label="'+T("导出区间每日数据 CSV（美元）","Download daily CSV (USD)")+'"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg> CSV</button></div>'+
+const csvAria=hasBtc?T("导出区间每日数据 CSV（含 BTC 与美元）","Download daily CSV (BTC & USD)"):T("导出区间每日数据 CSV（美元）","Download daily CSV (USD)");
+const book='<div class="dc-book '+(stable?"":"dc-funds")+'"><div class="dc-row dc-tabbar"><div><button type="button" data-dc-mode="days" aria-pressed="'+!state.summary+'">'+T("每日数据","Daily")+'</button><button type="button" data-dc-mode="summary" aria-pressed="'+!!state.summary+'">'+T("分项汇总","Summary")+'</button></div><button type="button" data-dc-export aria-label="'+csvAria+'"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg> CSV</button></div>'+
 '<div class="dc-ledger" '+(state.summary?'hidden':'')+'><div class="dc-record dc-field"><span>'+perUnit+'</span>'+columns.map(k=>'<span>'+coins[k]+'</span>').join("")+'</div><div class="dc-sheet"></div>'+
 '<div class="dc-row dc-turn" '+(n<=batch?'hidden':'')+'><button type="button" data-dc-newer>‹ '+T("较新","Newer")+'</button><span data-dc-pages></span><button type="button" data-dc-older>'+T("更早","Older")+' ›</button></div></div>';
+const unitControl=hasBtc?'<div class="dc-unit" role="group" aria-label="'+T("计价单位","Display unit")+'">'+btn("unit","btc","BTC",isBtc,!btcAvailable)+btn("unit","usd",unitUsd,!isBtc,false)+'</div>':'<span>'+unit+'</span>';
+const aboutTail=hasBtc?T("CSV 含美元、BTC 折算数量与参考收盘价。点按或横滑查看单日，右列固定为整个区间。缺失值显示 —。","CSV includes USD, est. BTC, and ref close price. Tap or scrub by day. The period column stays fixed. A dash marks missing data.")
+:T("CSV 金额以美元计。点选或横滑查看单日，右列固定为整个区间。缺失值显示 —。","CSV amounts in USD. Tap or scrub by day. The period column stays fixed. A dash marks missing data.");
 box.innerHTML='<div class="dc" translate="no"><div class="dc-row dc-head"><h4>'+cfg.title+'</h4><div class="dc-ranges" role="group" aria-label="'+T("区间","Period")+'">'+cfg.ranges.map(r=>btn("n",r,r+T(" 日","D"),r===n,r>cfg.available)).join("")+'</div></div>'+
 (warning?'<div class="dc-warn" role="status">'+warning+'</div>':'')+
-'<div class="dc-row dc-stats"><div><span data-dc-label></span><b data-dc-value></b></div><div><span>'+cumulative+'</span><b class="'+tones(total)+'">'+signed(total)+(total==null?'':'<small>'+unit+'</small>')+'</b></div></div>'+
-'<div class="dc-layout"><div class="dc-plotbox"><div class="dc-row dc-picks"><div class="dc-assets" role="group" aria-label="'+T("筛选","Filter")+'">'+Object.keys(coins).map(k=>btn("key",k,coins[k],k===key,false)).join("")+'</div><span>'+unit+'</span></div>'+
+'<div class="dc-row dc-stats"><div><span data-dc-label></span><b data-dc-value></b>'+(hasBtc?'<small class="dc-alt" data-dc-alt></small>':'')+'</div><div><span>'+cumulative+'</span><b class="'+tones(actTotal)+'">'+fmtHero(actTotal)+(Number.isFinite(actTotal)?'<small>'+unit+'</small>':'')+'</b>'+(hasBtc?'<small class="dc-alt">'+fmtAltHero(altTotal)+'</small>':'')+'</div></div>'+
+(hasBtc?'<div class="dc-row dc-ctx" data-dc-ctx></div>':'')+
+'<div class="dc-layout"><div class="dc-plotbox"><div class="dc-row dc-picks"><div class="dc-assets" role="group" aria-label="'+T("筛选","Filter")+'">'+Object.keys(coins).map(k=>btn("key",k,coins[k],k===key,false)).join("")+'</div>'+unitControl+'</div>'+
 '<div class="dc-chart" tabindex="0" role="slider" aria-label="'+coins[key]+' · '+daily+'" aria-valuemin="1" aria-valuemax="'+n+'"></div>'+
 '<div class="dc-row dc-axis"><span>'+range+(stable?' UTC':T(' 美东',' ET'))+'</span><div><button type="button" data-dc-step="-1" aria-label="'+T("上一日","Previous")+'">‹</button><button type="button" data-dc-latest>'+T("最新","Latest")+'</button><button type="button" data-dc-step="1" aria-label="'+T("下一日","Next")+'">›</button></div></div></div>'+
 book+'<div class="dc-details" '+(!state.summary?'hidden':'')+'><div class="dc-grid dc-col"><span>'+T(stable?"币种":"基金",stable?"Asset":"Fund")+' · '+unit+'</span><span data-dc-day></span><span>'+cumulative+'</span></div>'+
@@ -5388,18 +5485,18 @@ detailKeys.map(row).join("")+
 (stable?'<div class="dc-grid dc-btc"><span>BTC '+T("涨跌幅","return")+'</span><b data-dc-ret></b><b class="'+tones(m.totals.btc)+'">'+pct(m.totals.btc)+'</b></div>':'')+
 '</div></div></div>'+(cfg.alerts||"")+
 '<div class="dc-row dc-foot"><button type="button" data-dc-trend><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16V3m0 13h16M4 12l4-5 4 3 5-7"/></svg>'+T("累计走势","Cumulative")+'</button><button type="button" id="'+(stable?'scClassic':'efClassic')+'">'+T("更多周期","More")+'</button><button type="button" data-dc-info aria-expanded="'+state.help+'">ⓘ '+T("口径","Info")+'</button><button type="button" id="'+(stable?'stxRefBtn':'etfRefBtn')+'" '+(cfg.loading?'disabled':'')+'>'+cfg.refresh+(cfg.loading?T("更新中","Updating"):T("更新","Update"))+'</button></div>'+
-'<div class="dc-about" '+(state.help?'':'hidden')+'>'+terms+' '+T("CSV 金额以美元计。点选或横滑查看单日，右列固定为整个区间。缺失值显示 —。","CSV amounts in USD. Tap or scrub by day. The period column stays fixed. A dash marks missing data.")+'</div>'+
+'<div class="dc-about" '+(state.help?'':'hidden')+'>'+terms+' '+aboutTail+'</div>'+
 (stable?'':'<div class="dc-credit"><a target="_blank" rel="noopener" href="https://www.tftc.io/bitcoin-etf-flows">TFTC · The Commoner Bitcoin ETF Tracker</a> (CC BY 4.0) · <a target="_blank" rel="noopener" href="https://farside.co.uk/btc/">Farside</a></div>')+'</div>';
 const root=box.querySelector(".dc"),q=s=>root.querySelector(s),graph=q(".dc-chart");
 let geo=null;
 function chart(){
-const w=graph.clientWidth||325,H=w>540?274:215,show=n<=7;
-const finite=vals.filter(Number.isFinite).map(v=>v/div);
+const w=graph.clientWidth||325,H=w>540?274:215,show=n<=7,chartDiv=isBtc?1:div;
+const finite=actVals.filter(Number.isFinite).map(v=>v/chartDiv);
 const lo=Math.min(0,...finite),hi=Math.max(0,...finite);
 const raw=(hi-lo)/4||1,mag=10**Math.floor(Math.log10(raw));
 const step=mag*([1,1.25,1.5,2,2.5,3,4,5,6,8,10,12,15,20].find(v=>Math.ceil(hi/(mag*v))-Math.floor(lo/(mag*v))<=4)||20);
 const high=hi===lo?1:Math.ceil(hi/step),low=hi===lo?-1:Math.floor(lo/step);
-const label=j=>String(+(j*step).toPrecision(5));
+const label=j=>isBtc?btcTick(j*step):String(+(j*step).toPrecision(5));
 const left=Math.min(58,Math.max(24,6.5*Math.max(...Array.from({length:high-low+1},(_,i)=>label(i+low).length))+8));
 const slot=(w-left-2)/n,bar=Math.min(40,slot*(show ? .59 : .72)),top=show?25:13,bottom=H-(show?25:14);
 const Y=v=>top+(high-v/step)*(bottom-top)/(high-low),zero=Y(0),X=i=>left+slot*(i+.5);
@@ -5413,15 +5510,15 @@ svg+='<path d="M'+left+' '+y+'H'+(w-2)+'" stroke="'+(j?'var(--dc-border)':'var(-
 }
 const ticks=Math.min(n,show?n:w<320?4:w<550?5:8);
 const tickSet=new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(n-1)/(ticks-1))));
-vals.forEach((v,i)=>{
-const x=X(i),tint=!v?'var(--dc-muted)':colors[v>0?0:1],h=v?Math.abs(Y(v/div)-zero):0;
-if(v){
+actVals.forEach((v,i)=>{
+const x=X(i),tint=!v?'var(--dc-muted)':colors[v>0?0:1],h=Number.isFinite(v)&&v?Math.abs(Y(v/chartDiv)-zero):0;
+if(Number.isFinite(v)&&v){
 const height=Math.max(.9,h),y=v>0?zero-height:zero,r=Math.min(4,bar*.2,height*.5);
 svg+='<rect data-dc-bar="'+i+'" x="'+(x-bar/2)+'" y="'+y+'" width="'+bar+'" height="'+height+'" rx="'+r+'" fill="url(#'+prefix+(v>0?0:1)+')"/>';
 }else if(!show){svg+='<circle cx="'+x+'" cy="'+zero+'" r="'+Math.min(2,slot*.4)+'" fill="'+(v==null?'var(--dc-bg)':'var(--dc-muted)')+'" stroke="var(--dc-muted)"/>'}
 if(show){
-const val=signed(v,true),size=Math.max(8,Math.min(12,(slot-1)/(Math.max(4,val.replace("&lt;","<").length)*.56)));
-svg+=txt(x,(v==null?zero:Y(v/div))+(v<0?15:-8),val,tint,size,"middle",650);
+const val=isBtc?btcCell(v):signed(v,true),size=Math.max(8,Math.min(12,(slot-1)/(Math.max(4,val.replace("&lt;","<").length)*.56)));
+svg+=txt(x,(v==null?zero:Y(v/chartDiv))+(v<0?15:-8),val,tint,size,"middle",650);
 }
 if(tickSet.has(i)){
 const narrow=show&&slot<39;
@@ -5433,13 +5530,42 @@ graph.innerHTML=svg+'</svg>';geo={left,slot,X};select(index);
 }
 function select(i){
 index=i;fillBook();state.selected=i===n-1?"":m.days[i];
-const r=m.values[i],value=r[key],day=shortDate(m.days[i]);
+const r=m.values[i],rb=hasBtc?m.btc.values[i]:null,value=isBtc?rb[key]:r[key],altVal=isBtc?r[key]:(rb?rb[key]:null),day=shortDate(m.days[i]);
 q("[data-dc-label]").textContent=day+" · "+(key==="t"?daily+(partial(r)?T(" · 暂计"," · est."):""):coins[key]+T(" 单日"," net"));
-const hero=q("[data-dc-value]");hero.className=tones(value);hero.innerHTML=signed(value)+(value==null?"":"<small>"+unit+"</small>");
+const hero=q("[data-dc-value]");hero.className=tones(value);hero.innerHTML=fmtHero(value)+(Number.isFinite(value)?"<small>"+unit+"</small>":"");
+if(hasBtc){
+const altNode=q("[data-dc-alt]");if(altNode)altNode.innerHTML=fmtAltHero(altVal);
+const ctxNode=q("[data-dc-ctx]");
+if(ctxNode){
+const dayIso=m.days[i],px=m.btc.prices[i],bVal=rb[key],mined=dayIso>="2024-04-20"?450:900;
+const prefix=key==="t"?"":coins[key]+" ";
+let leftHtml="";
+if(Number.isFinite(bVal)){
+if(bVal===0)leftHtml='<span>'+prefix+T("净变动 <b>0</b>","Flat vs. mined")+'</span>';
+else{
+const dm=Math.abs(bVal)/mined,dTxt=dm<0.1?"&lt;0.1":(dm>=10?String(Math.round(dm)):dm.toFixed(1));
+leftHtml='<span>'+prefix+(bVal>0?T('买入 ≈ <strong class="dc-pos">'+dTxt+' 天</strong>新产出','Buy ~<strong class="dc-pos">'+dTxt+'d</strong> mined'):T('卖出 ≈ <strong class="dc-neg">'+dTxt+' 天</strong>新产出','Sell ~<strong class="dc-neg">'+dTxt+'d</strong> mined'))+'</span>';
+}
+}else if(!(px>0)){
+leftHtml='<span>'+T("缺当日收盘价 · BTC 暂未折算","No close price · BTC n/a")+'</span>';
+}else{
+leftHtml='<span>'+coins[key]+' '+T("当日未披露","not reported")+'</span>';
+}
+let rightHtml="";
+if(px>0){
+const pxFull="$"+Math.round(px).toLocaleString("en-US");
+const pxShort="$"+(px>=1000?(px/1000).toFixed(1)+"K":Math.round(px));
+rightHtml='<span class="dc-ctx-px"><span class="dc-px-full">'+T("按 "+day+" 收盘 "+pxFull+" 折算","Est. at "+pxFull+" close")+'</span><span class="dc-px-short">'+T("收盘 "+pxShort+" 折算","Est. @ "+pxShort)+'</span></span>';
+}
+ctxNode.innerHTML=leftHtml+rightHtml;
+}
+}
 q("[data-dc-day]").textContent=day+T(" 单日"," net");
 for(const k of detailKeys){
 const node=q('[data-dc-change="'+k+'"]');
-node.className=tones(r[k]);node.innerHTML=signed(r[k]);
+const dv=isBtc?rb[k]:r[k];
+node.className=tones(dv);
+node.innerHTML=hasBtc?(fmtSum(dv)+'<em class="dc-sub">'+fmtAltCell(isBtc?r[k]:rb[k])+'</em>'):signed(r[k]);
 q('[data-dc-sub="'+k+'"]').innerHTML=stable?(r.cap?T("市值 ","Cap ")+(r.cap[k]/(E?1e6:1e8)).toLocaleString("en-US",{maximumFractionDigits:2})+T(" 亿"," M"):"—"):cfg.sub[k];
 }
 if(stable){q("[data-dc-ret]").textContent=pct(r.btc);q("[data-dc-ret]").className=tones(r.btc)}
@@ -5448,13 +5574,21 @@ graph.querySelectorAll("[data-dc-tick]").forEach(g=>g.classList.toggle("dc-curre
 graph.querySelectorAll("[data-dc-bar]").forEach(g=>g.classList.toggle("dc-current",+g.dataset.dcBar===i));
 q("[data-dc-latest]").disabled=i===n-1;
 q('[data-dc-step="-1"]').disabled=i===0;q('[data-dc-step="1"]').disabled=i===n-1;
-graph.setAttribute("aria-valuenow",i+1);graph.setAttribute("aria-valuetext",m.days[i]+" "+coins[key]+" "+hero.textContent);
+graph.setAttribute("aria-valuenow",i+1);
+const valText=hasBtc?(m.days[i]+" "+coins[key]+" "+fmtHero(value,true)+(Number.isFinite(value)?" "+unit:"")+(Number.isFinite(altVal)?" ("+fmtAltHero(altVal,true)+")":"")):(m.days[i]+" "+coins[key]+" "+hero.textContent);
+graph.setAttribute("aria-valuetext",valText);
 }
 root.onclick=e=>{
 const b=e.target.closest("button");if(!b||b.disabled)return;
 if(b.id)return;
 e.stopPropagation();
 const d=b.dataset;
+if(d.dcUnit){
+state.unit=d.dcUnit;
+cfg.paint();
+const match=box.querySelector('[data-dc-unit="'+d.dcUnit+'"]');if(match)match.focus({preventScroll:true});
+return;
+}
 if(d.dcMode){
 state.summary=d.dcMode==="summary";
 q(".dc-ledger").hidden=state.summary;q(".dc-details").hidden=!state.summary;
@@ -5680,7 +5814,7 @@ var winRow='<div class="stx-win-row" role="tablist" aria-label="'+(E?"Time perio
 return '<button type="button" class="'+(w.id===win?"on":"")+'" data-stx-win="'+w.id+'">'+(E?w.en:w.zh)+'</button>';
 }).join("")+'</div>';
 var alertHtml=alerts.length?alerts.map(function(a){
-var col=a.dir==="up"?"#2e8b63":"#c95b5b";
+var col=a.dir==="up"?"var(--up)":"var(--down)";
 return '<div class="stx-alert" style="--c:'+col+'"><b>'+a.tag+'</b><span>'+a.msg+'</span></div>';
 }).join(""):"";
 if(!sc.classic){
@@ -5719,8 +5853,8 @@ var heroHtml='<div class="stx-hero-lbl">'+(E?cfg.lblEn:cfg.lblZh)+'</div>'
 var chartHtml="";
 if(res.ok){
 chartHtml='<div class="stx-leg-row">'
-+'<span class="stx-leg-l"><span class="stx-leg-item"><i class="stx-leg-sq" style="background:#2e8b63"></i>'+(E?"Expansion":"扩张")+'</span>'
-+'<span class="stx-leg-item"><i class="stx-leg-sq" style="background:#c95b5b"></i>'+(E?"Contraction":"收缩")+'</span></span>'
++'<span class="stx-leg-l"><span class="stx-leg-item"><i class="stx-leg-sq" style="background:var(--up)"></i>'+(E?"Expansion":"扩张")+'</span>'
++'<span class="stx-leg-item"><i class="stx-leg-sq" style="background:var(--down)"></i>'+(E?"Contraction":"收缩")+'</span></span>'
 +'<span class="stx-leg-item"><i class="stx-leg-ln"></i>BTC</span>'
 +'</div>'
 +'<span class="stx-live" id="stxLive"></span>'
@@ -6929,7 +7063,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 ;/*EXT_SEP*/
 (function(){
 "use strict";
-var URL_LOCAL="./data/etf-flows.json",URL_ALL="https://www.tftc.io/bitcoin-etf-flows/data.json",KEY="btc_etf_flows_v1",TTL=60*60*1000;
+var URL_LOCAL="./data/etf-flows.json",URL_ALL="https://www.tftc.io/bitcoin-etf-flows/data.json",KEY="btc_etf_flows_v2",TTL=60*60*1000;
 var RANGES=[
 {d:1,zh:"1天",en:"1D"},
 {d:7,zh:"7天",en:"7D"},
@@ -6960,11 +7094,76 @@ if(a>=1e9){var b=a/1e9;return s+"$"+(Math.abs(b-Math.round(b))<0.05?Math.round(b
 if(a>=1e6){var m=a/1e6;return s+"$"+Math.round(m)+"M"}
 return s+"$"+Math.round(a/1e3)+"K";
 }
+function axBtc(v){
+if(!isFinite(v)||Math.abs(v)<1e-9)return "0";
+var a=Math.abs(v),s=v<0?"−":"";
+if(a>=1e6)return s+String(+(a/1e6).toPrecision(3))+"M";
+if(a>=1e3)return s+String(+(a/1e3).toPrecision(3))+"k";
+return s+String(+(a.toPrecision(3)));
+}
+function fmtBtcHero(v,plain){
+if(v==null||!isFinite(v))return "—";
+if(v===0)return "0";
+var a=Math.abs(v),s=v<0?"−":"+";
+if(a<0.1)return s+(plain?"<0.1":"&lt;0.1");
+if(a<1)return s+a.toFixed(1);
+if(a<1e6)return s+Math.round(a).toLocaleString("en-US");
+return en()?(s+(a/1e6).toFixed(2)+"M"):(s+(a/1e4).toFixed(1)+"万");
+}
+function fmtBtcUnsigned(v){
+if(v==null||!isFinite(v)||v<=0)return "—";
+if(v<1)return v.toFixed(1);
+if(v<1e6)return Math.round(v).toLocaleString("en-US");
+return en()?((v/1e6).toFixed(2)+"M"):((v/1e4).toFixed(1)+"万");
+}
+function fmtBtcCell(v,plain){
+if(v==null||!isFinite(v))return "—";
+if(v===0)return "0";
+var a=Math.abs(v),s=v<0?"−":"+";
+if(a<1)return s+(plain?"<1":"&lt;1");
+if(a<10000)return s+Math.round(a).toLocaleString("en-US");
+if(a<1e6)return s+(a/1000).toFixed(a>=1e5?0:1)+"k";
+return s+(a/1e6).toFixed(2)+"M";
+}
+function fmtBtcSummary(v,plain){
+if(v==null||!isFinite(v))return "—";
+if(v===0)return "0";
+var a=Math.abs(v),s=v<0?"−":"+";
+if(a<1)return s+(plain?"<1":"&lt;1");
+if(a<1e6)return s+Math.round(a).toLocaleString("en-US");
+return en()?(s+(a/1e6).toFixed(2)+"M"):(s+(a/1e4).toFixed(1)+"万");
+}
 function pct(v){if(v==null||!isFinite(v))return "—";return (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2)+"%"}
 function cls(v){return v>0?"up":v<0?"dn":""}
+function dailyCloseMap(){
+var m=new Map();
+if(typeof DAILY!=="undefined"&&Array.isArray(DAILY)){
+for(var i=0;i<DAILY.length;i++){
+var r=DAILY[i];
+var rawT=Array.isArray(r)?+r[0]:(r&&+r.time);
+var close=Array.isArray(r)?+r[4]:(r&&+r.close);
+if(!(rawT>0&&close>0&&Number.isFinite(close)))continue;
+var ms=rawT>1e12?rawT:rawT*1000;
+var iso=new Date(ms).toISOString().slice(0,10);
+m.set(iso,close);
+}
+}
+return m;
+}
+function resolveClose(data,idx,dMap){
+var p=data&&Array.isArray(data.p)?+data.p[idx]:0;
+if(p>0&&Number.isFinite(p))return p;
+var day=data&&Array.isArray(data.d)?data.d[idx]:"";
+if(typeof day==="string"&&dMap&&dMap.has(day)){
+var fp=dMap.get(day);
+if(fp>0&&Number.isFinite(fp))return fp;
+}
+return 0;
+}
 function ok(o){return o&&Array.isArray(o.d)&&o.d.length>20&&['t','i','f','p'].every(k=>Array.isArray(o[k])&&o[k].length===o.d.length)&&o.t.every(Number.isFinite)&&o.d.every((d,i)=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!i||o.d[i-1]<d))}
 function pack(j){
-var o={ts:Date.now(),thru:j.updatedThrough||"",provisional:[],d:[],t:[],i:[],f:[],p:[],aum:null};
+var dMap=dailyCloseMap();
+var o={ts:Date.now(),thru:j.updatedThrough||"",provisional:[],d:[],t:[],i:[],f:[],p:[],aum:null,aumDate:"",aumPx:0};
 const unique=new Map();
 for(const x of (j.days||[])){
 if(!x||typeof x.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!Number.isFinite(x.netFlowUsd))continue;
@@ -6974,9 +7173,14 @@ unique.set(x.date,x);
 }
 Array.from(unique.values()).sort((a,b)=>a.date.localeCompare(b.date)).forEach(function(x){
 var e=x.perEtfUsd||{},num=function(v){return Number.isFinite(v)?Math.round(v):null};
+var px=+x.btcCloseUsd>0&&Number.isFinite(+x.btcCloseUsd)?+x.btcCloseUsd:0;
 o.provisional.push(!!x.provisional);o.d.push(x.date);o.t.push(Math.round(x.netFlowUsd));o.i.push(num(e.IBIT));o.f.push(num(e.FBTC));
-o.p.push(+x.btcCloseUsd||0);
-if(x.totalNetAssetsUsd>0)o.aum=Math.round(x.totalNetAssetsUsd);
+o.p.push(px);
+if(x.totalNetAssetsUsd>0&&Number.isFinite(x.totalNetAssetsUsd)){
+o.aum=Math.round(x.totalNetAssetsUsd);
+o.aumDate=x.date;
+o.aumPx=px>0?px:(dMap.get(x.date)||0);
+}
 });
 return o;
 }
@@ -7032,17 +7236,32 @@ if(D&&force)staleMsg=en()?"Update failed, showing cached":"更新失败，显示
 }
 function bkey(date,g){return g==="m"?date.slice(0,7):g==="w"?"w"+Math.floor((Date.parse(date+"T00:00:00Z")/864e5+3)/7):date}
 function buckets(data,targetKey,g){
-var arr=data[targetKey],out=[],b=null;
+var arr=data[targetKey],out=[],b=null,dMap=dailyCloseMap();
 for(var i=0;i<data.d.length;i++){
-var k=bkey(data.d[i],g);
-if(!b||b.k!==k){b={k:k,d:data.d[i],endD:data.d[i],v:null,p:data.p[i]};out.push(b)}
-if(arr[i]!=null)b.v=(b.v||0)+arr[i];
-b.endD=data.d[i];
-if(data.p[i]>0)b.p=data.p[i];
+var k=bkey(data.d[i],g),px=resolveClose(data,i,dMap);
+if(!b||b.k!==k){b={k:k,d:data.d[i],endD:data.d[i],v:null,vBtc:null,p:px,_btcGap:false};out.push(b)}
+if(arr[i]!=null){
+b.v=(b.v||0)+arr[i];
+if(px>0){if(!b._btcGap)b.vBtc=(b.vBtc||0)+arr[i]/px}
+else{b._btcGap=true;b.vBtc=null}
 }
+b.endD=data.d[i];
+if(px>0)b.p=px;
+}
+for(var j=0;j<out.length;j++)delete out[j]._btcGap;
 return out;
 }
 function sumB(B,k){var s=0,c=0;for(var i=Math.max(0,B.length-k);i<B.length;i++)if(B[i].v!=null){s+=B[i].v;c++}return c?s:null}
+function sumBBtc(B,k){
+var s=0,c=0;
+for(var i=Math.max(0,B.length-k);i<B.length;i++){
+if(B[i].v!=null){
+if(!Number.isFinite(B[i].vBtc))return null;
+s+=B[i].vBtc;c++;
+}
+}
+return c?s:null;
+}
 function streak(B){
 var i=B.length-1;while(i>=0&&B[i].v==null)i--;
 if(i<0||!B[i].v)return 0;
@@ -7082,19 +7301,24 @@ if(dow!==0&&dow!==6)wd++;
 return wd>=3;
 }
 function computeMetrics(data,targetKey,g,rangeDays){
+var dMap=dailyCloseMap();
 var cur=buckets(data,targetKey,g),m=cur.length;
 var lastB=m?cur[m-1]:null;
 var latestVal=lastB?lastB.v:null;
+var latestBtc=lastB&&Number.isFinite(lastB.vBtc)?lastB.vBtc:null;
 var status=latestVal==null?"flat":(latestVal>0?"up":(latestVal<0?"dn":"flat"));
 var sub1Val=g==="d"?sumB(cur,5):(m>1?cur[m-2].v:null);
 var sub2Val=sumB(cur,g==="d"?21:(g==="w"?4:3));
+var sub1Btc=g==="d"?sumBBtc(cur,5):(m>1&&Number.isFinite(cur[m-2].vBtc)?cur[m-2].vBtc:null);
+var sub2Btc=sumBBtc(cur,g==="d"?21:(g==="w"?4:3));
 var sk=streak(cur);
 var daily=buckets(data,targetKey,"d");
 var dLen=daily.length;
-var rangeFlow=null,btcPct=null;
+var rangeFlow=null,rangeFlowBtc=null,btcPct=null;
 if(dLen){
 if(rangeDays===1){
 rangeFlow=daily[dLen-1].v;
+rangeFlowBtc=Number.isFinite(daily[dLen-1].vBtc)?daily[dLen-1].vBtc:null;
 if(dLen>=2&&daily[dLen-2].p>0&&daily[dLen-1].p>0){
 btcPct=(daily[dLen-1].p-daily[dLen-2].p)/daily[dLen-2].p*100;
 }
@@ -7103,9 +7327,15 @@ var lastMs=Date.parse(data.d[data.d.length-1]+"T00:00:00Z");
 var cut=rangeDays?new Date(lastMs-rangeDays*864e5).toISOString().slice(0,10):"";
 var slice=cut?daily.filter(function(x){return x.d>=cut}):daily;
 if(slice.length){
-var s=0,c=0;
-slice.forEach(function(x){if(x.v!=null){s+=x.v;c++}});
+var s=0,c=0,sb=0,cb=0,bgap=false;
+slice.forEach(function(x){
+if(x.v!=null){
+s+=x.v;c++;
+if(Number.isFinite(x.vBtc)){sb+=x.vBtc;cb++}else{bgap=true}
+}
+});
 if(c)rangeFlow=s;
+if(cb&&!bgap)rangeFlowBtc=sb;
 var p0=0,p1=0;
 for(var i=0;i<slice.length;i++){if(slice[i].p>0){p0=slice[i].p;break}}
 for(var j=slice.length-1;j>=0;j--){if(slice[j].p>0){p1=slice[j].p;break}}
@@ -7114,14 +7344,28 @@ if(p0>0&&p1>0&&slice.length>1)btcPct=(p1-p0)/p0*100;
 }
 }
 var cumAll=data.t.reduce(function(a,b){return a+(b||0)},0);
+var cumAllBtc=0,cumGap=false,cumCnt=0;
+for(var ci=0;ci<data.d.length;ci++){
+if(Number.isFinite(data.t[ci])){
+var cpx=resolveClose(data,ci,dMap);
+if(cpx>0){cumAllBtc+=data.t[ci]/cpx;cumCnt++}
+else{cumGap=true;break}
+}
+}
+if(!cumCnt||cumGap)cumAllBtc=null;
+var aumPx=(data.aumPx>0&&Number.isFinite(data.aumPx))?data.aumPx:(data.aumDate?(dMap.get(data.aumDate)||0):0);
+var aumBtc=(data.aum>0&&aumPx>0)?data.aum/aumPx:null;
 var lastDate=data.d[data.d.length-1]||"";
+var lastClose=dLen?daily[dLen-1].p:0;
 var stale=isStaleTradingDay(lastDate,Date.now());
+var btcAvail=cur.some(function(x){return Number.isFinite(x.vBtc)});
 return {
-lastB:lastB,latestVal:latestVal,status:status,
-sub1Val:sub1Val,sub2Val:sub2Val,
-rangeFlow:rangeFlow,btcPct:btcPct,
-streak:sk,cumAll:cumAll,aum:data.aum,
-lastDate:lastDate,stale:stale
+lastB:lastB,latestVal:latestVal,latestBtc:latestBtc,status:status,
+sub1Val:sub1Val,sub2Val:sub2Val,sub1Btc:sub1Btc,sub2Btc:sub2Btc,
+rangeFlow:rangeFlow,rangeFlowBtc:rangeFlowBtc,btcPct:btcPct,
+streak:sk,cumAll:cumAll,cumAllBtc:cumAllBtc,
+aum:data.aum,aumDate:data.aumDate||"",aumPx:aumPx,aumBtc:aumBtc,
+lastDate:lastDate,lastClose:lastClose,stale:stale,btcAvail:btcAvail
 };
 }
 function rangeLabel(d,E){
@@ -7135,9 +7379,11 @@ var dpr=Math.min(3,window.devicePixelRatio||1);
 cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
 var c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
 var B=filterByRange(D,sel,gran,range),L=B.list,cnt=L.length;if(!cnt)return;
+var useBtc=typeof ef.classicBtc==="boolean"?ef.classicBtc:(ed.unit!=="usd"&&L.some(function(b){return Number.isFinite(b.vBtc)}));
+var valOf=function(b){return useBtc?b.vBtc:b.v};
 var dark=isDark();
 var padL=46,padR=42,padT=10,padB=20,pw=W-padL-padR,ph=Hh-padT-padB;
-var mx=0;L.forEach(function(b){if(b.v!=null)mx=Math.max(mx,Math.abs(b.v))});
+var mx=0;L.forEach(function(b){var v=valOf(b);if(v!=null&&isFinite(v))mx=Math.max(mx,Math.abs(v))});
 var raw=(mx||1)/2,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag;
 var step=[1,1.5,2,2.5,3,4,5,6,8,10].find(function(x){return f<=x})*mag;
 var yMax=step*2*1.04;
@@ -7164,8 +7410,9 @@ var tx3=dark?"rgba(255,255,255,.48)":"rgba(15,23,42,.48)";
 var goldTx=dark?"rgba(216,155,43,.85)":"rgba(184,132,36,.85)";
 var grid=dark?"rgba(255,255,255,.07)":"rgba(15,23,42,.07)";
 var zeroCol=dark?"rgba(255,255,255,.20)":"rgba(15,23,42,.18)";
-var barUp=dark?"rgba(68,178,128,.76)":"rgba(46,139,99,.72)";
-var barDn=dark?"rgba(224,114,114,.76)":"rgba(201,91,91,.72)";
+var mc=typeof sgMarketColors==="function"?sgMarketColors():{up:"#0B7A4B",down:"#C6362E"};
+var barUp=typeof sgHexRgba==="function"?sgHexRgba(mc.up,dark?.76:.72):(dark?"rgba(52,211,153,.76)":"rgba(11,122,75,.72)");
+var barDn=typeof sgHexRgba==="function"?sgHexRgba(mc.down,dark?.76:.72):(dark?"rgba(248,113,113,.76)":"rgba(198,54,46,.72)");
 var gold="#d89b2b";
 c.font="10px "+FONT;c.textBaseline="middle";
 [-2,-1,0,1,2].forEach(function(g,idx){
@@ -7176,7 +7423,7 @@ if(g!==0)c.setLineDash([2,3]);
 c.beginPath();c.moveTo(padL,yy);c.lineTo(padL+pw,yy);c.stroke();
 c.restore();
 c.textAlign="right";c.fillStyle=tx3;
-c.fillText(g?ax$(step*g):"0",padL-6,yy);
+c.fillText(g?(useBtc?axBtc(step*g):ax$(step*g)):"0",padL-6,yy);
 if(hasP){
 var pv=pLo+(pHi-pLo)*(idx/4);
 c.textAlign="left";c.fillStyle=goldTx;
@@ -7185,7 +7432,7 @@ c.fillText("$"+Math.round(pv/1e3)+"K",padL+pw+6,yy);
 });
 var y0=Y(0);
 for(var q=0;q<cnt;q++){
-var v=L[q].v;if(v==null||!v)continue;
+var v=valOf(L[q]);if(v==null||!isFinite(v)||!v)continue;
 var y1=Y(v),x=Xc(q)-bw/2,h=Math.abs(y1-y0),top=Math.min(y0,y1);
 c.globalAlpha=(hover===q)?1:0.86;
 c.fillStyle=v>0?barUp:barDn;
@@ -7247,7 +7494,9 @@ if(lv){
 if(hover>=0&&hover<cnt){
 var b=L[hover];
 var dLbl=(B.g==="m"?b.d.slice(0,7):b.d)+(B.g==="w"?(en()?" wk":" 当周"):B.g==="m"?(en()?" mo":" 当月"):"");
-lv.textContent=dLbl+" · "+m$(b.v,true)+(b.p>0?" · BTC $"+Math.round(b.p).toLocaleString("en-US"):"");
+var btcPart=Number.isFinite(b.vBtc)?fmtBtcHero(b.vBtc,true)+" BTC":"—";
+var flowTxt=useBtc?(btcPart+" ("+m$(b.v,true)+")"):(m$(b.v,true)+(Number.isFinite(b.vBtc)?" ("+btcPart+")":""));
+lv.textContent=dLbl+" · "+flowTxt+(b.p>0?" · BTC $"+Math.round(b.p).toLocaleString("en-US"):"");
 }else{
 lv.textContent="";
 }
@@ -7255,39 +7504,75 @@ lv.textContent="";
 map={padL:padL,slotW:slotW,cnt:cnt};
 }
 const ef={n:20,fund:'t',classic:false,info:false,day:'',model:null};
-const ed={n:5,key:"t",selected:"",help:false,trend:false};
+const ed={n:5,key:"t",selected:"",help:false,trend:false,unit:"btc"};
 function efPerDay(data,n){
 if(!data||n<1||data.d.length<n)return null;
-const days=data.d.slice(-n),first=data.d.length-n,totals={};
-const values=days.map((_,j)=>{
+const dMap=dailyCloseMap();
+const days=data.d.slice(-n),first=data.d.length-n,totals={},btcTotals={},prices=[];
+const values=[],btcValues=[];
+for(let j=0;j<days.length;j++){
 const idx=first+j,t=data.t[idx],i=data.i[idx],f=data.f[idx];
-return {t,i,f,provisional:!!data.provisional?.[idx],o:[t,i,f].every(Number.isFinite)?t-i-f:null};
-});
-for(const k of ["t","i","f","o"])totals[k]=values.every(r=>Number.isFinite(r[k]))?values.reduce((sum,r)=>sum+r[k],0):null;
-return {days,values,totals};
+const o=[t,i,f].every(Number.isFinite)?t-i-f:null;
+const px=resolveClose(data,idx,dMap);
+values.push({t,i,f,provisional:!!data.provisional?.[idx],o});
+prices.push(px);
+const toBtc=v=>(px>0&&Number.isFinite(v))?v/px:null;
+btcValues.push({t:toBtc(t),i:toBtc(i),f:toBtc(f),o:toBtc(o)});
+}
+for(const k of ["t","i","f","o"]){
+totals[k]=values.every(r=>Number.isFinite(r[k]))?values.reduce((sum,r)=>sum+r[k],0):null;
+btcTotals[k]=btcValues.every(r=>Number.isFinite(r[k]))?btcValues.reduce((sum,r)=>sum+r[k],0):null;
+}
+return {days,values,totals,btc:{values:btcValues,totals:btcTotals,prices}};
 }
 function efSeries(data,n){
-const days=data.d.slice(-n),keys=['t','i','f','o'],by={},first=data.d.length-n;
+const days=data.d.slice(-n),keys=['t','i','f','o'],by={},btcBy={},first=data.d.length-n;
 if(first<0||n<1)return null;
+const dMap=dailyCloseMap();
+const prices=days.map((_,j)=>resolveClose(data,first+j,dMap));
 for(const key of keys){
-let acc=0;
+let acc=0,accBtc=0;
 const vals=days.map((_,j)=>{
 const i=first+j,t=data.t[i],b=data.i[i],f=data.f[i];
 if(key==='o')return [t,b,f].every(Number.isFinite)?t-b-f:null;
 return data[key][i];
 });
+const btcVals=vals.map((v,j)=>(prices[j]>0&&Number.isFinite(v))?v/prices[j]:null);
 by[key]=vals.every(Number.isFinite)?{vals,acc:vals.map(v=>acc+=v),total:acc}:null;
+btcBy[key]=btcVals.every(Number.isFinite)?{vals:btcVals,acc:btcVals.map(v=>accBtc+=v),total:accBtc}:null;
 }
-return {days,by,n};
+return {days,by,btc:{by:btcBy,prices},n};
 }
 const efColor=v=>v>0?'ef-up':v<0?'ef-dn':'';
-const efUnit=()=>en()?'USD M':'亿美元';
-const efScale=()=>en()?1e6:1e8;
-function efFmt(v){
-const x=Math.abs(v)/efScale(),p=en()&&x>=1000?0:en()?1:2;
+const efUsdUnit=()=>en()?'USD M':'亿美元';
+const efUsdScale=()=>en()?1e6:1e8;
+function efUsdFmt(v,plain){
+if(v==null||!isFinite(v))return '—';
+const x=Math.abs(v)/efUsdScale(),p=en()&&x>=1000?0:en()?1:2;
 if(v===0)return '0';
-return (v>0?'+':'−')+(x<10**(-p)?'<'+(10**(-p)).toFixed(p):x.toFixed(p));
+return (v>0?'+':'−')+(x<10**(-p)?(plain?'<':'&lt;')+(10**(-p)).toFixed(p):x.toFixed(p));
 }
+function efUsdSubHero(v,plain){
+if(v==null||!isFinite(v))return '—';
+if(v===0)return en()?'$0':'0 亿美元';
+if(!en())return efUsdFmt(v,plain)+' 亿美元';
+var a=Math.abs(v),s=v<0?'−':'+';
+if(a>=1e9)return s+'$'+(a/1e9).toFixed(2)+'B';
+if(a>=1e6)return s+'$'+(a/1e6).toFixed(a>=1e8?1:2)+'M';
+if(a>=1e3)return s+'$'+Math.round(a/1e3)+'K';
+return s+(plain?'<$1K':'&lt;$1K');
+}
+function efUsdSubCell(v,plain){
+if(v==null||!isFinite(v))return '—';
+if(v===0)return en()?'$0':'0亿';
+if(!en())return efUsdFmt(v,plain)+'亿';
+var a=Math.abs(v),s=v<0?'−':'+';
+if(a>=1e9)return s+'$'+(a/1e9).toFixed(2)+'B';
+if(a>=1e6)return s+'$'+(a/1e6).toFixed(a>=1e8?0:1)+'M';
+if(a>=1e3)return s+'$'+Math.round(a/1e3)+'K';
+return s+(plain?'<$1K':'&lt;$1K');
+}
+function efIsBtc(){return !!(ef.model&&ef.model.btc&&ef.model.btc.by[ef.fund]&&ed.unit!=='usd')}
 function efName(k){return ({t:en()?'All ETFs':'全部 ETF',i:'IBIT',f:'FBTC',o:en()?'Others':'其他 ETF'})[k]}
 const efMarks=['','<path fill="currentColor" fill-rule="evenodd" d="M5 3h8.6c6.2 0 7.6 6.2 3.5 8.4C22 13 21.4 21 14 21H5zm4.6 3.8v3.1H13c2.3 0 2.3-3.1 0-3.1zm0 6.6v3.7h3.8c2.7 0 2.7-3.7 0-3.7z"/>','<path d="M3 18 11 5l4.1 7M12 18l4.9-8 4.8 8M7 18l4-6.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>','<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></g>'];
 function efPath(a,x,y){return a.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' ')}
@@ -7302,24 +7587,31 @@ if(D.d.length<ef.n)ef.n=20;
 const m=ef.model=efSeries(D,ef.n),n=m.n,day=m.days[n-1];
 const switched=!m.by[ef.fund];if(switched)ef.fund='t';
 if(!m.days.includes(ef.day))ef.day='';
+const btcAvail=!!(m.btc&&m.btc.by[ef.fund]);
+const isBtc=btcAvail&&ed.unit!=='usd';
+const actUnit=isBtc?'BTC':efUsdUnit();
 const missing=!m.by.o;
-const warning=[staleMsg||(isStaleTradingDay(day,Date.now())?T('数据已滞后','Data delayed'):''),switched?T('所选基金披露不全，已切回全部 ETF','Incomplete disclosures. Showing all ETFs.'):missing?T('部分基金数据不全，缺报项显示为 —','Incomplete fund data shown as —'):''].filter(Boolean).join(' · ');
+const noCloseWarn=ed.unit!=='usd'&&!btcAvail?T('所选区间含缺收盘价交易日，暂以美元展示','Window has missing BTC close; showing USD'):'';
+const warning=[staleMsg||(isStaleTradingDay(day,Date.now())?T('数据已滞后','Data delayed'):''),switched?T('所选基金披露不全，已切回全部 ETF','Incomplete disclosures. Showing all ETFs.'):missing?T('部分基金数据不全，缺报项显示为 —','Incomplete fund data shown as —'):'',noCloseWarn].filter(Boolean).join(' · ');
 const tabs=[5,20,60].map(i=>'<button type="button" data-ef-n="'+i+'" aria-pressed="'+(i===n)+'" '+(D.d.length<i?'disabled':'')+'>'+i+T(' 日','D')+'</button>').join('');
+const unitToggle='<div class="ef-unit" role="group" aria-label="'+T('计价单位','Display unit')+'"><button type="button" data-ef-unit="btc" aria-pressed="'+isBtc+'" '+(btcAvail?'':'disabled')+'>BTC</button><button type="button" data-ef-unit="usd" aria-pressed="'+(!isBtc)+'">'+efUsdUnit()+'</button></div>';
 const funds=['i','f','o'].map((k,i)=>{
-const s=m.by[k];
-return '<button type="button" class="ef-fund" data-ef-fund="'+k+'" aria-pressed="'+(ef.fund===k)+'" '+(!s?'disabled':'')+'><span class="ef-name"><span class="ef-icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24">'+efMarks[i+1]+'</svg></span><span><b>'+efName(k)+'</b><small>'+[T('贝莱德','BlackRock'),T('富达','Fidelity'),T('合计','Combined')][i]+'</small></span></span>'+(s?efSpark(s,k)+'<strong class="'+efColor(s.total)+'">'+efFmt(s.total)+'</strong>':'<strong>—</strong>')+'</button>';
+const sUsd=m.by[k],sBtc=m.btc&&m.btc.by[k],sAct=isBtc?sBtc:sUsd;
+const prim=sAct?(isBtc?fmtBtcSummary(sAct.total):efUsdFmt(sAct.total)):'—';
+const alt=isBtc?(sUsd?efUsdSubCell(sUsd.total):'—'):(sBtc?fmtBtcCell(sBtc.total)+' BTC':'—');
+return '<button type="button" class="ef-fund" data-ef-fund="'+k+'" aria-pressed="'+(ef.fund===k)+'" '+(!sUsd?'disabled':'')+'><span class="ef-name"><span class="ef-icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24">'+efMarks[i+1]+'</svg></span><span><b>'+efName(k)+'</b><small>'+[T('贝莱德','BlackRock'),T('富达','Fidelity'),T('其余基金','Other ETFs')][i]+'</small></span></span>'+(sAct?efSpark(sAct,k)+'<strong class="'+efColor(sAct.total)+'">'+prim+'<em class="ef-sub">'+alt+'</em></strong>':'<strong>—</strong>')+'</button>';
 }).join('');
 const period=m.days[0].replace(/-/g,'.')+' – '+(m.days[0].slice(0,4)===day.slice(0,4)?day.slice(5):day).replace(/-/g,'.');
 const source='<a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">TFTC</a> · <a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside</a>';
-box.innerHTML='<div class="ef"><div class="ef-row"><div class="ef-title" role="heading" aria-level="4">'+T('BTC 现货 ETF','Spot BTC ETFs')+'</div><div class="ef-tabs" role="group" aria-label="'+T('交易日区间','Trading sessions')+'">'+tabs+'</div></div>'
+box.innerHTML='<div class="ef" translate="no"><div class="ef-row"><div class="ef-title" role="heading" aria-level="4">'+T('BTC 现货 ETF','Spot BTC ETFs')+'</div><div class="ef-tabs" role="group" aria-label="'+T('交易日区间','Trading sessions')+'">'+tabs+'</div></div>'
 +(warning?'<div role="status" class="ef-warn">'+warning+'</div>':'')
-+'<div class="ef-row ef-stats"><div><div class="ef-label" id="efLabel"></div><div id="efTotal" class="ef-amt"></div></div><div><div class="ef-label" id="efDate"></div><div id="efDaily" class="ef-amt"></div></div></div>'
-+'<div class="ef-layout"><div><div class="ef-row ef-head"><div class="ef-legend"><span><i></i>'+T('累计净额','Cumulative')+'</span><span><i></i>'+T('<em style="font-style:normal">单日</em>净流入','Inflow')+'</span><span><i></i>'+T('<em style="font-style:normal">单日</em>净流出','Outflow')+'</span></div><span>'+efUnit()+'</span></div>'
++'<div class="ef-row ef-stats"><div><div class="ef-label" id="efLabel"></div><div id="efTotal" class="ef-amt"></div><div id="efTotalAlt" class="ef-alt"></div></div><div><div class="ef-label" id="efDate"></div><div id="efDaily" class="ef-amt"></div><div id="efDailyAlt" class="ef-alt"></div></div></div>'
++'<div class="ef-layout"><div><div class="ef-row ef-head"><div class="ef-legend"><span><i></i>'+T('累计净额','Cumulative')+'</span><span><i></i>'+T('<em style="font-style:normal">单日</em>净流入','Inflow')+'</span><span><i></i>'+T('<em style="font-style:normal">单日</em>净流出','Outflow')+'</span></div>'+unitToggle+'</div>'
 +'<div tabindex="0" id="efPlot" role="slider" aria-label="'+T('逐日资金流','Daily ETF flows')+'" aria-valuemin="1" aria-valuemax="'+n+'"></div><div class="ef-row" id="efNote"></div></div>'
-+'<div class="ef-side"><div class="ef-row"><b style="font-size:15px">'+T('基金贡献','By fund')+'</b><button type="button" id="efAll" '+(ef.fund==='t'?'disabled':'')+'>'+(ef.fund==='t'?T('近 '+n+' 个交易日',n+' sessions'):'‹ '+T('全部 ETF','All ETFs'))+' · '+efUnit()+'</button></div>'+funds+'</div></div>'
++'<div class="ef-side"><div class="ef-row"><b style="font-size:15px">'+T('基金贡献','By fund')+'</b><button type="button" id="efAll" '+(ef.fund==='t'?'disabled':'')+'>'+(ef.fund==='t'?T('近 '+n+' 个交易日',n+' sessions'):'‹ '+T('全部 ETF','All ETFs'))+' · '+actUnit+'</button></div>'+funds+'</div></div>'
 +'<div class="ef-row ef-date"><span>'+period+T(' · 美东',' ET')+'</span><span>'+source+'</span></div>'
 +'<div class="ef-row ef-tools"><button type="button" id="efClassic">'+T('BTC 对照 · 更多周期','BTC & ranges')+' ›</button><button type="button" id="efInfo" aria-expanded="'+ef.info+'" aria-controls="efAbout">ⓘ '+T('口径说明','About')+'</button><button id="etfRefBtn" type="button" '+(loading?'disabled':'')+'>'+refreshIcon+(loading?T('更新中','Updating'):T('更新','Update'))+'</button></div>'
-+'<div id="efAbout" class="ef-info" '+(ef.info?'':'hidden')+'>'+T('按美东市场已披露的交易日统计。蓝线从区间首日开始累加，柱子为当日净额。滑动查看单日，点基金行筛选。基金贡献始终按整个区间计算，迷你图各自缩放。其他 ETF 取总额减去 IBIT、FBTC。连续天数限于当前区间。','Reported US sessions only. The line sums flows from the first session. Bars show daily net flows. Scrub by date or tap a fund to filter. Fund totals cover the entire range. Sparklines scale independently. Others = total minus IBIT and FBTC. Streaks are limited to the period.')+'<br>TFTC · The Commoner Bitcoin ETF Tracker (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Farside Investors</div></div>';
++'<div id="efAbout" class="ef-info" '+(ef.info?'':'hidden')+'>'+T('按美东市场已披露的交易日统计。蓝线从区间首日开始累加，柱子为当日净额。BTC 数量按每日美元净流量除以当日 BTC 收盘价折算，区间累计 BTC 为逐日 BTC 之和（非累计美元除以最新价）。滑动查看单日，点按基金行筛选。基金贡献始终按整个区间计算，迷你图各自缩放。其他 ETF 取总额减去 IBIT、FBTC。连续天数限于当前区间。','Reported US sessions only. The line sums flows from the first session and bars show daily net flows. Daily BTC is estimated as daily USD flow divided by that session’s BTC close; cumulative BTC sums daily BTC (never total USD divided by the latest price). Scrub by date or tap a fund to filter. Fund totals cover the entire range and sparklines scale independently. Others = total minus IBIT and FBTC. Streaks are limited to the period.')+'<br>TFTC · The Commoner Bitcoin ETF Tracker (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Farside Investors</div></div>';
 const plot=$('efPlot');
 const pick=e=>{
 const r=plot.getBoundingClientRect(),a=ef.axis;
@@ -7338,13 +7630,15 @@ efGraph();
 function efIndex(){return ef.day?ef.model.days.indexOf(ef.day):ef.n-1}
 function efGraph(){
 const plot=$('efPlot');if(!plot||!ef.model)return;
-const m=ef.model,n=m.n,s=m.by[ef.fund],unit=efScale(),acc=s.acc.map(v=>v/unit),vals=s.vals.map(v=>v/unit);
+const m=ef.model,n=m.n,isBtc=efIsBtc(),s=isBtc?m.btc.by[ef.fund]:m.by[ef.fund];
+if(!s)return;
+const unit=isBtc?1:efUsdScale(),acc=s.acc.map(v=>v/unit),vals=s.vals.map(v=>v/unit);
 const w=plot.clientWidth||310,wide=w>520,H=wide?334:300,top=17,btm=H-147,zero=H-79;
 const mx=Math.max(0,...acc),mn=Math.min(0,...acc),raw=(mx-mn)/4||1,base=10**Math.floor(Math.log10(raw));
 const tick=([1,1.5,2,2.5,3,4,5,6,8,10,15,20].find(t=>Math.ceil(mx/(t*base))-Math.floor(mn/(t*base))<=4)||20)*base;
 const hi=Math.ceil(mx/tick),lo=Math.floor(mn/tick),high=hi===lo?1:hi;
 const max=Math.max(...vals.map(Math.abs))||1,pow=10**Math.floor(Math.log10(max)),bmax=Math.ceil(max/pow)*pow;
-const label=v=>String(+v.toPrecision(5)),chars=Math.max(...[high*tick,lo*tick,-bmax,tick].map(v=>label(v).length));
+const label=v=>isBtc?axBtc(v):String(+v.toPrecision(5)),chars=Math.max(...[high*tick,lo*tick,-bmax,tick].map(v=>label(v).length));
 const left=Math.max(30,chars*7+8),step=(w-9-left)/n,x=i=>left+step*(i+.5),y=v=>btm-(v/tick-lo)/(high-lo)*(btm-top);
 const bw=Math.min(26,step*.65),h=v=>50*v/bmax;
 ef.axis={left,step};
@@ -7367,7 +7661,9 @@ ef.axis.points=acc.map((v,i)=>[x(i),y(v)]);
 efSelect(efIndex());
 }
 function efSelect(i){
-const m=ef.model,s=m.by[ef.fund],d=m.days[i],short=d.slice(5).replace('-','/'),last=i===m.n-1,v=s.acc[i],daily=s.vals[i],E=en();
+const m=ef.model,isBtc=efIsBtc(),sUsd=m.by[ef.fund],sBtc=m.btc&&m.btc.by[ef.fund],s=isBtc?sBtc:sUsd;
+const d=m.days[i],short=d.slice(5).replace('-','/'),last=i===m.n-1,v=s.acc[i],daily=s.vals[i],E=en();
+const actUnit=isBtc?'BTC':efUsdUnit();
 ef.day=last?'':d;
 const [x,y]=ef.axis.points[i];
 $('efHair').setAttribute('transform','translate('+x+' 0)');
@@ -7376,13 +7672,20 @@ $('efPlot').querySelectorAll('rect').forEach((bar,j)=>bar.setAttribute('opacity'
 const who=ef.fund==='t'?'':efName(ef.fund)+' · ';
 $('efLabel').textContent=who+(E?(last?m.n+' sessions':'Through '+short)+' net':(last?'近 '+m.n+' 个交易日':'截至 '+short)+(v>0?'净流入':v<0?'净流出':'净额'));
 $('efDate').textContent=short+(E?' net':' 单日净额');
-for(const [id,num] of [['efTotal',v],['efDaily',daily]]){
+const fmtPrim=(num,plain)=>isBtc?fmtBtcHero(num,plain):efUsdFmt(num,plain);
+const fmtAlt=(usdNum,btcNum,plain)=>isBtc?efUsdSubHero(usdNum,plain):(Number.isFinite(btcNum)?fmtBtcHero(btcNum,plain)+' BTC':'—');
+for(const [id,altId,num,usdNum,btcNum] of [
+['efTotal','efTotalAlt',v,sUsd.acc[i],sBtc?sBtc.acc[i]:null],
+['efDaily','efDailyAlt',daily,sUsd.vals[i],sBtc?sBtc.vals[i]:null]
+]){
 const el=$(id);el.className='ef-amt '+efColor(num);
-el.textContent=efFmt(num);
-const unit=document.createElement('small');unit.textContent=efUnit();el.appendChild(unit);
+el.innerHTML=fmtPrim(num,false)+'<small>'+actUnit+'</small>';
+const altEl=$(altId);if(altEl)altEl.innerHTML=fmtAlt(usdNum,btcNum,false);
 }
+const dayBtcTxt=sBtc?fmtBtcHero(sBtc.vals[i],true)+' BTC':'—',accBtcTxt=sBtc?fmtBtcHero(sBtc.acc[i],true)+' BTC':'—';
+const dayUsdTxt=efUsdSubHero(sUsd.vals[i],true),accUsdTxt=efUsdSubHero(sUsd.acc[i],true);
 $('efPlot').setAttribute('aria-valuenow',i+1);
-$('efPlot').setAttribute('aria-valuetext',d+(E?' daily ':' 单日 ')+efFmt(daily)+(E?' cumulative ':' 累计 ')+efFmt(v)+' '+efUnit());
+$('efPlot').setAttribute('aria-valuetext',d+(E?' daily ':' 单日 ')+(isBtc?dayBtcTxt+' ('+dayUsdTxt+')':dayUsdTxt+' ('+dayBtcTxt+')')+(E?' cumulative ':' 累计 ')+(isBtc?accBtcTxt+' ('+accUsdTxt+')':accUsdTxt+' ('+accBtcTxt+')'));
 let run=1;
 while(daily&&run<=i&&Math.sign(s.vals[i-run])===Math.sign(daily))run++;
 const count=s.vals.slice(0,i+1).filter(t=>t>0).length;
@@ -7390,7 +7693,7 @@ let left=E?count+' inflow days':'区间内净流入 '+count+' 天',right=E?m.n+'
 if(run>=2){
 const net=s.vals.slice(i+1-run,i+1).reduce((a,b)=>a+b,0);
 left=E?run+' straight '+(daily>0?'inflow':'outflow')+' days':'连续 '+run+' 个交易日净'+(daily>0?'流入':'流出');
-right=efFmt(net)+' '+efUnit();
+right=fmtPrim(net,false)+' '+actUnit;
 }
 $('efNote').innerHTML='<span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 14V9m5 5V4m5 10V7m5 7V2"/></svg>'+left+'</span>'+(last?'<span>'+right+'</span>':'<button type="button" id="efEnd">'+(E?'Latest':'回到最新')+'</button>');
 }
@@ -7399,6 +7702,12 @@ if(!b)return false;
 if(b.id==="edBack"){ed.trend=false;ed.key=ef.fund;ed.n=ef.n;ed.selected="";render();return true}
 if(b.id==='efEnd'){efSelect(ef.n-1);$('efPlot').focus({preventScroll:true});return true}
 if(b.id==='efInfo'){ef.info=!ef.info;b.setAttribute('aria-expanded',String(ef.info));$('efAbout').hidden=!ef.info;return true}
+if(b.dataset.efUnit){
+if(b.disabled)return true;
+ed.unit=b.dataset.efUnit;
+render();const uBtn=box.querySelector('[data-ef-unit="'+ed.unit+'"]');if(uBtn)uBtn.focus({preventScroll:true});
+return true;
+}
 if(b.id==='efClassic'||b.id==='efBack'){
 ef.classic=b.id==='efClassic';
 if(ef.classic){const fund=ed.trend?ef.fund:ed.key;sel=fund==='o'?'t':fund;hover=-1}
@@ -7435,21 +7744,30 @@ if(ed.trend)box.insertAdjacentHTML("afterbegin",'<button class="dc-back" id="edB
 return
 }
 var M=D?computeMetrics(D,sel,gran,range):null;
+var btcAvail=!!(M&&M.btcAvail);
+var isBtc=btcAvail&&ed.unit!=="usd";
+ef.classicBtc=isBtc;
 var asOfStr=M&&M.lastDate
 ?((E?"US Spot Bitcoin ETFs · As of ":"美国现货比特币 ETF · 数据截至 ")+M.lastDate.slice(5))
 :(loading?(E?"Updating…":"正在获取数据…"):(E?"US Spot Bitcoin ETFs · Waiting for data":"美国现货比特币 ETF · 等待数据"));
 if(staleMsg)asOfStr+=' <span class="stx-stale-dot">· '+staleMsg+'</span>';
 else if(M&&M.stale)asOfStr+=' <span class="stx-stale-dot">· '+(E?"Stale":"已滞后")+'</span>';
+var unitGrp='<div class="etf-unit-grp" role="group" aria-label="'+(E?"Display unit":"计价单位")+'">'
++'<button type="button" class="'+(isBtc?"on":"")+'" data-etf-unit="btc" aria-pressed="'+isBtc+'" '+(btcAvail?"":"disabled")+'>BTC</button>'
++'<button type="button" class="'+(!isBtc?"on":"")+'" data-etf-unit="usd" aria-pressed="'+(!isBtc)+'">USD</button>'
++'</div>';
 var headHtml='<div class="stx-hd"><h4 class="stx-title">'+(E?"ETF Flows":"ETF 资金流")+'</h4>'
 +'<div class="stx-actions">'
++unitGrp
 +'<button type="button" class="stx-ref-btn'+spinCls+'" id="etfRefBtn" aria-label="'+(E?"Update":"更新")+'">'+refreshIcon+'<span>'+(E?"Update":"更新")+'</span></button>'
 +'<button type="button" class="stx-info-btn" id="etfInfoBtn" aria-expanded="'+(infoOpen?"true":"false")+'" aria-label="'+(E?"About":"指标说明")+'">i</button>'
 +'</div></div>'
 +'<div class="stx-date">'+asOfStr+'</div>'
 +'<div class="stx-info-panel'+(infoOpen?" open":"")+'" id="etfInfoPanel">'
-+'<p><strong>'+(E?"Trading Days Only:":"实际交易日口径：")+'</strong>'+(E?"Tracks net USD inflows/outflows across US spot Bitcoin ETFs (Total, BlackRock IBIT, Fidelity FBTC) on actual US market trading days. Weekends and holidays are never fabricated.":"统计美国现货比特币 ETF（全部、贝莱德 IBIT、富达 FBTC）在美股实际交易日的净申赎资金，周末及休市日不虚构数据。")+'</p>'
-+'<p><strong>'+(E?"Granularity vs. Range:":"统计粒度与展示范围：")+'</strong>'+(E?"Use Day / Week / Month to set bar aggregation, and 1D–All to set the chart display window.":"上方「日 / 周 / 月」切换单根柱体的聚合周期，下方「1天–全部」切换图表展示的时间范围。")+'</p>'
-+'<p><strong>'+(E?"Source:":"数据来源：")+'</strong>'+(E?"TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0) with automatic Farside Investors backfill for the latest US trading sessions.":"TFTC · The Commoner Bitcoin ETF Tracker（CC BY 4.0），并由 Farside Investors 自动补齐最新美股交易日。")+'</p>'
++'<p><strong>'+(E?"Trading Days Only: ":"实际交易日口径：")+'</strong>'+(E?"Tracks net flows across US spot Bitcoin ETFs (Total, BlackRock IBIT, Fidelity FBTC) on actual US market trading days. Weekends and holidays are never fabricated.":"统计美国现货比特币 ETF（全部、贝莱德 IBIT、富达 FBTC）在美股实际交易日的净申赎，周末及休市日不虚构数据。")+'</p>'
++'<p><strong>'+(E?"BTC Quantity Estimation: ":"BTC 数量折算口径：")+'</strong>'+(E?"Daily BTC flow is estimated as daily USD net flow divided by that session’s BTC close price; multi-day/weekly/monthly/cumulative BTC sums daily BTC (never cumulative USD divided by the latest price). Total ETF AUM (~BTC) is estimated from Total Net Assets ÷ same-day BTC close and includes pre-ETF GBTC holdings, so it differs from cumulative net inflow.":"单日 BTC 数量按当日美元净流量除以当日 BTC 收盘价折算，多日/周/月及累计 BTC 为逐日 BTC 之和（非累计美元按最新价折算）。ETF 资产总规模（~BTC）按总净资产除以同日 BTC 收盘价折算，含 GBTC 转制前原有持仓，故高于上市以来累计净流入。")+'</p>'
++'<p><strong>'+(E?"Granularity vs. Range: ":"统计粒度与展示范围：")+'</strong>'+(E?"Use Day / Week / Month to set bar aggregation, and 1D–All to set the chart display window.":"上方「日 / 周 / 月」切换单根柱体的聚合周期，下方「1天–全部」切换图表展示的时间范围。")+'</p>'
++'<p><strong>'+(E?"Source: ":"数据来源：")+'</strong>'+(E?"TFTC · The Commoner Bitcoin ETF Tracker (CC BY 4.0) with automatic Farside Investors backfill for the latest US trading sessions.":"TFTC · The Commoner Bitcoin ETF Tracker（CC BY 4.0），并由 Farside Investors 自动补齐最新美股交易日。")+'</p>'
 +'</div>';
 var tgtName=sel==="t"?(E?"All ETFs":"全部 ETF"):(sel==="i"?"IBIT":"FBTC");
 var coinRow='<div class="stx-coin-row">'
@@ -7471,35 +7789,50 @@ var unMsg=failed?(E?"ETF flow data temporarily unavailable":"ETF 资金流数据
 box.innerHTML=headHtml+coinRow+winRow+'<div class="stx-unavail"><span>'+unMsg+'</span>'+(!loading?'<button type="button" data-etf-retry="1">'+(E?"Retry":"重试")+'</button>':'')+'</div>';
 return;
 }
-var heroPeriod=gran==="d"?(E?"Latest session net flow":"最新交易日净资金流"):(gran==="w"?(E?"This week net flow":"本周净资金流"):(E?"This month net flow":"本月净资金流"));
+var heroPeriod=gran==="d"?(E?"Latest session net flow":"最新交易日净流量"):(gran==="w"?(E?"This week net flow":"本周净流量"):(E?"This month net flow":"本月净流量"));
 var unit=gran==="d"?(E?"d":"个交易日"):(gran==="w"?(E?"w":"周"):(E?"m":"个月"));
 var skTxt=Math.abs(M.streak)>=2?(E?(" · "+Math.abs(M.streak)+unit+" streak"):(" · 连续 "+Math.abs(M.streak)+" "+unit+"净"+(M.streak>0?"流入":"流出"))):"";
-var heroVal=m$(M.latestVal,true);
-var heroCls=cls(M.latestVal);
+var btcText=function(v){return Number.isFinite(v)?fmtBtcHero(v)+" BTC":"—"};
+var heroVal=isBtc?btcText(M.latestBtc):m$(M.latestVal,true);
+var heroCls=cls(isBtc?M.latestBtc:M.latestVal);
+var closeNote=gran!=="d"
+?(Number.isFinite(M.latestBtc)?(E?" · Est. from daily closes":" · 按逐日收盘价折算"):(E?" · Missing close in period":" · 周期内缺收盘价"))
+:(M.lastClose>0?(E?" · Est. at $"+Math.round(M.lastClose).toLocaleString("en-US")+" close":" · 按收盘 $"+Math.round(M.lastClose).toLocaleString("en-US")+" 折算"):(E?" · No close price":" · 缺收盘价"));
+var heroSub=isBtc?(m$(M.latestVal,true)+closeNote):(Number.isFinite(M.latestBtc)?btcText(M.latestBtc)+closeNote:(E?"BTC n/a":"BTC 暂未折算"));
 var pillTxt=M.status==="up"?(E?"Net Inflow":"净流入"):(M.status==="dn"?(E?"Net Outflow":"净流出"):(E?"Flat":"持平"));
 var s1Lbl=gran==="d"?(E?"Past 5 Sessions":"近5个交易日"):(gran==="w"?(E?"Last Week":"上周"):(E?"Last Month":"上月"));
 var s2Lbl=gran==="d"?(E?"Past 1 Month":"近1月"):(gran==="w"?(E?"Past 4 Weeks":"近4周"):(E?"Past 3 Months":"近3月"));
 var rLbl=rangeLabel(range,E);
-var rFlowLbl=E?(rLbl+" Net Flow"):(range===0?"全部区间净流入":("区间净资金流 ("+rLbl+")"));
+var rFlowLbl=E?(rLbl+" Net Flow"):(range===0?"全部区间净流入":("区间净流量 ("+rLbl+")"));
 var btcLbl=E?("BTC Same-Period ("+rLbl+")"):("同期 BTC 涨跌幅 ("+rLbl+")");
+var submCell=function(lbl,usdV,btcV){
+var pv=isBtc?btcText(btcV):m$(usdV,true);
+var av=isBtc?m$(usdV,true):btcText(btcV);
+var c=cls(isBtc?btcV:usdV);
+return '<div class="stx-subm"><small>'+lbl+'</small><b class="'+c+'">'+pv+'</b><em class="etf-sub">'+av+'</em></div>';
+};
 var heroHtml='<div class="stx-hero-lbl">'+tgtName+' · '+heroPeriod+skTxt+'</div>'
 +'<div class="stx-hero-row"><div class="stx-hero-val '+heroCls+'">'+heroVal+'</div><span class="stx-pill '+M.status+'">'+pillTxt+'</span></div>'
++'<div class="etf-hero-sub">'+heroSub+'</div>'
 +'<div class="stx-submetrics">'
-+'<div class="stx-subm"><small>'+s1Lbl+'</small><b class="'+cls(M.sub1Val)+'">'+m$(M.sub1Val,true)+'</b></div>'
-+'<div class="stx-subm"><small>'+s2Lbl+'</small><b class="'+cls(M.sub2Val)+'">'+m$(M.sub2Val,true)+'</b></div>'
-+'<div class="stx-subm"><small>'+rFlowLbl+'</small><b class="'+cls(M.rangeFlow)+'">'+m$(M.rangeFlow,true)+'</b></div>'
++submCell(s1Lbl,M.sub1Val,M.sub1Btc)
++submCell(s2Lbl,M.sub2Val,M.sub2Btc)
++submCell(rFlowLbl,M.rangeFlow,M.rangeFlowBtc)
 +'<div class="stx-subm"><small>'+btcLbl+'</small><b class="'+cls(M.btcPct)+'">'+pct(M.btcPct)+'</b></div>'
 +'</div>';
 var chartHtml='<div class="stx-leg-row">'
-+'<span class="stx-leg-l"><span class="stx-leg-item"><i class="stx-leg-sq" style="background:#2e8b63"></i>'+(E?"Inflow":"净流入")+'</span>'
-+'<span class="stx-leg-item"><i class="stx-leg-sq" style="background:#c95b5b"></i>'+(E?"Outflow":"净流出")+'</span></span>'
++'<span class="stx-leg-l"><span class="stx-leg-item"><i class="stx-leg-sq" style="background:var(--up)"></i>'+(E?"Inflow":"净流入")+'</span>'
++'<span class="stx-leg-item"><i class="stx-leg-sq" style="background:var(--down)"></i>'+(E?"Outflow":"净流出")+'</span></span>'
 +'<span class="stx-leg-item"><i class="stx-leg-ln"></i>'+(E?"BTC Price":"BTC 价格")+'</span>'
 +'</div>'
 +'<span class="stx-live" id="etfLive"></span>'
 +'<div class="stx-chart"><canvas id="etfCv" aria-label="'+(E?"ETF net flows and BTC price":"ETF 净资金流与 BTC 价格")+'"></canvas></div>';
+var cumBtcStr=Number.isFinite(M.cumAllBtc)?fmtBtcHero(M.cumAllBtc)+" BTC":"—";
+var aumBtcStr=Number.isFinite(M.aumBtc)?"~"+fmtBtcUnsigned(M.aumBtc)+" BTC":"—";
+var aumUsdStr=M.aum?m$(M.aum):"—";
 var footHtml='<div class="etf-foot-grid">'
-+'<div class="etf-foot-item"><small>'+(E?"Cumulative Net Inflow":"上市以来累计净流入")+'</small><b>'+m$(M.cumAll)+'</b></div>'
-+'<div class="etf-foot-item"><small>'+(E?"Total ETF AUM":"ETF 资产总规模")+'</small><b>'+(M.aum?m$(M.aum):"—")+'</b></div>'
++'<div class="etf-foot-item"><small>'+(E?"Cumulative Net Inflow":"上市以来累计净流入")+'</small><b>'+(isBtc?cumBtcStr:m$(M.cumAll))+'</b><em class="etf-sub">'+(isBtc?m$(M.cumAll):cumBtcStr)+'</em></div>'
++'<div class="etf-foot-item"><small>'+(E?"Total ETF AUM":"ETF 资产总规模")+'</small><b>'+(isBtc?aumBtcStr:aumUsdStr)+'</b><em class="etf-sub">'+(isBtc?aumUsdStr:aumBtcStr)+'</em></div>'
 +'</div>'
 +'<div class="etf-src">'+(E?"Source: ":"数据来源：")+'<a href="https://www.tftc.io/bitcoin-etf-flows" target="_blank" rel="noopener">TFTC (CC BY 4.0)</a> · <a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside Investors</a></div>';
 box.innerHTML='<button type="button" id="efBack">‹ '+(E?'Back to overview':'返回概览')+'</button>'+headHtml+coinRow+winRow+heroHtml+chartHtml+footHtml;
@@ -7510,12 +7843,15 @@ load(true).then(render).catch(render);
 }
 window.__sgEtfFlow={
 pickReported:pickReported,efPerDay:efPerDay,efSeries:efSeries,RANGES:RANGES,pack:pack,buckets:buckets,filterByRange:filterByRange,
-computeMetrics:computeMetrics,isStaleTradingDay:isStaleTradingDay,streak:streak,m$:m$,ax$:ax$,pct:pct
+computeMetrics:computeMetrics,isStaleTradingDay:isStaleTradingDay,streak:streak,m$:m$,ax$:ax$,axBtc:axBtc,
+fmtBtcHero:fmtBtcHero,fmtBtcCell:fmtBtcCell,fmtBtcUnsigned:fmtBtcUnsigned,dailyCloseMap:dailyCloseMap,resolveClose:resolveClose,pct:pct
 };
 function init(){
 var box=$("etfX");if(!box)return;
 box.addEventListener("click",function(e){
 if(efClick(e.target.closest&&e.target.closest("button"),box))return;
+var u=e.target.closest&&e.target.closest("[data-etf-unit]");
+if(u&&!u.disabled){ed.unit=u.dataset.etfUnit;hover=-1;render();var uNext=box.querySelector('[data-etf-unit="'+ed.unit+'"]');if(uNext)uNext.focus({preventScroll:true});return}
 var t=e.target.closest&&e.target.closest("[data-etf-sel]");
 if(t){sel=t.dataset.etfSel;hover=-1;render();return}
 var g=e.target.closest&&e.target.closest("[data-etf-gran]");
@@ -7916,8 +8252,9 @@ var tx3=dark?"rgba(255,255,255,.48)":"rgba(15,23,42,.48)";
 var goldTx=dark?"rgba(216,155,43,.85)":"rgba(184,132,36,.85)";
 var grid=dark?"rgba(255,255,255,.06)":"rgba(15,23,42,.06)";
 var zeroCol=dark?"rgba(255,255,255,.26)":"rgba(15,23,42,.24)";
-var barUp=dark?"rgba(68,178,128,.76)":"rgba(46,139,99,.72)";
-var barDn=dark?"rgba(224,114,114,.76)":"rgba(201,91,91,.72)";
+var mc=typeof sgMarketColors==="function"?sgMarketColors():{up:"#0B7A4B",down:"#C6362E"};
+var barUp=typeof sgHexRgba==="function"?sgHexRgba(mc.up,dark?.76:.72):(dark?"rgba(52,211,153,.76)":"rgba(11,122,75,.72)");
+var barDn=typeof sgHexRgba==="function"?sgHexRgba(mc.down,dark?.76:.72):(dark?"rgba(248,113,113,.76)":"rgba(198,54,46,.72)");
 var gold="#d89b2b";
 c.font="10px "+FONT;c.textBaseline="middle";
 [-2,-1,0,1,2].forEach(function(g,idx){
@@ -8065,7 +8402,7 @@ var headHtml='<div class="stx-hd"><h4 class="stx-title">'+(E?"BTC OI-Weighted Fu
 +'</div>';
 var alertsHtml="";
 if(curRank!=null&&(curRank<=5||curRank>=95)){
-var isHi=curRank>=95,col=isHi?"#2e8b63":"#c95b5b";
+var isHi=curRank>=95,col=isHi?"var(--up)":"var(--down)";
 var msg=isHi
 ?(E?("Historical extreme high (P"+Math.round(curRank)+"): elevated long positioning; does not directly imply a market top."):("处于历史高位极端区间（P"+Math.round(curRank)+"），多头杠杆拥挤，不直接代表市场顶部。"))
 :(E?("Historical extreme low (P"+Math.round(curRank)+"): elevated short positioning; does not directly imply a market bottom."):("处于历史低位极端区间（P"+Math.round(curRank)+"），空头情绪极端，不直接代表市场底部。"));
@@ -8108,8 +8445,8 @@ else covTxt=E?"Historical series shown: single-exchange settled data (Binance re
 covTxt=E?"Historical series shown: multi-exchange OI-weighted settled data.":"历史区间口径：多交易所真实持仓量加权已结算数据。";
 }
 chartHtml='<div class="stx-leg-row">'
-+'<span class="stx-leg-l"><span class="stx-leg-item"><i class="stx-leg-sq" style="background:#2e8b63"></i>'+(E?"Positive":"正费率")+'</span>'
-+'<span class="stx-leg-item"><i class="stx-leg-sq" style="background:#c95b5b"></i>'+(E?"Negative":"负费率")+'</span></span>'
++'<span class="stx-leg-l"><span class="stx-leg-item"><i class="stx-leg-sq" style="background:var(--up)"></i>'+(E?"Positive":"正费率")+'</span>'
++'<span class="stx-leg-item"><i class="stx-leg-sq" style="background:var(--down)"></i>'+(E?"Negative":"负费率")+'</span></span>'
 +'<span class="stx-leg-item"><i class="stx-leg-ln"></i>'+(E?"BTC Price":"BTC 价格")+'</span>'
 +'</div>'
 +'<span class="stx-live" id="frLive"></span>'
@@ -9421,7 +9758,7 @@ if(dj)dj.addEventListener("click",jumpToResonance);
 if(hd)hd.addEventListener("click",jumpToResonance);
 (function initBackup(){
 var USER_DATA_KEYS=["btc_exec_v7","btc_dca_ledger_v1","btc_dca_profile","btc_vhe_config_v1","BTC_DCA_STATE_V3","btc_personal_review_daily_v1","btc_indicator_history_v3","btc_change_journal_v1","btc_backup_receipt_v1","sg-old-coins-saved-v1","sg_old_coins_presets_v1"];
-var PREF_KEYS=["btc_lang_v1","btc_theme_v1","btc_active_tab_v1","btc_focus_view_v1","btc_dist_view_v1","btc_fgi_range_v1","btc_ladder_cap_v1","ahr999_page_range"];
+var PREF_KEYS=["btc_lang_v1","btc_theme_v1","btc_rise_color_v1","btc_active_tab_v1","btc_focus_view_v1","btc_dist_view_v1","btc_fgi_range_v1","btc_ladder_cap_v1","ahr999_page_range"];
 var SAFE_KEY_RE=/^(btc_|sg[-_]|ahr999_|BTC_DCA_)[a-z0-9_-]+$/i;
 var CACHE_DENY_RE=/(cache|live_v\d|daily_v1|monthly|lth_|etf_flows|sg_resonance|addr_dist|cost_bands|age_cost|mining|holder_cohorts|deep_loss|bitview_|stablex|fgi_full|power_history|utxo_floor|dcalab|before_restore|before_import|before_migration)/i;
 var JSON_OBJECT_KEY_RE=/^(btc_exec_v7|btc_dca_ledger_v1|btc_dca_profile|btc_vhe_config_v1|BTC_DCA_STATE_V3|btc_personal_review_daily_v1|btc_indicator_history_v3|btc_status_history_v1|btc_change_journal_v1|btc_backup_receipt_v1|sg-old-coins-saved-v1|sg_old_coins_presets_v1)$/;
@@ -11824,17 +12161,22 @@ if(v>=1e3)return "$"+Math.round(v/1e3)+"k";
 return "$"+Math.round(v);
 }
 function bucketColor(v,th,dark){
-if(v>=th)return dark?"#059669":"#065f46";
-if(v>=0)return dark?"#34d399":"#6ee7b7";
-if(v>-th)return dark?"#f87171":"#fca5a5";
-return dark?"#dc2626":"#b91c1c";
+var redUp=document.documentElement.dataset.riseColor==="red";
+var strongPos=redUp?(dark?"#dc2626":"#b91c1c"):(dark?"#059669":"#065f46");
+var mildPos=redUp?(dark?"#f87171":"#fca5a5"):(dark?"#34d399":"#6ee7b7");
+var mildNeg=redUp?(dark?"#34d399":"#6ee7b7"):(dark?"#f87171":"#fca5a5");
+var strongNeg=redUp?(dark?"#059669":"#065f46"):(dark?"#dc2626":"#b91c1c");
+if(v>=th)return strongPos;
+if(v>=0)return mildPos;
+if(v>-th)return mildNeg;
+return strongNeg;
 }
 function bucketInfo(v,th,E,src){
-var isIll=src==="illiquid";
-if(v>=th)return {t:isIll?(E?"Strong Absorption":"强力承接"):(E?"Strong Locking":"强力沉淀"),c:"#059669",dot:"bot"};
-if(v>=0)return {t:isIll?(E?"Mild Absorption":"温和承接"):(E?"Mild Locking":"温和沉淀"),c:"#10b981",dot:""};
-if(v>-th)return {t:isIll?(E?"Mild Outflow":"温和流出"):(E?"Mild Aging Out":"温和松动"),c:"#f87171",dot:""};
-return {t:isIll?(E?"Heavy Outflow":"显著流出"):(E?"Heavy Aging Out":"老币松动"),c:"#dc2626",dot:"top"};
+var isIll=src==="illiquid",mc=typeof sgMarketColors==="function"?sgMarketColors():{up:"#0B7A4B",down:"#C6362E"};
+if(v>=th)return {t:isIll?(E?"Strong Absorption":"强力承接"):(E?"Strong Locking":"强力沉淀"),c:mc.up,dot:"bot"};
+if(v>=0)return {t:isIll?(E?"Mild Absorption":"温和承接"):(E?"Mild Locking":"温和沉淀"),c:mc.up,dot:""};
+if(v>-th)return {t:isIll?(E?"Mild Outflow":"温和流出"):(E?"Mild Aging Out":"温和松动"),c:mc.down,dot:""};
+return {t:isIll?(E?"Heavy Outflow":"显著流出"):(E?"Heavy Aging Out":"老币松动"),c:mc.down,dot:"top"};
 }
 function latestValid(arr,key){
 for(var i=arr.length-1;i>=0;i--){
@@ -12133,7 +12475,10 @@ ctx.strokeStyle=tk===0?zeroCol:gridCol;ctx.lineWidth=1;
 ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+cw,y);ctx.stroke();
 ctx.fillStyle=axisCol;ctx.fillText(fmtAxisK(tk),padL-6,y);
 });
+var mcAf=typeof sgMarketColors==="function"?sgMarketColors():{up:"#0B7A4B",down:"#C6362E"};
+var afAlpha=dark?.32:.25;
 function fillSide(isPos){
+var baseCol=isPos?mcAf.up:mcAf.down;
 ctx.save();
 ctx.beginPath();
 if(isPos)ctx.rect(padL,botY0,cw,y0-botY0);
@@ -12145,7 +12490,7 @@ for(var i=0;i<n;i+=step)ctx.lineTo(xAt(i),yFlow(S.view[i].v));
 if((n-1)%step!==0)ctx.lineTo(xAt(n-1),yFlow(S.view[n-1].v));
 ctx.lineTo(xAt(n-1),y0);
 ctx.closePath();
-ctx.fillStyle=isPos?(dark?"rgba(16,185,129,.32)":"rgba(16,185,129,.26)"):(dark?"rgba(239,68,68,.32)":"rgba(220,38,38,.24)");
+ctx.fillStyle=typeof sgHexRgba==="function"?sgHexRgba(baseCol,afAlpha):baseCol;
 ctx.fill();
 ctx.beginPath();
 for(var i=0;i<n;i+=step){
@@ -12153,25 +12498,25 @@ var x=xAt(i),y=yFlow(S.view[i].v);
 if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
 }
 if((n-1)%step!==0)ctx.lineTo(xAt(n-1),yFlow(S.view[n-1].v));
-ctx.strokeStyle=isPos?(dark?"#10b981":"#047857"):(dark?"#ef4444":"#b91c1c");
+ctx.strokeStyle=baseCol;
 ctx.lineWidth=1.2;ctx.stroke();
 ctx.restore();
 }
 fillSide(true);
 fillSide(false);
-var last=S.view[n-1],lx=xAt(n-1),ly=yFlow(last.v);
+var last=S.view[n-1],lx=xAt(n-1),ly=yFlow(last.v),lastCol=last.v>=0?mcAf.up:mcAf.down;
 ctx.beginPath();ctx.arc(lx,ly,3,0,Math.PI*2);
-ctx.fillStyle=last.v>=0?"#059669":"#dc2626";ctx.fill();
+ctx.fillStyle=lastCol;ctx.fill();
 var tag=fmtBtcK(last.v);
 ctx.font="600 10px -apple-system,BlinkMacSystemFont,sans-serif";
 var tw=ctx.measureText(tag).width+10;
 var bx=Math.max(padL+4,Math.min(padL+cw-tw-2,lx-tw-6));
 var by=Math.max(botY0+2,Math.min(botY0+botH-18,ly-8));
 ctx.fillStyle=dark?"rgba(15,23,42,.86)":"rgba(255,255,255,.9)";
-ctx.strokeStyle=last.v>=0?"rgba(16,185,129,.55)":"rgba(220,38,38,.55)";
+ctx.strokeStyle=typeof sgHexRgba==="function"?sgHexRgba(lastCol,.55):lastCol;
 ctx.lineWidth=1;
 ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,16,5):ctx.rect(bx,by,tw,16);ctx.fill();ctx.stroke();
-ctx.fillStyle=last.v>=0?(dark?"#34d399":"#065f46"):(dark?"#f87171":"#b91c1c");
+ctx.fillStyle=lastCol;
 ctx.textAlign="center";ctx.textBaseline="middle";
 ctx.fillText(tag,bx+tw/2,by+8.5);
 ctx.font="10px -apple-system,BlinkMacSystemFont,sans-serif";
@@ -12197,7 +12542,7 @@ ctx.beginPath();ctx.arc(hx,yPrice(hr.p),4.5,0,Math.PI*2);
 ctx.fillStyle=bucketColor(hr.v,cfg.th,dark);ctx.fill();
 ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.stroke();
 ctx.beginPath();ctx.arc(hx,yFlow(hr.v),4,0,Math.PI*2);
-ctx.fillStyle=hr.v>=0?"#10b981":"#ef4444";ctx.fill();
+ctx.fillStyle=hr.v>=0?mcAf.up:mcAf.down;ctx.fill();
 ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.stroke();
 }
 }

@@ -1,0 +1,43 @@
+// Test the exact bundle served after a zip upgrade, not a retained previous hash.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync('index.html','utf8');
+const file=html.match(/<script\b[^>]*\bsrc=["'](?:\.\/)?(assets\/app\.[a-f0-9]+\.js)["']/)?.[1];
+const app=fs.readFileSync(file,'utf8');
+const seed=JSON.parse(fs.readFileSync('snapshots/sth-density.json','utf8'));
+const start=app.indexOf('function sdBandSupply('),stop=app.indexOf('function initSthDensity(');
+assert.ok(start>0&&stop>start);
+const context={};
+vm.runInNewContext(app.slice(start,stop),context);
+const {sdBandSupply,sdRead,sdSeries}=context;
+assert.equal(sdBandSupply([[8999,11],[9000,10],[11000,5],[11001,13]],10000),15);
+assert.equal(sdBandSupply([[9000,100],[9001,1],[11001,2],[11002,100]],10001),3);
+const now=seed.tip.time*1000,feed=sdRead(seed,now);
+const series=sdSeries(feed,0,now);
+assert.equal(series.length,181);
+assert.ok(series.at(-1).partial&&!series.at(-1).live);
+assert.equal(series.at(-1).inside,seed.tip.inside);
+assert.equal(series.at(-2).partial,undefined);
+assert.equal(series[0].change,null);
+assert.ok(Math.abs(series.at(-1).change-(series.at(-1).pct-series.at(-2).pct))<1e-10);
+const live=sdSeries(feed,1,now);
+assert.ok(live.at(-1).live);
+assert.equal(live.at(-1).inside,0);
+assert.equal(live.at(-1).total,seed.tip.total);
+assert.deepEqual(live.slice(0,-1),series.slice(0,-1));
+assert.equal(sdSeries(feed,1,now+19*3600000).at(-1).live,false);
+assert.equal(sdSeries(feed,1,now-1).at(-1).live,false);
+assert.equal(sdSeries(feed,1,(Math.floor(now/86400000)+1)*86400000).at(-1).live,false);
+const missing={...seed,days:seed.days.filter((_,i)=>i!==178)};
+assert.equal(sdSeries(sdRead(missing,now),0,now).at(-2).change,null);
+for(const bad of [{v:2},{model:'150day'},{days:[]},{days:[seed.days[0],seed.days[0]]},{days:[['2020-02-31',1,10,1,0],seed.days[1]]},{tip:null},{tip:{...seed.tip,inside:seed.tip.inside+1}},{tip:{...seed.tip,costs:[[100,1],[0,0]]}}]){
+  assert.throws(()=>sdRead({...seed,...bad},now));
+}
+assert.throws(()=>sdRead(seed,now-86400000));
+const embedded=app.match(/sdRead\(\{v:1,model:"block-155d-pm10-v1",days:(\[\[.*?\]\])\},Date\.now\(\),true\)/);
+assert.deepEqual(JSON.parse(embedded[1]),seed.days);
+assert.equal(sdSeries(sdRead({v:1,model:seed.model,days:seed.days},now,true),1,now).length,180);
+assert.ok(html.includes('id="sthDensity"')&&html.includes('data-section="sthDensity"')&&html.includes('data-jump="sthDensity"'));
+assert.match(app,/id:"chain",label:"链上",secs:\[[^\]]*"sthDensity"/);
+console.log('PASS STH density: bounds, time, daily changes, gaps, live band, bad feeds, local fallback, navigation');

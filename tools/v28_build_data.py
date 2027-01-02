@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""V28 数据层：GitHub 每 6 小时把网页要用的 Bitview 数据算好，写成 data/v28/ 下的两个文件，手机只读文件、不再直接连 Bitview。
+"""V28 数据层：GitHub 每 6 小时把网页要用的 Bitview 数据算好，写成 data/v28/ 下的三个文件，手机只读文件、不再直接连 Bitview。
 
+  data/v28/sth-density.json  短期持有者筹码集中度与当前成本分布
   data/v28/core.json    首页和定投页要用的「最新值」（很小，几 KB）
   data/v28/charts.json  指标页图表要用的历史序列（约 300 KB）
 
@@ -499,6 +500,14 @@ def main():
             json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
         os.replace(tmp, path)
         print(path, os.path.getsize(path) // 1024, "KB")
+    try:
+        if __package__:
+            from .precompute_sth_density import update as update_sth
+        else:
+            from precompute_sth_density import update as update_sth
+        update_sth(os.path.join(out, "sth-density.json"))
+    except Exception as exc:
+        print("::warning::STH 筹码集中度同步失败，保留上次快照。", exc)
     return 0
 
 

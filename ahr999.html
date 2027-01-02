@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- BUILD: 2.6.6-20261231 · SATS-GARDEN-V2.6.6 -->
+<!-- BUILD: 2.6.9-20270102 · SATS-GARDEN-V2.6.9 -->
 <html lang="zh-CN">
 <head>
   <link rel="canonical" href="https://9992100.xyz/btc/ahr999.html" />
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AHR999">
-<meta name="ahr999-build" content="2.6.6-20261231">
+<meta name="ahr999-build" content="2.6.9-20270102">
 <script>(function(){
   var l=null;try{l=localStorage.getItem("btc_lang_v1")}catch(e){}
   if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}
@@ -25,6 +25,10 @@
   d.dataset.theme=t;
   d.style.colorScheme=t;
   d.classList.toggle("dark",t==="dark");
+  var rc=null;try{rc=localStorage.getItem("btc_rise_color_v1")}catch(e){}
+  var rp=rc==="red"||rc==="green";
+  window.__riseColorPinned=rp;
+  d.dataset.riseColor=rp?rc:(l==="en"?"green":"red");
   var m=document.querySelector('meta[name="theme-color"]');
   if(m)m.setAttribute("content",t==="dark"?"#0c1119":"#f2f5f8");
 })();</script>
@@ -37,8 +41,10 @@
 <title>致敬 AHR999 · Sats Garden</title>
 <style>
 *{box-sizing:border-box}
-html{--bg:#f2f5f8;--paper:#fff;--ink:#162132;--muted:#586779;--soft:#f4f6f9;--edge:#1f334413;--primary:#098567;--classic:#c57911;--accent:#ab5000;--tin:#fff1df;--line:#1c354718;--risk:#c04444;--hill0:#ffd6a6;--hill1:#fabb78;--hill2:#ed954a;--hill3:#da711b;--p:16px;--gap:13px;--r:20px;scroll-behavior:smooth;scroll-padding-top:85px;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,"Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
-html.dark,html[data-theme="dark"]{color-scheme:dark;--bg:#0c1119;--paper:#171e28;--ink:#f3f6fb;--muted:#afbece;--soft:#202936;--edge:#ffffff15;--line:#ffffff18;--primary:#4fd7ae;--classic:#ffb555;--accent:#ffb356;--tin:#3c3024;--risk:#ff928b;--hill0:#654735;--hill1:#915d3c;--hill2:#c9783f;--hill3:#e59648}
+html{--bg:#f2f5f8;--paper:#fff;--ink:#162132;--muted:#586779;--soft:#f4f6f9;--edge:#1f334413;--sg-green:#0B7A4B;--sg-green-tint:rgba(11,122,75,.10);--sg-red:#C6362E;--sg-red-tint:rgba(198,54,46,.10);--status-ok:var(--sg-green);--status-ok-tint:var(--sg-green-tint);--status-bad:var(--sg-red);--status-bad-tint:var(--sg-red-tint);--up:var(--sg-green);--up-weak:var(--sg-green-tint);--down:var(--sg-red);--down-weak:var(--sg-red-tint);--market-positive:var(--up);--market-positive-emphasis:var(--up);--market-positive-tint:var(--up-weak);--market-negative:var(--down);--market-negative-tint:var(--down-weak);--val-deep:#0A7385;--val-deep-tint:rgba(10,115,133,.10);--val-dca:#2460B2;--val-dca-tint:rgba(36,96,178,.10);--val-watch:#9E5600;--val-watch-tint:rgba(158,86,0,.11);--val-risk:#A2256B;--val-risk-tint:rgba(162,37,107,.10);--zone-1:var(--val-deep);--zone-2:var(--val-dca);--zone-3:var(--val-watch);--zone-4:var(--val-risk);--sg-zone-val:var(--val-dca);--primary:var(--val-deep);--classic:#c57911;--accent:#ab5000;--tin:#fff1df;--line:#1c354718;--risk:var(--val-risk);--hill0:#ffd6a6;--hill1:#fabb78;--hill2:#ed954a;--hill3:#da711b;--p:16px;--gap:13px;--r:20px;scroll-behavior:smooth;scroll-padding-top:85px;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,"Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+html.dark,html[data-theme="dark"]{color-scheme:dark;--bg:#0c1119;--paper:#171e28;--ink:#f3f6fb;--muted:#afbece;--soft:#202936;--edge:#ffffff15;--line:#ffffff18;--sg-green:#34D399;--sg-green-tint:rgba(52,211,153,.14);--sg-red:#F87171;--sg-red-tint:rgba(248,113,113,.14);--val-deep:#2DD4E4;--val-deep-tint:rgba(45,212,228,.14);--val-dca:#6BA8FF;--val-dca-tint:rgba(107,168,255,.14);--val-watch:#F5B041;--val-watch-tint:rgba(245,176,65,.14);--val-risk:#F472B6;--val-risk-tint:rgba(244,114,182,.14);--primary:var(--val-deep);--classic:#ffb555;--accent:#ffb356;--tin:#3c3024;--risk:var(--val-risk);--hill0:#654735;--hill1:#915d3c;--hill2:#c9783f;--hill3:#e59648}
+html[data-rise-color="green"]{--up:var(--sg-green);--up-weak:var(--sg-green-tint);--down:var(--sg-red);--down-weak:var(--sg-red-tint);--market-positive:var(--sg-green);--market-positive-emphasis:var(--sg-green);--market-positive-tint:var(--sg-green-tint);--market-negative:var(--sg-red);--market-negative-tint:var(--sg-red-tint)}
+html[data-rise-color="red"]{--up:var(--sg-red);--up-weak:var(--sg-red-tint);--down:var(--sg-green);--down-weak:var(--sg-green-tint);--market-positive:var(--sg-red);--market-positive-emphasis:var(--sg-red);--market-positive-tint:var(--sg-red-tint);--market-negative:var(--sg-green);--market-negative-tint:var(--sg-green-tint)}
 body,h1,h2,p,blockquote{margin:0}
 body{background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh}
 a,button,summary{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:none}
@@ -99,12 +105,14 @@ html.dark .retryBtn,html[data-theme="dark"] .retryBtn{color:#1b1004}
 .tabset+.sub{margin:0}
 .chart{padding-bottom:14px}
 .dot{background:var(--muted);display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:middle;margin-right:6px}
-.dot.live{background:var(--primary)}
+.dot.live{background:var(--status-ok)}
 .dot.intraday{background:var(--classic)}
 .liveStrip{margin-top:8px;padding:8px 11px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);line-height:1.45}
 .liveStrip b{color:var(--ink);font-weight:600}
 .liveStrip .liveInfo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .liveStrip .liveTag{font-weight:600;color:var(--ink)}
+.liveStrip .chg-up{color:var(--up);font-weight:600}
+.liveStrip .chg-dn{color:var(--down);font-weight:600}
 .liveStrip.active{box-shadow:inset 0 0 0 1px var(--classic)}
 .noticeStrip{margin-top:8px;padding:7px 11px;border-radius:10px;background:var(--soft);border-left:2px solid var(--classic);font-size:12px;color:var(--muted);line-height:1.45}
 .anchorGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px 0 15px}
@@ -237,7 +245,7 @@ footer{text-align:center;padding:23px 0 calc(34px + env(safe-area-inset-bottom,0
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const BUILD_ID="2.6.6-20261231";
+const BUILD_ID="2.6.9-20270102";
 const DAY_MS=86400000;
 const DAY_SEC=86400;
 const GENESIS_MS=Date.UTC(2009,0,3);
@@ -255,6 +263,7 @@ const MAIN_LIVE_KEY="btc_live_v9";
 const MAIN_STATE_KEY="btc_exec_v7";
 const THEME_KEY="btc_theme_v1";
 const LANG_KEY="btc_lang_v1";
+const RISE_COLOR_KEY="btc_rise_color_v1";
 const RANGE_KEY="ahr999_page_range_v2";
 
 let en=window.BTC_LANG==="en";
@@ -299,7 +308,7 @@ const idx=x=>x<.45?0:x<1.2?1:x<5?2:3;
 const icon=d=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
 const arrow=icon("m9 5 7 7-7 7");
 const originalQuote=$("quote").textContent;
-const colors=["var(--primary)","var(--primary)","var(--accent)","var(--risk)"];
+const colors=["var(--val-deep)","var(--val-dca)","var(--val-watch)","var(--val-risk)"];
 const zones=()=>T(["深度低估","长期低估","估值偏热","高估风险"],["Deep value","Long-term value","Warm","High risk"]);
 const bandRanges=["< 0.45","0.45 – 1.2","1.2 – 5","≥ 5"];
 const label=i=>i===0?T("新拟合","Refit"):T("经典","Classic");
@@ -847,7 +856,7 @@ function renderStaticCopy(){
     ["Below 0.45. Price sits well below both DCA cost and long-term trend. Rare in history, but never a guaranteed bottom.","From 0.45 up to 1.2. The classic model’s regular accumulation range—consistency and budget discipline matter most.","From 1.2 up to 5. Price has moved further above the two long-term anchors; separate base DCA from chasing.","5 and above. A historical overvaluation risk signal, not a precise top timer."]
   );
   const openStates=Array.from($("bands").querySelectorAll("details")).map(d=>d.open);
-  $("bands").innerHTML=zones().map((z,i)=>'<details'+(openStates[i]?' open':'')+'><summary><i style="background:'+["var(--primary)","#56bd9b","#e8a243","#dd6356"][i]+'"></i><strong>'+z+'</strong><span>'+bandRanges[i]+'</span>'+arrow+'</summary><p class="explain">'+explain[i]+'</p></details>').join("");
+  $("bands").innerHTML=zones().map((z,i)=>'<details'+(openStates[i]?' open':'')+'><summary><i style="background:'+colors[i]+'"></i><strong>'+z+'</strong><span>'+bandRanges[i]+'</span>'+arrow+'</summary><p class="explain">'+explain[i]+'</p></details>').join("");
   $("storytitle").textContent=T("一个地址，一段故事","The address behind the name");
   $("orig").textContent=T("在成为一个估值指标之前，AHR999 是九神的网名。六个字符，取自他早年公开的比特币打赏地址。","Before it was an index, AHR999 was Jiushen’s name online. The six characters came from an early Bitcoin tipping address.");
   $("historytext").textContent=T("2018 年，九神写下《囤比特币》。如今，新拟合与经典模型并排放在这里，方便你用同一天的价格，读懂两套模型的差别。","In 2018, Jiushen wrote HODLing Bitcoin. Here, the original model and the refit share the same daily price history.");
@@ -967,7 +976,7 @@ function renderLiveStrip(){
     strip.classList.toggle("active",inspectLive);
     const srcTag=formatSourceTag(liveTrial.source,liveTrial.cached,false);
     const srcTxt=srcTag+(liveTrial.ts?" · "+fmtStamp(liveTrial.ts):"");
-    const chg=liveTrial.change!==null&&Number.isFinite(liveTrial.change)?(" ("+(liveTrial.change>=0?"+":"−")+Math.abs(liveTrial.change).toFixed(2)+"%)"):"";
+    const chg=liveTrial.change!==null&&Number.isFinite(liveTrial.change)?(' (<span class="'+(liveTrial.change>=0?"chg-up":"chg-dn")+'">'+(liveTrial.change>=0?"+":"−")+Math.abs(liveTrial.change).toFixed(2)+'%</span>)'):"";
     const btnTxt=inspectLive?T("回到最新收盘 ↺","Back to close ↺"):T("查看盘中拆解","Inspect intraday");
     strip.innerHTML='<div class="liveInfo"><span><i class="dot '+(liveTrial.cached?"":"intraday")+'"></i><span class="liveTag">'+T("盘中试算","Intraday")+"</span></span><span>BTC <b>"+usd(liveTrial.p)+"</b>"+chg+"</span><span>"+label(0)+" <b>"+fmt(liveTrial.v[0])+"</b> · "+label(1)+" <b>"+fmt(liveTrial.v[1])+"</b></span><span>("+srcTxt+")</span></div>"+
       '<button type="button" class="liveSwitch" id="liveToggle">'+btnTxt+"</button>";
@@ -1084,7 +1093,7 @@ function draw(){
     html+='<path d="M4 '+y.toFixed(2)+"H"+r+'" stroke="var(--edge)"/>'+labelAt(w-1,y+4,val<10?val.toFixed(2):Math.round(val));
   }
   for(const v of marks){
-    const c=v===.45?"var(--primary)":"var(--muted)",y=Y(v);
+    const c=v===.45?"var(--val-deep)":v===1.2?"var(--val-dca)":v===5?"var(--val-risk)":"var(--muted)",y=Y(v);
     html+='<path d="M4 '+y.toFixed(2)+"H"+r+'" stroke="'+c+'" opacity=".52" stroke-dasharray="3 4"/>'+labelAt(w-1,y+4,v,"end",c);
   }
   // Split into contiguous daily segments BEFORE downsampling so gaps break both stroke and area fill
@@ -1446,10 +1455,19 @@ function checkUtcRollover(){
   }
 }
 
+function syncRiseColor(){
+  let rc=null;try{rc=localStorage.getItem(RISE_COLOR_KEY)}catch(e){}
+  const rp=rc==="red"||rc==="green";
+  window.__riseColorPinned=rp;
+  const next=rp?rc:(en?"green":"red");
+  if(document.documentElement.dataset)document.documentElement.dataset.riseColor=next;
+  return next;
+}
 $("lang").onclick=function(){
   en=!en;
   window.BTC_LANG=en?"en":"zh";
   try{localStorage.setItem(LANG_KEY,window.BTC_LANG)}catch(e){}
+  syncRiseColor();
   renderStaticCopy();
 };
 $("theme").onclick=function(){
@@ -1513,8 +1531,10 @@ window.addEventListener("storage",function(e){
   if(e.key===LANG_KEY&&(e.newValue==="zh"||e.newValue==="en")){
     en=e.newValue==="en";
     window.BTC_LANG=e.newValue;
+    syncRiseColor();
     renderStaticCopy();
   }
+  if(e.key===RISE_COLOR_KEY)syncRiseColor();
 });
 window.addEventListener("hashchange",mark);
 let resizeTimer=0;
@@ -1552,6 +1572,7 @@ window.__AHR999__={
 };
 
 applyTheme(document.documentElement.dataset.theme||"light");
+syncRiseColor();
 renderStaticCopy();
 registerSw();
 scheduleRolloverCheck();

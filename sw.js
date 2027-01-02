@@ -1,18 +1,18 @@
 "use strict";
 
-const SW_BUILD = "2.6.6-20261231";
+const SW_BUILD = "2.6.9-20270102";
 const CACHE_NAME = "btc-intelligence-v" + SW_BUILD.replace(/\./g, "-");
 const CACHE_PREFIX = "btc-site:" + self.registration.scope + ":";
 const SCOPED_CACHE = CACHE_PREFIX + CACHE_NAME;
 // 带内容哈希的静态资源。文件内容不变，文件名就不变，更新时无需重新下载。
 const ASSETS = /*ASSETS*/[
-  "./assets/app.012b9113bf.css",
-  "./assets/app.ad1ba427c9.js",
+  "./assets/app.b0bacfaae4.css",
+  "./assets/app.f8390a45c9.js",
   "./assets/insight.ac64429960.js",
   "./assets/i18n-boot.d2d09fee52.js",
 ]/*END*/;
 // 按需下载的资源（英文对照表与 VHE 实验室）：不预缓存，但版本切换时不删除
-const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.ef8318fd50.js", "./assets/ext-bundle.d44d9c91ab.js", "./assets/vhe.74ed0a47cc.css", "./assets/vhe-engine.a4869f2455.js", "./assets/vhe-ui.12474cc4c1.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
+const OPTIONAL_ASSETS = /*OPTIONAL*/["./assets/lightweight-charts.682f74d8c4.js", "./assets/seed-cycle.f2f0ca4040.js", "./assets/i18n-en.5e93b92a0e.js", "./assets/ext-bundle.5cdbd8bd60.js", "./assets/vhe.74ed0a47cc.css", "./assets/vhe-engine.a4869f2455.js", "./assets/vhe-ui.12474cc4c1.js", "./assets/vhe-worker.866c41fc23.js"]/*OEND*/;
 const ASSET_CACHE = CACHE_PREFIX + "assets";
 const CORE = [
   "./",
@@ -151,7 +151,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isData = url.pathname.includes("/data/");
+  const isData = url.pathname.includes("/data/") || url.pathname.endsWith("/snapshots/sth-density.json");
   // V28.4.3：手动「更新」会带 cache:"reload"/"no-store" 或 ?_btc_update；数据文件此时走网络优先并刷新缓存
   const forced = url.searchParams.has("_btc_update") || request.cache === "reload" || request.cache === "no-store";
   if ((url.searchParams.has("_btc_update") && !isData) || url.pathname.endsWith("/sw.js")) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- BUILD: 2.6.6-20261231 · SATS-GARDEN-V2.6.6 -->
+<!-- BUILD: 2.6.9-20270102 · SATS-GARDEN-V2.6.9 -->
 <html lang="zh-CN">
 <head>
   <link rel="canonical" href="https://9992100.xyz/btc/old-coins.html" />
@@ -13,8 +13,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Sats Garden" />
   <meta name="theme-color" content="#0A0A0A" />
-  <meta name="old-coins-build" content="2.6.6-20261231" />
-  <script>(function(){var q=/(?:^\?|&)lang=(en|zh)(?:&|$)/i.exec(location.search||""),l=q?q[1].toLowerCase():null;if(!l){try{l=localStorage.getItem("btc_lang_v1")}catch(e){}}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0d0f13":"#f3f4f6");})();</script>
+  <meta name="old-coins-build" content="2.6.9-20270102" />
+  <script>(function(){var q=/(?:^\?|&)lang=(en|zh)(?:&|$)/i.exec(location.search||""),l=q?q[1].toLowerCase():null;if(!l){try{l=localStorage.getItem("btc_lang_v1")}catch(e){}}if(l!=="zh"&&l!=="en"){var n=(navigator.languages&&navigator.languages[0])||navigator.language||"";l=/^zh/i.test(n)?"zh":"en"}window.BTC_LANG=l;document.documentElement.lang=l==="en"?"en":"zh-CN";var T="btc_theme_v1",t=null;try{t=localStorage.getItem(T)}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;var rc=null;try{rc=localStorage.getItem("btc_rise_color_v1")}catch(e){}var rp=rc==="red"||rc==="green";window.__riseColorPinned=rp;document.documentElement.dataset.riseColor=rp?rc:(l==="en"?"green":"red");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0d0f13":"#f3f4f6");})();</script>
   <title>老比特币异动筛选器 · Sats Garden</title>
   <meta property="og:title" content="老比特币异动筛选器 · Sats Garden" />
   <meta property="og:image" content="https://9992100.xyz/btc/docs/cover.jpg" />
@@ -29,6 +29,10 @@
       --hair:rgba(17,20,26,.09);--hair2:rgba(17,20,26,.16);
       --blue:#2563eb;--green:#16a34a;--green-soft:rgba(22,163,74,.11);
       --red:#dc2626;--red-soft:rgba(220,38,38,.11);
+      --sg-green:#0B7A4B;--sg-green-tint:rgba(11,122,75,.10);--sg-red:#C6362E;--sg-red-tint:rgba(198,54,46,.10);
+      --status-ok:var(--sg-green);--status-ok-tint:var(--sg-green-tint);--status-bad:var(--sg-red);--status-bad-tint:var(--sg-red-tint);
+      --up:var(--sg-green);--up-weak:var(--sg-green-tint);--down:var(--sg-red);--down-weak:var(--sg-red-tint);
+      --market-positive:var(--up);--market-positive-emphasis:var(--up);--market-positive-tint:var(--up-weak);--market-negative:var(--down);--market-negative-tint:var(--down-weak);
       --amber:#c27803;--amber-soft:rgba(194,120,3,.12);--orange:#f7931a;
       --shadow:0 1px 2px rgba(17,20,26,.04),0 6px 20px rgba(17,20,26,.035);
       --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Noto Sans CJK SC","Helvetica Neue",system-ui,sans-serif;
@@ -39,6 +43,7 @@
         --hair:rgba(255,255,255,.09);--hair2:rgba(255,255,255,.18);
         --green:#34d399;--green-soft:rgba(52,211,153,.14);
         --red:#f87171;--red-soft:rgba(248,113,113,.15);
+        --sg-green:#34D399;--sg-green-tint:rgba(52,211,153,.14);--sg-red:#F87171;--sg-red-tint:rgba(248,113,113,.14);
         --amber:#fbbf24;--amber-soft:rgba(251,191,36,.14);
         --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 26px rgba(0,0,0,.38);
       }
@@ -48,9 +53,12 @@
       --hair:rgba(255,255,255,.09);--hair2:rgba(255,255,255,.18);
       --green:#34d399;--green-soft:rgba(52,211,153,.14);
       --red:#f87171;--red-soft:rgba(248,113,113,.15);
+      --sg-green:#34D399;--sg-green-tint:rgba(52,211,153,.14);--sg-red:#F87171;--sg-red-tint:rgba(248,113,113,.14);
       --amber:#fbbf24;--amber-soft:rgba(251,191,36,.14);
       --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 26px rgba(0,0,0,.38);
     }
+    :root[data-rise-color="green"]{--up:var(--sg-green);--up-weak:var(--sg-green-tint);--down:var(--sg-red);--down-weak:var(--sg-red-tint);--market-positive:var(--sg-green);--market-positive-emphasis:var(--sg-green);--market-positive-tint:var(--sg-green-tint);--market-negative:var(--sg-red);--market-negative-tint:var(--sg-red-tint)}
+    :root[data-rise-color="red"]{--up:var(--sg-red);--up-weak:var(--sg-red-tint);--down:var(--sg-green);--down-weak:var(--sg-green-tint);--market-positive:var(--sg-red);--market-positive-emphasis:var(--sg-red);--market-positive-tint:var(--sg-red-tint);--market-negative:var(--sg-green);--market-negative-tint:var(--sg-green-tint)}
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
     body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
     .num{font-variant-numeric:tabular-nums lining-nums}
@@ -113,7 +121,7 @@
     td{padding:10px 12px;border-bottom:1px solid var(--hair);white-space:nowrap}
     th.r,td.r{text-align:right}
     tbody tr{cursor:pointer}@media (hover: hover){tbody tr:hover{background:var(--fill)}}
-    .up{color:var(--green);font-weight:650}.dn{color:var(--red);font-weight:650}
+    .up{color:var(--up);font-weight:650}.dn{color:var(--down);font-weight:650}.alert-vol{color:var(--red);font-weight:650}
     .detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
     @media (min-width:640px){.detail-grid{grid-template-columns:repeat(4,1fr)}}
     @media (min-width:900px){.detail-grid{grid-template-columns:repeat(6,1fr)}}
@@ -740,7 +748,7 @@
       if (m30 == null) { kf.textContent = "—"; kf.style.color = "var(--ink3)"; $("kFwdSub").textContent = E ? "Needs 30d after trigger" : "样本不足（需触发满 30 天）"; }
       else {
         kf.textContent = (m30 >= 0 ? "+" : "−") + Math.abs(m30).toFixed(1) + "%";
-        kf.style.color = m30 < 0 ? "var(--red)" : "var(--green)";
+        kf.style.color = m30 < 0 ? "var(--down)" : "var(--up)";
         var dn = Math.round(f30s.filter(function (v) { return v < 0; }).length / f30s.length * 100);
         $("kFwdSub").textContent = (E ? "7d med " : "7 日中位 ") + (m7 == null ? "—" : (m7 >= 0 ? "+" : "−") + Math.abs(m7).toFixed(1) + "%") + (E ? " · 30d down " : " · 30 日下跌概率 ") + dn + "%";
       }
@@ -869,7 +877,7 @@
       $("tBody").innerHTML = list.length ? list.map(function (r) {
         var isMig = r.ov >= 20000 && (Math.abs(r.w) < r.ov * 0.25 || (r.p > 0 && r.pr < r.ov * r.p * 0.08));
         var migTag = isMig ? ' <span style="display:inline-block;margin-left:4px;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(245,158,11,.15);color:#d97706">' + (E ? "Likely migration" : "疑似迁移") + '</span>' : '';
-        return '<tr data-dd="' + esc(r.d) + '"><td><b>' + esc(r.d) + '</b>' + migTag + '</td><td class="r dn">' + fmtBtc(r.ov) + ' BTC</td><td class="r ' + (r.w < 0 ? "dn" : "up") + '">' + (r.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(r.w)) + '</td><td class="r">' + fmtUsd(r.pr) + '</td><td class="r">$' + fmtPrice(r.p) + '</td><td class="r">' + fp(r.f7) + '</td><td class="r">' + fp(r.f30) + '</td></tr>';
+        return '<tr data-dd="' + esc(r.d) + '"><td><b>' + esc(r.d) + '</b>' + migTag + '</td><td class="r alert-vol">' + fmtBtc(r.ov) + ' BTC</td><td class="r ' + (r.w < 0 ? "dn" : "up") + '">' + (r.w >= 0 ? "+" : "−") + fmtBtc(Math.abs(r.w)) + '</td><td class="r">' + fmtUsd(r.pr) + '</td><td class="r">$' + fmtPrice(r.p) + '</td><td class="r">' + fp(r.f7) + '</td><td class="r">' + fp(r.f30) + '</td></tr>';
       }).join("") : '<tr><td colspan="7" class="empty">' + (E ? "No matching movement days in the selected range" : "当前筛选条件下没有符合的异动日") + '</td></tr>';
     }
 
@@ -1116,6 +1124,12 @@
     window.addEventListener("storage", function (e) {
       if (e.key === "btc_theme_v1" && (e.newValue === "light" || e.newValue === "dark")) { syncThemeUi(e.newValue); drawChart(); }
       if (e.key === "btc_lang_v1" && (e.newValue === "zh" || e.newValue === "en")) location.reload();
+      if (e.key === "btc_rise_color_v1") {
+        var rc = e.newValue;
+        var rp = rc === "red" || rc === "green";
+        window.__riseColorPinned = rp;
+        document.documentElement.dataset.riseColor = rp ? rc : (en() ? "green" : "red");
+      }
     });
     window.addEventListener("pageshow", function (e) { if (e.persisted) loadData(false); });
     var cv = $("cv");

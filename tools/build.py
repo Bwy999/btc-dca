@@ -372,6 +372,10 @@ def split(src, out):
             sp = os.path.join(repo_root, fn)
             if os.path.isfile(sp):
                 shutil.copy2(sp, os.path.join(out, fn))
+        seed = os.path.join(repo_root, 'snapshots', 'sth-density.json')
+        if os.path.isfile(seed):
+            os.makedirs(os.path.join(out, 'snapshots'), exist_ok=True)
+            shutil.copy2(seed, os.path.join(out, 'snapshots', 'sth-density.json'))
     assets = []
     optional = []  # V26.4：按需下载、但需在版本切换时保留的资源（英文对照表）
     def emit(name, ext, data, precache=True):
